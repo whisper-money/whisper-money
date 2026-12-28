@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
 import { useLocale } from '@/hooks/use-locale';
+import { usePollJobStatus } from '@/hooks/use-poll-job-status';
 import { cn } from '@/lib/utils';
 import type { AutomationRule } from '@/types/automation-rule';
 import { assignableLabels } from '@/types/label';
@@ -88,12 +89,20 @@ export function ApplyAutomationRuleFlow({
     const [nextOffset, setNextOffset] = useState<number | null>(null);
     const [loadingPage, setLoadingPage] = useState(false);
     const [initialLoad, setInitialLoad] = useState(false);
-    const [applying, setApplying] = useState(false);
     const [progress, setProgress] = useState<ApplyResult | null>(null);
+    const { start: startPoll } = usePollJobStatus();
+    const mountedRef = useRef(true);
     const sentinelRef = useRef<HTMLLIElement | null>(null);
     const activeOnlyUncategorizedRef = useRef(onlyUncategorized);
     const loadingOffsetsRef = useRef<Set<number>>(new Set());
     const loadedOffsetsRef = useRef<Set<number>>(new Set());
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
 
     const fetchPage = useCallback(
         async (offset: number, replace: boolean) => {
@@ -152,7 +161,8 @@ export function ApplyAutomationRuleFlow({
         [onlyUncategorized, rule.id],
     );
 
-    // Reset list when entering preview or toggling filter
+    // Reset list when entering preview or toggling filter. The unticked rows
+    // stay: a failed apply comes back here and must not tick them again.
     useEffect(() => {
         if (step !== 'preview') {
             return;
@@ -162,7 +172,6 @@ export function ApplyAutomationRuleFlow({
         loadedOffsetsRef.current.clear();
         setTransactions([]);
         setNextOffset(null);
-        setExcludedIds(new Set());
         setInitialLoad(true);
         fetchPage(0, true).finally(() => setInitialLoad(false));
     }, [step, onlyUncategorized, fetchPage]);
@@ -189,52 +198,71 @@ export function ApplyAutomationRuleFlow({
         return () => observer.disconnect();
     }, [step, nextOffset, loadingPage, fetchPage]);
 
-    const pollStatus = useCallback(
-        async (jobId: string) => {
-            const url = statusRoute(jobId).url;
-            let pendingTicks = 0;
-            const poll = async (): Promise<void> => {
-                const res = await fetch(url, {
-                    headers: { Accept: 'application/json' },
-                });
-                if (!res.ok) {
-                    throw new Error('Status check failed');
-                }
-                const data = (await res.json()) as ApplyResult;
-                setProgress(data);
-                if (data.status === 'done') {
-                    toast.success(
-                        __('Rule applied to :count transaction(s).', {
-                            count: String(data.applied),
-                        }),
-                    );
-                    onApplied?.();
-                    onClose();
-                    return;
-                }
-                if (data.status === 'failed') {
-                    toast.error(__('Failed to apply rule to transactions.'));
-                    setApplying(false);
-                    return;
-                }
-                // The job never started (e.g. no queue worker running) — give
-                // up instead of polling forever.
-                if (data.status === 'pending' && ++pendingTicks > 30) {
-                    toast.error(__('Failed to apply rule to transactions.'));
-                    setApplying(false);
-                    return;
-                }
-                setTimeout(() => {
-                    void poll();
-                }, 1000);
-            };
-            await poll();
+    const finish = useCallback(
+        (applied: number) => {
+            toast.success(
+                __('Rule applied to :count transaction(s).', {
+                    count: String(applied),
+                }),
+            );
+            onApplied?.();
+            onClose();
         },
         [onApplied, onClose],
     );
 
+    const fail = useCallback((error: unknown) => {
+        console.error(error);
+        toast.error(__('Failed to apply rule to transactions.'));
+        setStep('preview');
+    }, []);
+
+    const pollStatus = useCallback(
+        (jobId: string) => {
+            const url = statusRoute(jobId).url;
+            let pendingTicks = 0;
+
+            startPoll(async () => {
+                try {
+                    const res = await fetch(url, {
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!res.ok) {
+                        throw new Error('Status check failed');
+                    }
+                    const data = (await res.json()) as ApplyResult;
+                    // Closing the dialog stops the timer, not a request
+                    // already on its way.
+                    if (!mountedRef.current) {
+                        return 'stop';
+                    }
+                    setProgress(data);
+                    if (data.status === 'done') {
+                        finish(data.applied);
+                        return 'stop';
+                    }
+                    if (data.status === 'failed') {
+                        throw new Error('Apply job failed');
+                    }
+                    // The job never started (e.g. no queue worker running) —
+                    // give up instead of polling forever.
+                    if (data.status === 'pending' && ++pendingTicks > 30) {
+                        throw new Error('Apply job never started');
+                    }
+                    return 'continue';
+                } catch (error) {
+                    if (mountedRef.current) {
+                        fail(error);
+                    }
+                    return 'stop';
+                }
+            }, 1000);
+        },
+        [startPoll, finish, fail],
+    );
+
     const handleApply = useCallback(async () => {
-        setApplying(true);
+        setProgress(null);
         setStep('applying');
         try {
             const url = applyRoute(rule.id).url;
@@ -262,6 +290,9 @@ export function ApplyAutomationRuleFlow({
             const data = (await res.json()) as ApplyResponse;
 
             if (data.job_id) {
+                if (!mountedRef.current) {
+                    return;
+                }
                 setProgress({
                     status: 'processing',
                     processed: 0,
@@ -269,32 +300,28 @@ export function ApplyAutomationRuleFlow({
                     applied: 0,
                     updated: 0,
                 });
-                await pollStatus(data.job_id);
+                pollStatus(data.job_id);
                 return;
             }
 
-            toast.success(
-                __('Rule applied to :count transaction(s).', {
-                    count: String(data.applied ?? 0),
-                }),
-            );
-            onApplied?.();
-            onClose();
+            finish(data.applied ?? 0);
         } catch (error) {
-            console.error(error);
-            toast.error(__('Failed to apply rule to transactions.'));
-            setApplying(false);
-            setStep('preview');
+            fail(error);
         }
     }, [
         excludedIds,
-        onApplied,
-        onClose,
+        fail,
+        finish,
         onlyUncategorized,
         pollStatus,
         rule.id,
         total,
     ]);
+
+    const changeFilter = (next: boolean) => {
+        setOnlyUncategorized(next);
+        setExcludedIds(new Set());
+    };
 
     const toggleExcluded = useCallback((id: string, included: boolean) => {
         setExcludedIds((previous) => {
@@ -356,7 +383,6 @@ export function ApplyAutomationRuleFlow({
     }
 
     const selectedCount = total === null ? null : total - excludedIds.size;
-    const includeOtherCategories = () => setOnlyUncategorized(false);
 
     return (
         <div className="space-y-3">
@@ -372,9 +398,8 @@ export function ApplyAutomationRuleFlow({
                     <Checkbox
                         checked={onlyUncategorized}
                         onCheckedChange={(checked) =>
-                            setOnlyUncategorized(checked === true)
+                            changeFilter(checked === true)
                         }
-                        disabled={applying}
                     />
                     <span>{__('Only apply to uncategorized')}</span>
                 </label>
@@ -392,8 +417,7 @@ export function ApplyAutomationRuleFlow({
             {onlyUncategorized && otherCategoryCount > 0 && !initialLoad && (
                 <HiddenMatchesNotice
                     count={otherCategoryCount}
-                    onInclude={includeOtherCategories}
-                    disabled={applying}
+                    onInclude={() => changeFilter(false)}
                 />
             )}
 
@@ -423,7 +447,6 @@ export function ApplyAutomationRuleFlow({
                                 rule={rule}
                                 included={!excludedIds.has(tx.id)}
                                 onIncludedChange={toggleExcluded}
-                                disabled={applying}
                             />
                         ))}
                         <li ref={sentinelRef} className="h-1" />
@@ -438,23 +461,17 @@ export function ApplyAutomationRuleFlow({
 
             <div className="flex flex-wrap items-center justify-end gap-2">
                 {onBackToEdit && (
-                    <Button
-                        variant="ghost"
-                        onClick={onBackToEdit}
-                        disabled={applying}
-                    >
+                    <Button variant="ghost" onClick={onBackToEdit}>
                         <ArrowLeft className="mr-2 h-4 w-4" />
                         {__('Back to edit')}
                     </Button>
                 )}
-                <Button variant="outline" onClick={onClose} disabled={applying}>
+                <Button variant="outline" onClick={onClose}>
                     {__('Cancel')}
                 </Button>
                 <Button
                     onClick={handleApply}
-                    disabled={
-                        applying || selectedCount === null || selectedCount <= 0
-                    }
+                    disabled={selectedCount === null || selectedCount <= 0}
                 >
                     {selectedCount !== null && selectedCount > 0
                         ? __('Apply to :count transaction(s)', {
@@ -494,11 +511,9 @@ export function mergeUniqueTransactions(
 function HiddenMatchesNotice({
     count,
     onInclude,
-    disabled,
 }: {
     count: number;
     onInclude: () => void;
-    disabled: boolean;
 }) {
     return (
         <div
@@ -516,7 +531,6 @@ function HiddenMatchesNotice({
                 variant="outline"
                 size="sm"
                 onClick={onInclude}
-                disabled={disabled}
             >
                 {__('Include them')}
             </Button>
@@ -529,13 +543,11 @@ function PreviewRow({
     rule,
     included,
     onIncludedChange,
-    disabled,
 }: {
     transaction: ServerTransaction;
     rule: AutomationRule;
     included: boolean;
     onIncludedChange: (id: string, included: boolean) => void;
-    disabled: boolean;
 }) {
     const locale = useLocale();
     const date = transaction.transaction_date
@@ -558,7 +570,6 @@ function PreviewRow({
                 onCheckedChange={(checked) =>
                     onIncludedChange(transaction.id, checked === true)
                 }
-                disabled={disabled}
                 aria-label={__('Include :description', {
                     description: transaction.description,
                 })}

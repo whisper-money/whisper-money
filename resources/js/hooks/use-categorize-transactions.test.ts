@@ -1,0 +1,149 @@
+import { useCategorizeTransactions } from '@/hooks/use-categorize-transactions';
+import { transactionSyncService } from '@/services/transaction-sync';
+import type { Category } from '@/types/category';
+import type { Transaction } from '@/types/transaction';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/services/transaction-sync', () => ({
+    transactionSyncService: { update: vi.fn() },
+}));
+vi.mock('@/lib/automatize-toast', () => ({ showAutomatizeToast: vi.fn() }));
+vi.mock('sonner', () => ({ toast: { dismiss: vi.fn() } }));
+
+const CATEGORY = { id: 'food', name: 'Food' } as Category;
+const TRANSACTIONS = ['a', 'b', 'c'].map(
+    (id) =>
+        ({
+            id,
+            account_id: 'account',
+            description: id,
+            transaction_date: '2026-05-22',
+        }) as unknown as Transaction,
+);
+const OPTIONS = {
+    categories: [CATEGORY],
+    accounts: [],
+    banks: [],
+    transactions: TRANSACTIONS,
+};
+
+function setup(options: { recycleSkipped?: boolean } = {}) {
+    const view = renderHook(() =>
+        useCategorizeTransactions({ ...OPTIONS, ...options }),
+    );
+    const seen = () => [
+        view.result.current.animationState,
+        view.result.current.currentIndex,
+    ];
+    return { ...view, seen };
+}
+
+const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+describe('useCategorizeTransactions animation', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.mocked(transactionSyncService.update).mockResolvedValue(
+            undefined as never,
+        );
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.clearAllMocks();
+        localStorage.clear();
+    });
+
+    it('categorizes: exiting, success at 300, entering the next at 700, idle at 1000', async () => {
+        const { result, seen } = setup();
+        act(() => result.current.setSearchValue('fo'));
+        await act(() => result.current.handleCategorySelect(CATEGORY));
+
+        expect(seen()).toEqual(['exiting', 0]);
+        advance(299);
+        expect(seen()).toEqual(['exiting', 0]);
+        advance(1);
+        expect(seen()).toEqual(['success', 0]);
+        advance(399);
+        expect(seen()).toEqual(['success', 0]);
+        expect(result.current.searchValue).toBe('fo');
+        advance(1);
+        expect(seen()).toEqual(['entering', 1]);
+        expect(result.current.searchValue).toBe('');
+        advance(299);
+        expect(seen()).toEqual(['entering', 1]);
+        expect(result.current.lastSelectedCategory).toBe(CATEGORY);
+        advance(1);
+        expect(seen()).toEqual(['idle', 1]);
+        expect(result.current.lastSelectedCategory).toBeNull();
+    });
+
+    it('skips and goes back: exiting, entering at 300, idle at 600', () => {
+        const { result, seen } = setup();
+
+        act(() => result.current.handleSkip());
+        advance(299);
+        expect(seen()).toEqual(['exiting', 0]);
+        advance(1);
+        expect(seen()).toEqual(['entering', 1]);
+        advance(299);
+        expect(seen()).toEqual(['entering', 1]);
+        advance(1);
+        expect(seen()).toEqual(['idle', 1]);
+
+        act(() => result.current.handlePrevious());
+        advance(299);
+        expect(seen()).toEqual(['exiting', 1]);
+        advance(1);
+        expect(seen()).toEqual(['entering', 0]);
+        advance(300);
+        expect(seen()).toEqual(['idle', 0]);
+    });
+
+    it('sends a skipped movement to the back of the queue when recycling', () => {
+        const { result, seen } = setup({ recycleSkipped: true });
+
+        act(() => result.current.handleSkip());
+        advance(300);
+
+        expect(seen()).toEqual(['entering', 0]);
+        expect(
+            result.current.uncategorizedTransactions.map(({ id }) => id),
+        ).toEqual(['b', 'c', 'a']);
+    });
+
+    it.each([0, 300, 700])(
+        'leaves no timer behind when unmounted %dms into the animation',
+        async (elapsed) => {
+            const { result, unmount } = setup();
+            await act(() => result.current.handleCategorySelect(CATEGORY));
+            advance(elapsed);
+            expect(vi.getTimerCount()).toBe(1);
+
+            unmount();
+
+            expect(vi.getTimerCount()).toBe(0);
+        },
+    );
+
+    it('starts no timer when the save lands after unmounting', async () => {
+        let saved = () => {};
+        vi.mocked(transactionSyncService.update).mockReturnValue(
+            new Promise<void>((resolve) => {
+                saved = resolve;
+            }) as never,
+        );
+        const { result, unmount } = setup();
+        let selecting = Promise.resolve();
+        act(() => {
+            selecting = result.current.handleCategorySelect(CATEGORY);
+        });
+
+        unmount();
+        saved();
+        await selecting;
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+});

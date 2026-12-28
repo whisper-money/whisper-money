@@ -107,8 +107,25 @@ export function useCategorizeTransactions({
         useState<AutomateCategorizationCandidate | null>(null);
     const [categorizedCount, setCategorizedCount] = useState(0);
     const commandInputRef = useRef<HTMLInputElement>(null);
+    const mountedRef = useRef(true);
+    const animationTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
     const isOnboarding = source === 'onboarding';
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            clearTimeout(animationTimerRef.current);
+        };
+    }, []);
+
+    /** One step of an animation: they run one at a time, and never once unmounted. */
+    const animateAfter = useCallback((ms: number, step: () => void) => {
+        if (mountedRef.current) {
+            animationTimerRef.current = setTimeout(step, ms);
+        }
+    }, []);
 
     useEffect(() => {
         setCategoryUsageOrder(getCategoryUsageOrder());
@@ -220,23 +237,29 @@ export function useCategorizeTransactions({
                 return;
             }
 
-            setTimeout(() => {
+            animateAfter(300, () => {
                 setAnimationState('success');
 
-                setTimeout(() => {
+                animateAfter(400, () => {
                     setCurrentIndex((prev) => prev + 1);
                     setAnimationState('entering');
                     setSearchValue('');
 
-                    setTimeout(() => {
+                    animateAfter(300, () => {
                         setAnimationState('idle');
                         setLastSelectedCategory(null);
                         commandInputRef.current?.focus();
-                    }, 300);
-                }, 400);
-            }, 300);
+                    });
+                });
+            });
         },
-        [currentTransaction, animationState, source, isOnboarding],
+        [
+            currentTransaction,
+            animationState,
+            source,
+            isOnboarding,
+            animateAfter,
+        ],
     );
 
     const handleSkip = useCallback(() => {
@@ -246,7 +269,7 @@ export function useCategorizeTransactions({
 
         setAnimationState('exiting');
 
-        setTimeout(() => {
+        animateAfter(300, () => {
             if (recycleSkipped) {
                 setUncategorizedTransactions((prev) => {
                     const next = [...prev];
@@ -261,11 +284,11 @@ export function useCategorizeTransactions({
             }
             setAnimationState('entering');
 
-            setTimeout(() => {
+            animateAfter(300, () => {
                 setAnimationState('idle');
-            }, 300);
-        }, 300);
-    }, [animationState, currentIndex, recycleSkipped]);
+            });
+        });
+    }, [animationState, currentIndex, recycleSkipped, animateAfter]);
 
     const handleAutomateDialogOpenChange = useCallback((open: boolean) => {
         setAutomateDialogOpen(open);
@@ -287,15 +310,15 @@ export function useCategorizeTransactions({
 
         setAnimationState('exiting');
 
-        setTimeout(() => {
+        animateAfter(300, () => {
             setCurrentIndex((prev) => prev - 1);
             setAnimationState('entering');
 
-            setTimeout(() => {
+            animateAfter(300, () => {
                 setAnimationState('idle');
-            }, 300);
-        }, 300);
-    }, [animationState, currentIndex]);
+            });
+        });
+    }, [animationState, currentIndex, animateAfter]);
 
     return {
         isLoading,
