@@ -26,7 +26,10 @@ export function verificationLink(user: Row): string {
     return `${link}&signature=${signature}`;
 }
 
-/** Laravel's `encrypt()`, which serializes the string first: how the two-factor columns are kept. */
+/**
+ * Encrypts the string in PHP's `serialize()` format, `s:2:"hi";`: how the
+ * two-factor columns are kept.
+ */
 export function encryptSerialized(value: string): string {
     return encrypt(`s:${Buffer.byteLength(value)}:"${value}";`);
 }

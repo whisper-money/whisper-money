@@ -25,7 +25,8 @@ const standardPlans = {
     ]),
 };
 
-// The latam price leaves bank connections out (`HandleInertiaRequests::latamPricing`).
+// The latam price leaves bank connections out (`latam_plans()` in
+// rust/src/pricing.rs).
 const latamPlans = {
     monthly: plan([
         'AI Suggestions',

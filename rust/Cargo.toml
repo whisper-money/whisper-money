@@ -38,12 +38,12 @@ name = "web"
 path = "tests/suites/web.rs"
 
 [features]
-# Mounts the `/_test/*` routes the PHP parity driver uses (see README.md). Debug builds only:
+# Mounts the `/_test/*` routes the browser tests in e2e/ use (see README.md). Debug builds only:
 # a release build with this feature fails to compile.
 test-hooks = []
 
 [dependencies]
-aes = "0.9"  # with ctr, the cipher of Passport's codes and refresh tokens; both already in the tree
+aes = "0.9"  # with ctr, the cipher of OAuth codes and refresh tokens; both already in the tree
 base64 = "0.22"
 crc32fast = "1"
 ctr = "0.10"
@@ -70,7 +70,7 @@ sha2 = "0.11"
 sha1 = "0.11"
 subtle = "2"
 tokio = { version = "1", default-features = false, features = ["rt", "sync"] }  # `task_local!`, for the token meter of ai:categorization-eval, `spawn_blocking`, and the answer of `run_to_the_end`
-tower-http = { version = "0.7", default-features = false, features = ["compression-gzip"] }  # gzips the responses, as nginx does for PHP; already in the tree
+tower-http = { version = "0.7", default-features = false, features = ["compression-gzip"] }  # gzips the responses, as no nginx sits in front to do it; already in the tree
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }  # the layers Sentry's logs and traces go through
 twox-hash = { version = "2", default-features = false, features = ["xxhash3_64", "xxhash3_128"] }

@@ -6,7 +6,7 @@ type IdentifiedBalanceAccount = BalanceAccount & Pick<Account, 'id'>;
 
 /**
  * Whether an account of this type has a balance at all. A credit card has a
- * limit and what is in use of it instead. Mirrors AccountType::hasBalance()
+ * limit and what is in use of it instead. Mirrors AccountType::has_balance()
  * on the server.
  */
 export function accountHasBalance(account: Pick<Account, 'type'>): boolean {
@@ -17,7 +17,7 @@ export function accountHasBalance(account: Pick<Account, 'type'>): boolean {
  * Whether a transaction may move this account's balance. A connected
  * account's balance is the bank's to report, and a credit card has a limit
  * and what is in use of it, never a balance. Mirrors
- * ManualBalanceAdjuster::ownsBalance() on the server.
+ * owned_amount() in rust/src/services/manual_balance.rs.
  */
 export function ownsBalanceUpdates(account: BalanceAccount): boolean {
     return !account.banking_connection_id && accountHasBalance(account);

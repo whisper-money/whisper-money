@@ -5,7 +5,7 @@
 
 /**
  * The dashboard's warning that an account runs short, as
- * App\Services\Forecast\ForecastDashboardAlert sends it.
+ * rust/src/services/forecast/dashboard_alert.rs sends it.
  */
 export interface ForecastDashboardAlertData {
     id: string;
@@ -24,7 +24,7 @@ export interface ForecastDashboardAlertData {
 
 /**
  * What the forecast still expects for the rest of the month in progress, as
- * App\Services\Forecast\ForecastRestOfMonth sends it.
+ * rust/src/services/forecast/rest_of_month.rs sends it.
  */
 export interface ForecastRestOfMonthData {
     month: string;

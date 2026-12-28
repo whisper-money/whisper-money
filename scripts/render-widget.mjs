@@ -1,5 +1,5 @@
 // Draws one dashboard widget in headless Chromium and says what came out, for
-// the render_widget MCP tool (App\Services\Widgets\WidgetRenderer).
+// the render_widget MCP tool (rust/src/services/widgets/renderer.rs).
 //
 // The page is the widget preview MCP App's own HTML (the same SDK, module
 // registry, error boundary and stylesheet as the dashboard), opened with the
@@ -90,8 +90,8 @@ const browser = await launchChromium([
 
 // A widget stuck in a loop blocks the page, and page.evaluate() has no
 // timeout of its own: past the deadline, answer with what is known (a device
-// that finished keeps its answer). Exits once stdout is flushed, or PHP would
-// read half an answer.
+// that finished keeps its answer). Exits once stdout is flushed, or the server
+// would read half an answer.
 const deadline = setTimeout(() => {
     process.stdout.write(JSON.stringify({ renders: results }), () =>
         process.exit(0),

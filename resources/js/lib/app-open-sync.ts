@@ -6,8 +6,8 @@ import { refreshShownPage } from './offline/install-offline-page-cache';
 import { readOwnedValue, writeOwnedValue } from './safe-storage';
 
 /**
- * By hand: the route is only in the Rust app, and the generated ones are still
- * checked against PHP's.
+ * By hand: rust/resources/wayfinder/routes.txt doesn't list this route, so
+ * there is no generated function for it.
  */
 const STATUS_URL = '/open-banking/app-open-sync/status';
 

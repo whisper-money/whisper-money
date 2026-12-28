@@ -13,7 +13,10 @@ import { CalendarClockIcon, PauseIcon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-/** `SubscriptionPauseDetails::for()`: a pause running or still to come. */
+/**
+ * `pause_details()` in rust/src/services/subscribed_plan.rs: a pause running or
+ * still to come.
+ */
 export interface SubscriptionPause {
     /** Inside the pause, with no plan; false while it is still to come. */
     active: boolean;

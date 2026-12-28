@@ -34,8 +34,9 @@ import { Check } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 /**
- * The upsell entry point a checkout starts from. Mirrors the PHP
- * App\Enums\UpsellSource so revenue can be attributed per point.
+ * The upsell entry point a checkout starts from. Mirrors
+ * `UpsellSource` (rust/src/enums/exit_survey.rs) so revenue can be attributed
+ * per point.
  */
 export type UpsellSource =
     | 'ai_categorization'
@@ -117,7 +118,8 @@ function upsellCopy(
  * The discount the second offer carries on the price quoted, or null: only
  * on the standard price (the latam one is a regional discount already), and
  * only while a coupon is configured. The checkout decides on its own whether
- * to apply it (`SecondOfferDiscount::couponFor()`), from the same config.
+ * to apply it (`second_offer_coupon()` in subscribe/checkout.rs), from the same
+ * config.
  */
 export function secondOfferDiscountFor(
     pricing: PricingConfig,
@@ -220,7 +222,7 @@ function ctaLabel(
  *
  * The AI categorization point and the second offer carry the same disclosure
  * row as the onboarding AI gate: their checkout switches the consent on with the plan
- * (`UpsellSource::grantsAiConsent()`), which is only honest when the screen
+ * (`UpsellSource::grants_ai_consent()`), which is only honest when the screen
  * says what leaves the account.
  */
 export function UpgradeDialog({
@@ -259,7 +261,7 @@ export function UpgradeDialog({
     const terms = planTerms(plan, pricing.currency, locale, discount);
     const copy = upsellCopy(source, offeredTier, uncategorizedCount, discount);
     // The sources whose checkout switches the AI consent on with the plan
-    // (`UpsellSource::grantsAiConsent()`), so they have to say what leaves.
+    // (`UpsellSource::grants_ai_consent()`), so they have to say what leaves.
     const discloses =
         source === 'ai_categorization' || source === 'second_offer';
     // The latam price has no bank sync to promise.

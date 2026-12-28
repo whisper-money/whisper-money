@@ -29,7 +29,7 @@ type Optimistic = (props: DashboardProps) => Partial<DashboardProps>;
 
 /**
  * The `?dashboard=` value that opens the system dashboard; the server side is
- * `DashboardController::SYSTEM_DASHBOARD`.
+ * `SYSTEM_DASHBOARD` in rust/src/services/dashboards/widgets.rs.
  */
 export const SYSTEM_DASHBOARD_QUERY = 'system';
 

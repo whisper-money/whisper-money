@@ -11,7 +11,7 @@
  * Plex Serif, which it replaced), or Tailwind's `font-serif`.
  *
  * It scans TS/TSX under resources/js only: the class definition and
- * `.dg-aside` in `app.css`, and Blade views, are outside its reach.
+ * `.dg-aside` in `app.css`, and the server's own views, are outside its reach.
  */
 
 import { describe, expect, it } from 'vitest';

@@ -29,9 +29,9 @@ export type SavingsGoalKind = 'one_off' | 'monthly';
 export type MonthlyTargetType = 'amount' | 'income_rate';
 
 /**
- * Mirrors App\Enums\SavingsGoalMonthStatus. A `partial` month (the goal started
- * in its last days) and an `archived` one (the goal was archived during it)
- * show what was saved but get no verdict.
+ * Mirrors `SavingsGoalMonthStatus` (rust/src/enums/savings_goal.rs). A
+ * `partial` month (the goal started in its last days) and an `archived` one
+ * (the goal was archived during it) show what was saved but get no verdict.
  */
 export type MonthlySavingsStatus =
     'met' | 'missed' | 'in_progress' | 'partial' | 'archived';

@@ -2,7 +2,7 @@
 
 `Dockerfile.rust` builds the image production and self-hosters run: the
 `whisper-money` binary, Vite's build, and what the app runs or reads while it works (Bun for the
-SSR server and the widget compiler, Chromium for the summary cards). It has no PHP, nginx or Redis.
+SSR server and the widget compiler, Chromium for the summary cards). It has no nginx or Redis.
 CI publishes it as `ghcr.io/whisper-money/whisper-money`
 (`.github/workflows/rust-image.yml`, whose header lists the tags): `latest` and the versions for
 self-hosters, and `rust-<commit>`, which production pins. To build it yourself:
@@ -29,8 +29,8 @@ container has `TELEMETRY_ENABLED=false`. Leave
 `VITE_POSTHOG_SESSION_RECORDING_ENABLED` unset: the privacy page promises no recording outside
 onboarding.
 
-`whisper.money` has run on this image since 2026-12-27. The steps that moved it from PHP, and back if
-it came to that, are in this file and in `rust/README.md` as of
+`whisper.money` moved to this image from the 0.x one on 2026-12-27. The steps, and the way back, are in
+this file and in `rust/README.md` as of
 [`v1.0.1`](https://github.com/whisper-money/whisper-money/blob/v1.0.1/docker/rust/README.md).
 
 ## What runs
@@ -81,7 +81,7 @@ Production is two containers on one database, which share the host directories `
 | `wm-rust-worker` (`rkx0p2bqqqmnih4i1w7nmiwj`) | the workers, the scheduler and the migrations; no domain |
 
 Both have `APP_URL=https://whisper.money`, which the links in mails are built from, and the same
-`DB_QUEUE_PREFIX=rust-` and `CACHE_PREFIX=rust-cache-`, from when they shared the database with PHP. **Don't
+`DB_QUEUE_PREFIX=rust-` and `CACHE_PREFIX=rust-cache-`, from when they shared the database with the PHP app. **Don't
 change or remove the prefixes on one alone, nor the queue's while `jobs` has rows with it**: a worker
 reads only its own prefix, so what is queued under another waits for ever, and the locks, rate limits
 and "already sent" marks are kept under the cache's. The prefix is added in the database alone: the
@@ -119,7 +119,7 @@ and changes nothing. When writing one:
   Raise the start period before a slow one, and `DEPLOY_TIMEOUT` (600 seconds) in the job with it.
 - One that fails isn't recorded, and runs again each time Docker restarts the container and on the next
   deploy. So make each a single schema change, or safe to repeat, and never mix data changes in it.
-- The first one also ends the way back to a PHP image, which expects the schema as PHP left it.
+- The first one also ends the way back to a 0.x image, which expects the schema as it left it.
 
 **The schedule.** During a deploy the old and the new worker run side by side until the new one is
 healthy, both with the scheduler. Each task still runs once: the first to reach it claims it
@@ -159,7 +159,7 @@ containers with their data and deletes the dump (`--keep-dump` keeps it for anot
 
 ## Settings
 
-These variables take fewer values than in the PHP image (0.x), and the container refuses to start with
+These variables take fewer values than in the 0.x image, and the container refuses to start with
 the others:
 
 | Variable | Value |
@@ -169,7 +169,7 @@ the others:
 | `CACHE_STORE`, `QUEUE_CONNECTION` | `database`. The server, the workers and the scheduler share their locks in the `cache_locks` table. |
 
 The image sets these values, so leaving the variables out works too. `templates/coolify/whisper-money.yaml`
-had the PHP image's in the compose file itself up to v0.2.16: on an install made from it, edit the file. The image also
+had the 0.x image's in the compose file itself up to v0.2.16: on an install made from it, edit the file. The image also
 sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 
 - In production, the server answers `400` to hosts that aren't `APP_URL`'s or its subdomains (`/up` aside).
@@ -192,8 +192,8 @@ The calls a provider makes from its servers to `whisper.money`:
 - `POST /api/ses/feedback`: SES bounces and complaints through SNS (a signed URL, so `APP_KEY` and
   `APP_URL` check it; `AWS_SES_TOPIC_ARN` checks the topic).
 
-`wm-web` answers them, unless `wm-rust-worker` still has the `wm-rust-webhooks` router it got while PHP
-served the web (Coolify → Configuration → General → Container Labels): with it, both reach the worker,
+`wm-web` answers them, unless `wm-rust-worker` still has the `wm-rust-webhooks` router it got before
+the web moved to Rust (Coolify → Configuration → General → Container Labels): with it, both reach the worker,
 its logs are the ones to read, and its `STRIPE_WEBHOOK_SECRET` is the one that counts.
 
 `docker exec -u www-data <container> whisper-money ses:feedback-url` prints the URL the SNS subscription

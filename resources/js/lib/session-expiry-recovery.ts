@@ -14,24 +14,24 @@ import { reloadPage } from './leave-page';
  *
  * That is what the onboarding AI-suggestions report turned out to be: a run that
  * completed fine, a review screen that looked fine 3.5 hours later, and a
- * "create the rules" button whose `POST` never got past the CSRF check. Laravel
- * does not report `HttpException`, so Sentry had nothing either — thirty days of
+ * "create the rules" button whose `POST` never got past the CSRF check. A
+ * `419` is not reported, so Sentry had nothing either — thirty days of
  * silence for a bug the user was staring at.
  *
- * Reloading is the whole fix: Laravel answers the fresh load by redirecting to
- * wherever it sends guests, so the user logs back in and lands somewhere real
- * instead of poking a dead screen. Hence no hardcoded `/login` here — that would
- * skip `AuthEntryPointService::guestRedirectRoute`, which is what decides where
- * a given guest actually belongs.
+ * Reloading is the whole fix: the server answers the fresh load by redirecting
+ * to wherever it sends guests, so the user logs back in and lands somewhere
+ * real instead of poking a dead screen. Hence no hardcoded `/login` here — that
+ * would skip `guest_redirect()` (rust/src/http/auth_entry_point.rs), which is
+ * what decides where a given guest actually belongs.
  *
- * Which of the two statuses you actually get depends on the Laravel version, so
- * both are handled. `PreventRequestForgery` (Laravel 13, replacing
- * `ValidateCsrfToken`) accepts any request carrying `Sec-Fetch-Site:
- * same-origin` without looking at the token at all — so a real browser tab now
- * gets past CSRF with a dead token and is turned away one middleware later by
- * `Authenticate`, as a `401` on anything asking for JSON. Verified in a browser
- * against a session deleted underneath it: `401`, not `419`. The `419` is still
- * what a request without that header gets, and what production reported.
+ * Which of the two statuses you actually get depends on the request, so both
+ * are handled. `PreventRequestForgery` accepts any request carrying
+ * `Sec-Fetch-Site: same-origin` without looking at the token at all — so a real
+ * browser tab gets past CSRF with a dead token and is turned away one
+ * middleware later by `authenticate`, as a `401` on anything asking for JSON.
+ * Verified in a browser against a session deleted underneath it: `401`, not
+ * `419`. The `419` is still what a request without that header gets, and what
+ * production reported.
  *
  * All three transports are covered, because all three break the same way and
  * none of them can tell the user why:
@@ -49,15 +49,15 @@ import { reloadPage } from './leave-page';
  * The once-guard matters because a page usually has several requests in flight,
  * and five expiring together must not mean five reloads. It lives in memory, so
  * it resets on the reload it caused — which is fine, and cannot loop: the login
- * page Laravel then serves fires no authenticated request to expire.
+ * page the server then serves fires no authenticated request to expire.
  */
 const SESSION_EXPIRED_STATUSES = [
     // The CSRF token died with the session, and the token is what was checked.
     419,
-    // No session left, on a request that asked for JSON — Laravel cannot answer
-    // an XHR with a redirect, so it says so with a status instead. What a stale
-    // browser tab gets once the origin check has waved the missing token
-    // through.
+    // No session left, on a request that asked for JSON — the server cannot
+    // answer an XHR with a redirect, so it says so with a status instead. What
+    // a stale browser tab gets once the origin check has waved the missing
+    // token through.
     401,
 ];
 

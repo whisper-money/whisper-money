@@ -34,7 +34,8 @@ export type OnboardingStep =
 
 /**
  * Every step onboarding may be resumed on, whether from ?step=, from the server
- * prop or from the value stored below. Mirrors `OnboardingController::VALID_STEPS`.
+ * prop or from the value stored below. Mirrors `VALID_STEPS` in
+ * rust/src/http/handlers/onboarding/mod.rs.
  */
 const VALID_STEPS: OnboardingStep[] = [
     'promise',
@@ -173,9 +174,10 @@ export interface OnboardingState {
 /**
  * What the user told the onboarding about themselves. The first two are kept
  * because the question was asked anyway; the last two are read back by the
- * screens that close the flow. Mirrors `StoreOnboardingAnswersRequest::CHOICES`,
- * except for the target, which step 10 writes through its own endpoint once the
- * budget behind it exists.
+ * screens that close the flow. Mirrors the answers
+ * rust/src/http/handlers/onboarding/answers.rs accepts, except for the target,
+ * which step 10 writes through its own endpoint once the budget behind it
+ * exists.
  */
 export interface OnboardingAnswers {
     goal?: string;

@@ -31,8 +31,8 @@ describe('useCashflowData', () => {
     });
 
     it('reports a server error instead of leaving zeros looking like an answer', async () => {
-        // Laravel answers with a JSON body on the way down, which is exactly why
-        // this used to sail through as data.
+        // The server answers with a JSON body on the way down, which is exactly
+        // why this used to sail through as data.
         vi.stubGlobal(
             'fetch',
             vi

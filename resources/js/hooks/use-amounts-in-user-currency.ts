@@ -8,7 +8,7 @@ import { usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Mirrors `ConvertedAmountsRequest::MAX_ITEMS`. */
+/** Mirrors `MAX_ITEMS` in rust/src/http/handlers/converted_amounts.rs. */
 const MAX_AMOUNTS_PER_REQUEST = 500;
 
 interface ConversionItem {

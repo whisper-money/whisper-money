@@ -16,7 +16,7 @@ export const BACK_LINK_CLASSES =
  * hreflang set and Open Graph. Shared so the comparison landings and the
  * integrations page cannot drift apart on the SEO markup.
  *
- * The lang attribute is deliberately absent. It comes from the Blade root, which
+ * The lang attribute is deliberately absent. It comes from the root view, which
  * reads the locale the route pinned; setting <html> here instead crashes
  * Inertia's head manager, because that is a Vue-only idiom.
  */

@@ -37,9 +37,9 @@ import { toast } from 'sonner';
 export type PaywallGate = 'former-subscriber' | 'soft' | 'hard';
 
 /**
- * `App\Enums\FreePlanSurveyReason`, in the order the survey lists them. A
- * record rather than a list, so a reason added on one side without its label
- * fails to type-check.
+ * `FreePlanSurveyReason` (rust/src/enums/exit_survey.rs), in the order the
+ * survey lists them. A record rather than a list, so a reason added on one side
+ * without its label fails to type-check.
  */
 const REASON_LABELS = {
     too_expensive: () => __("It's too expensive for me"),

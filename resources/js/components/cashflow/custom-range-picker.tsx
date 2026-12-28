@@ -13,7 +13,7 @@ import { addYears } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
-/** The longest range the server keeps in the URL (CustomDateRange::MAX_YEARS). */
+/** The longest range the server keeps in the URL (`MAX_CUSTOM_RANGE_YEARS`). */
 const MAX_RANGE_YEARS = 10;
 
 function isTooLong(from: string, to: string): boolean {

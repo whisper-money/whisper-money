@@ -10,7 +10,10 @@ interface StepTodayProps {
     onContinue: () => void;
 }
 
-/** Mirrors `StoreOnboardingAnswersRequest::CHOICES['today']`. */
+/**
+ * Mirrors the `today` answers rust/src/http/handlers/onboarding/answers.rs
+ * accepts.
+ */
 const methods = (): StepChoiceOption[] => [
     {
         value: 'head',

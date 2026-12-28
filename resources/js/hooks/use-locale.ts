@@ -8,10 +8,10 @@ const FALLBACK_LOCALE = 'en-US';
  * The locale this reader's amounts and dates are written in — a full region
  * like `es-MX`, not the two-letter language the app is translated into.
  *
- * The prop carries the region while the server's own `app()->getLocale()` stays
- * two letters, and that divergence is deliberate: see
- * `HandleInertiaRequests::formatLocaleFor()`. Translations are unaffected either
- * way, because `i18n.ts` reads the `translations` prop and never this one.
+ * The prop carries the region while the language the server translates into
+ * stays two letters, and that divergence is deliberate. Translations are
+ * unaffected either way, because `i18n.ts` reads the `translations` prop and
+ * never this one.
  *
  * The value comes off the user's row, so it is never module state: two SSR
  * renders sharing one process must not be able to read each other's region. See

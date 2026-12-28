@@ -24,7 +24,7 @@ interface CompileResult {
     errors: { message: string }[];
 }
 
-/** Compile through the real script, the way the PHP service does. */
+/** Compile through the real script, the way the server does. */
 async function compile(source: string): Promise<string> {
     const child = promisify(execFile)(
         'bun',

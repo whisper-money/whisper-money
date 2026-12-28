@@ -1,6 +1,6 @@
 # Laravel for Rust Application
 
-The backend of Whisper Money, built with Laravel for Rust. It replaced a PHP app, removed in v1.0.1, whose names the code and its comments still use (tables, routes, translation keys): read `README.md` before changing anything here.
+The backend of Whisper Money, built with Laravel for Rust. It replaced a PHP app, and some stored names (`App\Jobs\…`), tables and route names come from it: read `README.md` before changing anything here.
 
 ## Project Layout
 
@@ -12,7 +12,7 @@ The backend of Whisper Money, built with Laravel for Rust. It replaced a PHP app
 - `src/config/` — Application configuration structs.
 - `resources/views/app.html` — The Inertia root view.
 - `../resources/js/pages/` — The Inertia React pages, at the repository root.
-- `database/schema/mysql-schema.sql` — The baseline schema, the PHP app's last dump, which `migrate` loads into an empty database (`README.md`, "The database schema").
+- `database/schema/mysql-schema.sql` — The baseline schema, which `migrate` loads into an empty database (`README.md`, "The database schema").
 - `tests/` — Feature and direct component tests (`#[laravel::test]`). Each file is a module of one of the suites in `tests/suites/`: add a new file there or it never runs.
 
 ## Commands

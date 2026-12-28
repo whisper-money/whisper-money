@@ -1,9 +1,11 @@
 # Whisper Money — Laravel for Rust
 
-The backend of Whisper Money since `v1.0.0`, built with [Laravel for Rust](https://laravel.com/rust/docs/0.x)
-(0.x, beta). It replaced the PHP app, on the same MySQL database and with the same React frontend;
-v1.0.1 removed the PHP app from the repository. Production moved on 2026-12-27; the steps are in this
-file as of [`v1.0.1`](https://github.com/whisper-money/whisper-money/blob/v1.0.1/rust/README.md#cutover).
+The backend of Whisper Money, built with [Laravel for Rust](https://laravel.com/rust/docs/0.x) (0.x,
+beta), on MySQL and with a React frontend.
+
+It replaced a PHP app, which v1.0.1 removed. Some of what that app wrote is still there: tables, cookies,
+and class names stored as data (`App\Jobs\…`, `App\Models\…`), which must not be renamed. To upgrade an
+install from 0.x, follow [Upgrading from 0.x](../README.md#upgrading-from-0x).
 
 ## How it fits in the repository
 
@@ -33,8 +35,8 @@ Vite, run `bun run build` once and Rust serves `public/build`.
 
 Open <http://127.0.0.1:8000/privacy>.
 
-The database settings are Laravel's variables: `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
-`DB_USERNAME` and `DB_PASSWORD`, and `DB_CONNECTION`, which can only be `mysql` (or unset): Rust
+The database settings are `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
+`DB_USERNAME` and `DB_PASSWORD`, and `DB_CONNECTION`, which can only be `mysql` (or unset): the app
 refuses to start on another. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
 replaces them when set. `.env.example` keeps sessions in the `cookie` driver, the cache in memory
 and the queue `sync`; production runs the queue and cache on the database
@@ -52,92 +54,75 @@ app's `wayfinder:generate` write before each build, and again when the list of r
 export WAYFINDER_COMMAND="env APP_BASE_PATH=. LOG_CHANNEL=stderr rust/target/debug/whisper-money wayfinder:generate"
 ```
 
-The files are the ones PHP's Wayfinder wrote, byte for byte but for the `@see` comments. The
-pages know each route by the name and controller PHP gave it, which Rust's routes don't have, so
-`resources/wayfinder/routes.txt` lists them: add a line for each new route a page links to (the
-header of `src/services/wayfinder/routes.rs` has the format), and rewrite the hashes
-`tests/wayfinder.rs` checks with `UPDATE_WAYFINDER_FIXTURE=1 cargo test --features test-hooks --test
-console wayfinder::`. The list is compiled in: rebuild after changing it.
+The pages know each route by a name and a controller (`@/actions/App/Http/Controllers/…`) that the
+app's own routes don't have, so `resources/wayfinder/routes.txt` lists them. Add a line for each new
+route a page links to (the header of `src/services/wayfinder/routes.rs` has the format), and rewrite the
+hashes `tests/wayfinder.rs` checks with `UPDATE_WAYFINDER_FIXTURE=1 cargo test --features test-hooks
+--test console wayfinder::`. The list is compiled in: rebuild after changing it.
 
-The command fails when Rust lacks a route of the list, unless `NOT_IN_THE_TABLE`
+The command fails when the app lacks a route of the list, unless `NOT_IN_THE_TABLE`
 (`src/services/wayfinder/routes.rs`) excuses it.
 
 ## Signing in
 
-`src/http/handlers/auth` ports the Fortify routes the PHP app uses for signing in, out and up
-(`/login`, `/logout`, `/register`), with the PHP app's `authenticateUsing`, `CreateNewUser`,
-login and register responses, and the `auth`, `guest` and `throttle:login` middleware
-(`src/http/middleware/auth.rs`). A user with confirmed two-factor authentication isn't signed
-in: `login.id` and `login.remember` go in the session and the login redirects to
-`/two-factor-challenge`, as Fortify does ([Two-factor authentication](#two-factor-authentication)).
+`src/http/handlers/auth` signs users in, out and up (`/login`, `/logout`, `/register`), behind the
+`auth`, `guest` and `throttle:login` middleware (`src/http/middleware/auth.rs`). A user with confirmed
+two-factor authentication isn't signed in yet: `login.id` and `login.remember` go in the session and the
+login redirects to `/two-factor-challenge` ([Two-factor authentication](#two-factor-authentication)).
 
-What carries over from PHP and what doesn't, for an install that upgrades from 0.x:
+Passwords are bcrypt hashes. Those that start with `$2y$`, which PHP wrote, are verified too
+(`tests/hashing.rs`).
 
-- **Passwords** carry over: signing in verifies PHP's `$2y$` bcrypt hashes
-  (`tests/hashing.rs`).
-- **Sessions don't.** PHP keeps them PHP-serialized under `login_web_<sha1>`; Laravel for Rust keeps
-  its own JSON session (`_auth.web`), in a cookie of another name (`whisper_money_session`, where
-  PHP's is `whisper-money-session`). Neither reads the other's.
-  Rust keeps them where `SESSION_DRIVER` says, `database` unless set:
-  - **`database`** shares PHP's `sessions` table as it is, `last_activity` in Unix seconds included
-    (`src/support/session_store.rs`), so there is no migration. Its payloads start with `rust:`, and it
-    takes a row without that for no session at all. Either app's cleanup deletes the expired rows of
-    both, by its own `SESSION_LIFETIME`: keep it the same in the two.
-  - **`redis`** keeps each session at `<REDIS_PREFIX>rust-session:<id>`, beside PHP's
-    `<REDIS_PREFIX><CACHE_PREFIX><id>`, in the connection `SESSION_CONNECTION` names (the default one,
-    database `REDIS_DB`), and Redis expires it after `SESSION_LIFETIME` idle minutes
-    (`src/support/redis_sessions.rs`). It reads PHP's `REDIS_*` variables (`src/config/redis.rs`).
-    Production runs it, as PHP does: the nightly `mysqldump` locks the tables for minutes, and every
-    request saves its session at the end. It needs a Redis the Rust container reaches: the PHP
-    image runs its own on `127.0.0.1`, which isn't Rust's. The image checks it before serving
-    (`session:check`). Other requests still write MySQL (rate limits in the `cache` table, `users`),
-    so back up with `mysqldump --single-transaction` too.
+Sessions are JSON, in the `whisper_money_session` cookie, and live where `SESSION_DRIVER` says,
+`database` unless set:
 
-  Either way, leave `SESSION_COOKIE` unset, which would give both cookies one name.
-- **Remember-me cookies** carry over. PHP's is `remember_web_<sha1>` holding `id|token|password hash`;
-  Laravel for Rust's is `remember_web` holding JSON. A guest who brings PHP's is checked as PHP's
-  `SessionGuard` does, signed in and given Rust's in its place
-  (`src/http/middleware/remember_cookie.rs`), which needs PHP's `APP_KEY` as PHP has it,
-  `base64:` included.
+- **`database`** uses the `sessions` table, with `last_activity` in Unix seconds
+  (`src/support/session_store.rs`). Its payloads start with `rust:`. A row without that, left by the PHP
+  app, counts as no session at all.
+- **`redis`** keeps each session at `<REDIS_PREFIX>rust-session:<id>`, in the connection
+  `SESSION_CONNECTION` names (the default one, database `REDIS_DB`), and Redis expires it after
+  `SESSION_LIFETIME` idle minutes (`src/support/redis_sessions.rs`, settings in `src/config/redis.rs`).
+  Production runs it: the nightly `mysqldump` locks the tables for minutes, and every request saves its
+  session at the end. The image runs no Redis of its own, and checks that it reaches one before serving
+  (`session:check`). Other requests still write MySQL (rate limits in the `cache` table, `users`), so back
+  up with `mysqldump --single-transaction` too.
 
-So on upgrading only those who didn't tick "remember me" sign in again, once. Production moved on
-2026-12-27: the middleware can go 400 days after it, when the last of PHP's cookies has expired there.
+"Remember me" is the `remember_web` cookie, holding JSON. A guest who still brings the PHP app's
+(`remember_web_<sha1>`, holding `id|token|password hash`) is checked, signed in and given the new one in
+its place (`src/http/middleware/remember_cookie.rs`). That needs the `APP_KEY` the PHP app had,
+`base64:` included. So on upgrading from 0.x only those who didn't tick "remember me" sign in again,
+once. Production moved on 2026-12-27: the middleware can go 400 days after it, when the last of the old
+cookies has expired there.
 
-As in PHP, changing the password leaves the other devices' sessions signed in and ends their
-remember cookies (`src/http/session_users.rs`).
+Changing the password leaves the other devices' sessions signed in and ends their remember cookies
+(`src/http/session_users.rs`).
 
 ### Two-factor authentication
 
-Fortify's two-factor routes are ported as the PHP app configures them (`confirm` and
-`confirmPassword` on): the challenge that finishes a login (`/two-factor-challenge`, behind
-`guest` and `throttle:two-factor`, five attempts a minute per `login.id`), the `/user/two-factor-*`
-endpoints the settings page calls and the `settings/two-factor` page, all behind `auth` and
-`password.confirm`. The handlers are in `src/http/handlers/auth` and `src/http/handlers/settings`,
-the actions in `src/actions/two_factor.rs`, and the TOTP and QR code in `src/totp.rs`.
+The challenge that finishes a login is `/two-factor-challenge`, behind `guest` and
+`throttle:two-factor` (five attempts a minute per `login.id`). The settings page calls the
+`/user/two-factor-*` endpoints, which like `settings/two-factor` are behind `auth` and
+`password.confirm`. The handlers are in `src/http/handlers/auth` and `src/http/handlers/settings`, the
+actions in `src/actions/two_factor.rs`, and the TOTP and QR code in `src/totp.rs`.
 
-Two-factor carries over from PHP, so nobody sets it up again on upgrading:
-
-- **The columns are Fortify's.** `two_factor_secret` holds the base32 secret and
-  `two_factor_recovery_codes` the JSON list of eight codes (`Str::random(10).'-'.Str::random(10)`),
-  each encrypted with PHP's `encrypt()`, which serializes the value first
-  (`support::crypt::{encrypt,decrypt}_serialized`). `two_factor_confirmed_at` marks it on.
-- **The codes are Google2FA's**: RFC 6238 with HMAC-SHA1, 6 digits, 30-second steps, accepted one
-  step either side, 16-character secrets. `tests/two_factor_challenge.rs` checks Rust's codes
-  against the ones PHP's Google2FA computes for a PHP-encrypted secret.
-- **A code is accepted once**, as Fortify's provider does it: the step it was accepted at is kept
-  in the cache for a minute under `fortify.2fa_codes.<md5 of the code>`.
-- **The QR code** encodes the same `otpauth://` URL as Fortify's; its SVG markup differs from
-  BaconQrCode's (one path, same size and colours).
+- **The columns.** `two_factor_secret` holds the base32 secret and `two_factor_recovery_codes` the JSON
+  list of eight codes, two random strings of 10 characters joined by a `-`. Each is encrypted after being
+  written in PHP's `serialize()` format (`support::crypt::{encrypt,decrypt}_serialized`): the rows the PHP
+  app left are still read, so nobody sets it up again on upgrading. `two_factor_confirmed_at` marks it on.
+- **The codes** are RFC 6238 with HMAC-SHA1, 6 digits, 30-second steps, accepted one step either side,
+  with 16-character secrets.
+- **A code is accepted once**: the step it was accepted at is kept in the cache for a minute under
+  `fortify.2fa_codes.<md5 of the code>`.
 
 ### OAuth access tokens
 
-Apps that sign in with OAuth (Claude, ChatGPT, API clients) kept their tokens when PHP left: Rust
-uses Passport's tables (`oauth_access_tokens`, `oauth_clients`) and token format, RS256 JWTs. It
-verifies them with `PASSPORT_PUBLIC_KEY` or `storage/oauth-public.key` under `APP_BASE_PATH`: with
-another key pair every token is refused. The key is read when a token arrives, not at boot, and one that
-can't be read is a `500` for OAuth clients only, so after touching the keys call `/api/v1` with a live
-OAuth token. `src/services/oauth/` holds the code, and `tests/oauth_access_tokens_parity.rs` checks it
-against tokens Passport minted.
+Apps sign in with OAuth (Claude, ChatGPT, API clients) and get RS256 JWTs. The tables
+(`oauth_access_tokens`, `oauth_clients`) and the token format are the ones the PHP app used, so the tokens
+it issued still work. The app verifies them with `PASSPORT_PUBLIC_KEY` or `storage/oauth-public.key` under
+`APP_BASE_PATH`: with another key pair every token is refused. The key is read when a token arrives, not
+at boot, and one that can't be read is a `500` for OAuth clients only, so after touching the keys call
+`/api/v1` with a live OAuth token. `src/services/oauth/` holds the code, and
+`tests/oauth_access_tokens_parity.rs` checks it against tokens the PHP app minted.
 
 A token with `api:use` alone opens `/api/v1`, and one with `mcp:use` opens `/mcp/oauth` (see "MCP
 server"). The discovery documents
@@ -155,22 +140,23 @@ same bytes.
 
 ## MCP server
 
-`src/mcp/` is the server AI assistants connect to, ported from laravel/mcp and `app/Mcp`: `/mcp` takes
+`src/mcp/` is the server AI assistants connect to: `/mcp` takes
 a personal access token with `mcp:read` and `/mcp/oauth` an OAuth one. `message.rs` reads a JSON-RPC
 message, `mod.rs` answers each method, `tool.rs` holds the gates every tool shares and `tools/` the
 tools. The instructions the assistant reads are `resources/mcp/instructions.md`.
 
-Every tool is ported, and so is the `ui://whisper-money/widget-preview` resource, the page chat
+The `ui://whisper-money/widget-preview` resource is the page chat
 clients draw a widget in after `create_widget`, `update_widget` and `get_widget`. What the widget tools
 need:
 
 - The preview is built into `public/build/widget-preview` under `APP_BASE_PATH` (`bun run build`).
-  Without it the page says the preview is not available, and `render_widget` answers an error of ours.
+  Without it the page says the preview is not available, and `render_widget` answers an error.
 - `render_widget` runs `scripts/render-widget.mjs` in headless Chromium, as the cards do
   (`src/services/browser.rs`, `MONTHLY_SUMMARY_NODE_BINARY`): one render at a time per user, and
   `WIDGETS_RENDER_CONCURRENCY` in all.
 - `get_widget_sdk` reads its lists from `resources/js/widgets/*.json` as it is compiled, and its prose
-  from `resources/mcp/widget-sdk.json`. `resources/mcp/mcp-sdk.min.js` is a copy of laravel/mcp's.
+  from `resources/mcp/widget-sdk.json`. `resources/mcp/mcp-sdk.min.js` is a copy of the one
+  laravel/mcp ships.
 
 `tests/mcp_parity.rs` replays random recorded messages, whole and spoiled, of both protocol
 generations. `tests/mcp_read_tools_parity.rs` does the same with the tools that work out a figure, over
@@ -183,20 +169,18 @@ tool needs a token with `mcp:write`, or any OAuth one.
 
 ## Exchange rates
 
-`src/services/exchange_rates.rs` converts money between currencies as `ExchangeRateService`
-does: a day's rates come from `exchange_rates`, and a day the table doesn't hold yet is fetched
-from the free currency API (`src/services/currency_api.rs`, `CurrencyConversionService`: jsDelivr,
-then the Cloudflare Pages mirror, walking back up to a week) and stored there, in the same
-`{"eur": 0.92, …}` shape. `GET /api/exchange-rate` and `POST /api/converted-amounts` serve the
-transaction modal and the transactions table. Amounts round as PHP 8.4's `round()` does, which
-differs from Rust's `f64::round` above 2^52; `tests/exchange_rates.rs` checks a few hundred random
-recorded conversions (`tests/fixtures/conversions.json`).
+`src/services/exchange_rates.rs` converts money between currencies: a day's rates come from
+`exchange_rates`, and a day the table doesn't hold yet is fetched from the free currency API
+(`src/services/currency_api.rs`: jsDelivr, then the Cloudflare Pages mirror, walking back up to a week)
+and stored there, as `{"eur": 0.92, …}`. `GET /api/exchange-rate` and `POST /api/converted-amounts` serve
+the transaction modal and the transactions table. Amounts round half away from zero with
+`support::money::round_half_away`, which differs from `f64::round` above 2^52; `tests/exchange_rates.rs`
+checks a few hundred random recorded conversions (`tests/fixtures/conversions.json`).
 
 ## AI
 
-laravel/ai has no Rust equivalent, so `src/services/ai/client.rs` is a thin client over
-`laravel::http::client` that sends what an agent's `prompt()` sends through the laravel/ai driver
-the feature's `*_PROVIDER` names (`src/services/ai/client/drivers.rs`):
+`src/services/ai/client.rs` is a thin client over `laravel::http::client` that sends an agent's prompt
+through the driver the feature's `*_PROVIDER` names (`src/services/ai/client/drivers.rs`):
 
 - `gemini`, the default: `POST {GEMINI_URL}/interactions` with `x-goog-api-key: {GEMINI_API_KEY}`.
 - `ollama`, for fully local models: `POST {OLLAMA_URL}/api/chat`, the schema both as `format` and
@@ -205,11 +189,11 @@ the feature's `*_PROVIDER` names (`src/services/ai/client/drivers.rs`):
   with a `json_schema` response format, `OPENAI_COMPATIBLE_API_KEY` as a bearer token when set; no
   URL fails before anything is sent.
 
-Each sends the agent's instructions, the user message and its JSON schema, encoded byte for byte as
-PHP's `json_encode` writes them (`src/support/json_encoding.rs`), the agent's timeout (60 seconds by
-default), one more try after a `Retry-After` of ten seconds or less on a 429 or an overloaded answer,
-and laravel/ai's error classes (`AiError`, whose `is_transient()` is its `FailoverableException`).
-laravel/ai's other drivers (OpenAI's Responses API, Anthropic, …) fail without a request.
+Each sends the agent's instructions, the user message and its JSON schema, encoded
+with `/` and non-ASCII characters escaped (`src/support/json_encoding.rs`), the agent's timeout (60
+seconds by default), one more try after a `Retry-After` of ten seconds or less on a 429 or an overloaded
+answer, and a typed error (`AiError`, whose `is_transient()` says whether trying later may work). Any
+other provider name (OpenAI's Responses API, Anthropic, …) fails without a request.
 
 No test reaches a real provider. `tests/ai_client.rs` replays `tests/fixtures/ai-prompts.json`,
 the agents' recorded prompts on each of the three providers, against faked answers: the bytes sent and
@@ -231,30 +215,29 @@ rows each step leaves.
 Rule suggestions (`src/services/ai/rule_suggestions/`) fold a user's uncategorized transactions
 into merchant and description groups, ask the model for a rule per group in batches, and keep the
 suggestions whose token matches enough of those transactions without matching too many, in a
-category of the right direction (`GenerateRuleSuggestionsJob`, `ai:suggest-rules`). The aggregator
-reads PHP's unordered query, so the order of its groups and samples is MySQL's.
+category of the right direction (`GenerateRuleSuggestionsJob`, `ai:suggest-rules`). The aggregator's
+query is unordered, so the order of its groups and samples is MySQL's.
 `tests/ai_rule_suggestions_parity.rs` replays the availability, the groups and the whole runs
 recorded for random users, with every request answered as in the recording, and compares the runs and
-suggestions they leave; a failed run keeps laravel/ai's message word for word.
+suggestions they leave; a failed run keeps the AI client's error message.
 
 The review (`/ai/rule-suggestions`: show, generate, preview, accept) groups a completed run's
 pending suggestions into one card per target category, previews what a card's values would file,
 and turns the accepted cards into one OR rule each, the narrower ones first, filing the matches
-right away while the user is onboarding. Its two form requests keep Laravel's messages, rule order
-and quirks (`exists` skipped once `string` failed, a scalar `suggestions` checked as a list of one),
-and an `abort()` answers with an empty message, as PHP's does.
+right away while the user is onboarding. Its two forms check a scalar `suggestions` as a list
+of one, skip the check that a row exists once its id isn't a string, and answer a refused request with
+an empty message.
 `tests/ai_rule_suggestion_review_parity.rs` makes random users' recorded requests again, malformed
 ones included, and compares every response and the rules, categories, transactions and suggestions
 they leave.
 
 `stats:ai-cohort-report` posts the weekly cohorts of users eligible for the AI suggestions to the
-admin Discord (`src/services/discord.rs`, which trims embed text to Discord's limits as PHP does),
+admin Discord (`src/services/discord.rs`, which trims embed text to Discord's limits),
 opened by a short summary the model writes from this run's figures and the previous run's
-(`src/services/ai/report_summarizer.rs`). The previous figures are kept in the cache, which PHP and
-Rust don't share, so the first Rust run after the switch has no baseline and the
-summary describes the figures alone. Any model failure leaves the summary out, never the report.
-`tests/ai_cohort_report_parity.rs` runs the command over random recorded signups and compares the
-prompt byte for byte, the Discord post as JSON and the baseline left behind.
+(`src/services/ai/report_summarizer.rs`). The previous figures are kept in the cache:
+without them, as on the first run, the summary describes this run's alone. Any model failure leaves the
+summary out, never the report. `tests/ai_cohort_report_parity.rs` runs the command over random recorded
+signups and compares the prompt byte for byte, the Discord post as JSON and the baseline left behind.
 
 `ai:categorization-eval` (`src/services/ai/evaluation.rs`) sends a sample of the transactions
 consenting users categorized by hand to Gemini, Jev or both, never writing a prediction, and prints
@@ -263,62 +246,52 @@ the local disk. The token counts come from each response's usage, metered per ru
 `src/services/ai/usage.rs`. `tests/ai_categorization_eval_parity.rs` replays the evaluations
 recorded over random ledgers and compares the requests, the CSV, the exit code and the printed figures.
 The sample is drawn `ORDER BY RAND(seed)`, which numbers the rows in the order MySQL's plan reads
-them, so a seed picks the same rows only while the plan holds, in either backend: the fixture never
+them, so a seed picks the same rows only while the plan holds: the fixture never
 caps the sample, and the order is then moot.
 
 ## Queue and scheduler
 
-The queue and the cache run on the PHP app's tables, so production can switch from one backend to
-the other without a migration:
+The queue and the cache run on MySQL tables whose columns differ from the ones the framework's own
+drivers expect, so the app has its own drivers:
 
-- **The `database` queue connection** (`src/queue/database_queue.rs`) keeps jobs in `jobs` as
-  PHP's `DatabaseQueue` does (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`), reads
-  `DB_QUEUE_CONNECTION`, `DB_QUEUE_TABLE`, `DB_QUEUE` and `DB_QUEUE_RETRY_AFTER` (900 seconds), and
-  Rust's own `DB_QUEUE_PREFIX` ([Running a part of it](../docker/rust/README.md#running-a-part-of-it)), and
-  records a job that failed for good in `failed_jobs` with PHP's columns: the payload's id as `uuid`,
-  `connection`, `queue`, `payload`, the error as `exception`. The framework's own `database` driver
-  and failed-jobs store expect other columns, so they're replaced (`src/config/queue.rs`). A
-  reservation lapses after `retry_after`, as in PHP; Rust's worker also renews it while the job runs,
-  so a long job is never handed to a second worker.
+- **The `database` queue connection** (`src/queue/database_queue.rs`) keeps jobs in `jobs`
+  (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`). It reads
+  `DB_QUEUE_CONNECTION`, `DB_QUEUE_TABLE`, `DB_QUEUE`, `DB_QUEUE_RETRY_AFTER` (900 seconds) and
+  `DB_QUEUE_PREFIX` ([Running a part of it](../docker/rust/README.md#running-a-part-of-it)). A job that
+  failed for good goes to `failed_jobs`: the payload's id as `uuid`, `connection`, `queue`, `payload`, the
+  error as `exception`. A reservation lapses after `retry_after`, and the worker renews it while the job
+  runs, so a long job is never handed to a second worker.
 - **The `database` cache store** (`src/support/cache_store.rs`) keeps values in `cache` and locks in
-  `cache_locks` with PHP's `int` expirations. Every lock the queue and scheduler take lives there:
-  overlap locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process.
-  Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do,
-  with the same `CACHE_PREFIX`, which production doesn't use.
-  A value both backends share goes through `SerializedValues`, which keeps PHP's serialization: the
-  Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
-  `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day,
-  the landing page's banks (`popular-banks`), also for a day, the recurring charges worked out for a
-  user and space (`forecast:recurring-charges:v2:*`), for three days, the two figures of the
-  trial-ending banner (`upcoming-charge:*`, `trial-progress:*`), and the Stripe events already announced on
-  Discord (`discord:stripe-event:*`) or answered with an email (`trial-ending:stripe-event:*`,
-  `annual-renewal:stripe-event:*`, `subscription-cancelled:user:*`).
-  They are shared only while PHP's `CACHE_STORE` is `database` too and both have the same
-  `CACHE_PREFIX`. In production they don't, because any other key both use
-  breaks the one that reads it. So PHP's `stripe:sync-prices` doesn't clear Rust's map, which can miss
-  a new price for up to a day.
-- **Job middleware** (`src/queue/middleware.rs`), with PHP's lock keys: `RateLimited`
-  (`rate_limited_emails()` is the `emails` limiter, 10 a second, `releaseAfter(1)`),
-  `WithoutOverlapping` (`laravel-queue-overlap:<class>:<key>`, `release_after`, `expire_after`) and
-  `ShouldBeUnique` (`dispatch_unique` takes `laravel_unique_job:<class>:<uniqueId>` for `$uniqueFor`
+  `cache_locks`, with `int` expirations. Every lock the queue and scheduler take lives there: overlap
+  locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process. Values are
+  JSON, except those that go through `SerializedValues`, which are in PHP's `serialize()` format:
+  - the Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour;
+  - the `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, for a day;
+  - the landing page's banks (`popular-banks`), for a day;
+  - the recurring charges worked out for a user and space (`forecast:recurring-charges:v2:*`), for three
+    days;
+  - the two figures of the trial-ending banner (`upcoming-charge:*`, `trial-progress:*`);
+  - the Stripe events already announced on Discord (`discord:stripe-event:*`) or answered with an email
+    (`trial-ending:stripe-event:*`, `annual-renewal:stripe-event:*`, `subscription-cancelled:user:*`).
+- **Job middleware** (`src/queue/middleware.rs`): `RateLimited` (`rate_limited_emails()` is the `emails`
+  limiter, 10 a second), `WithoutOverlapping` (`laravel-queue-overlap:<class>:<key>`, `release_after`,
+  `expire_after`) and `ShouldBeUnique` (`dispatch_unique` takes `laravel_unique_job:<class>:<uniqueId>`
   and skips the dispatch when it's held; `ReleaseUniqueLock` frees it after a successful run and
-  `release_unique_lock` in the job's `failed` hook). The app's jobs use no other middleware. Keys
-  carry PHP's prefix (`CACHE_PREFIX`, or `Str::slug(APP_NAME)` and `-cache-`), so a lock one backend
-  holds blocks the other while both have the same prefix. As in PHP, a run cut short by its timeout leaves its overlap lock until
-  `expire_after`, so give `expire_after` a little more than the job's timeout (as
-  `RebuildCatchAllBudgetPeriods`' 600 seconds does); `ReleaseUniqueLock` must wrap any middleware
-  that may release the job (such as `RateLimited`), or it would free the lock of a job still queued.
-- **Tries.** PHP's workers pass `--tries` to jobs that don't declare `$tries`; Rust's worker has no
-  such option, so a ported job declares `#[job(tries = …)]`, and a queued listener
-  `#[listener(queued, tries = …)]`, with `queue::worker_tries` of its queue
-  (`emails` 5, `cards` 1, the others 3): a job that declares none gets one attempt. The default
-  `timeout` (60 seconds) and backoff (none) are PHP's worker defaults too. `tests/queue.rs` checks that a worker of `docker/rust/supervisord.conf` reads each queue.
+  `release_unique_lock` in the job's `failed` hook). `<class>` is the stored class name (`App\Jobs\…`).
+  Keys carry `CACHE_PREFIX`, or a prefix made from `APP_NAME` when it's unset. A run cut short by its
+  timeout leaves its overlap lock until `expire_after`, so give `expire_after` a little more than the
+  job's timeout (as `RebuildCatchAllBudgetPeriods`' 600 seconds does). `ReleaseUniqueLock` must wrap any
+  middleware that may release the job (such as `RateLimited`), or it would free the lock of a job still
+  queued.
+- **Tries.** The worker has no `--tries` option, so a job declares `#[job(tries = …)]`, and a queued
+  listener `#[listener(queued, tries = …)]`, with `queue::worker_tries` of its queue (`emails` 5, `cards`
+  1, the others 3): a job that declares none gets one attempt. The default `timeout` is 60 seconds, with
+  no backoff. `tests/queue.rs` checks that a worker of `docker/rust/supervisord.conf` reads each queue.
 - **Mail** (`src/mail/`, `src/config/mail.rs`). The default mailer is `guarded`: it drops suppressed
-  recipients (`DropSuppressedRecipients`) and the names too long for SES
-  (`DropOverlongRecipientNames`), waits for the `emails` limiter (10 a second) and hands the message to
-  `MAIL_MAILER` (`ses` by default; `smtp`, `resend`, `log`, `array`, `failover`).
-  Markdown mails render PHP's layout and theme byte for byte (`src/mail/markdown.rs`,
-  `inline_css.rs`, checked against `tests/fixtures/mails.json`). The framework's queued-mail
+  recipients (`DropSuppressedRecipients`) and the names too long for SES (`DropOverlongRecipientNames`),
+  waits for the `emails` limiter (10 a second) and hands the message to `MAIL_MAILER` (`ses` by default;
+  `smtp`, `resend`, `log`, `array`, `failover`). `src/mail/markdown.rs` and `inline_css.rs` render the
+  Markdown mails, checked byte for byte against `tests/fixtures/mails.json`. The framework's queued-mail
   job has fixed tries (3, backing off 10 seconds then a minute), not the `emails` queue's 5.
 
 ### Running the workers and the scheduler
@@ -340,21 +313,19 @@ timeout must outlast the longest job (`stopwaitsecs=3600` today). `schedule:work
 
 ### Jobs queued by PHP
 
-A row PHP queued holds a PHP-serialized job, which the Rust worker can't run, and a row Rust queued
-holds JSON, which PHP's worker can't. The Rust worker doesn't drop a PHP row: it moves it to
-`failed_jobs` with an `exception` starting with `Queued by the PHP app (<class>)` and reports it.
+A row the PHP app queued holds a PHP-serialized job, which the worker can't run. It doesn't drop the
+row: it moves it to `failed_jobs` with an `exception` starting with `Queued by the PHP app (<class>)`
+and reports it.
 
-So let PHP's workers empty the queue before upgrading from 0.x. If a `failed_jobs` row says `Queued by the PHP app`, run its work again from Rust (the command or action that
-queues it), never with `queue:retry`.
+So let the 0.x image empty the queue before upgrading from it. If a `failed_jobs` row says `Queued by the
+PHP app`, run its work again with the command or action that queues it, never with `queue:retry`.
 
-Rust's `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` (`src/console/failed_jobs.rs`)
-work over PHP's `failed_jobs` columns and answer as PHP's do, for the rows of both backends, except
-that `queue:retry` leaves a row PHP queued where it is, says so and exits with 1, as no Rust worker
-can run it. `--range` isn't ported: it
-picks numeric ids, and failed jobs go by their `uuid`.
+`queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` (`src/console/failed_jobs.rs`) work on
+every row of `failed_jobs`, except that `queue:retry` leaves a row the PHP app queued where it is, says
+so and exits with 1. There is no `--range`: it picks numeric ids, and failed jobs go by their `uuid`.
 
-Job batches (`job_batches`) aren't used by the PHP app, and the framework's batch tables differ from
-PHP's, so there are none in Rust either.
+There are no job batches: the app uses none, and its `job_batches` table differs from the one the
+framework expects.
 
 ### The schedule
 
@@ -378,14 +349,10 @@ Madrid), `banking:sync` (every six hours), `banks:check-logos` (weekly), `bankin
 without overlapping) and the two Black Friday `email:update` sends (27 November and 1 December 2026,
 09:00 Madrid).
 
-PHP's `lastDayOfMonth('18:00')` writes the current month's last day into the expression each time
-`schedule:run` reads the schedule (`0 18 31 * *` in December); Rust's `last_day_of_month("18:00")`
-is due on the same days.
-
-Every entry has `on_one_runner` (Laravel's `onOneServer`), which PHP's don't: a deploy keeps the old
+Every entry has `on_one_runner` (Laravel's `onOneServer`): a deploy keeps the old
 worker running until the new one is healthy, so for a moment there are two schedulers. The first to reach
-a due task claims that minute in `cache_locks`, and the other skips it; `cache:prune` (daily, 03:35 UTC,
-Rust's only) deletes the old claims. It holds for two workers that both make claims, with the same
+a due task claims that minute in `cache_locks`, and the other skips it; `cache:prune` (daily, 03:35 UTC)
+deletes the old claims. It holds for two workers that both make claims, with the same
 `CACHE_PREFIX` and the same command line and time for the task: an image from before the claims, or a
 deploy that changes any of these, can still run it twice. A task cut off by the deploy isn't run again by
 the other. Before running `real-estate:apply-revaluation` by hand, check what it did: it revalues again
@@ -394,21 +361,20 @@ the properties it had finished.
 ## Sentry and logs
 
 With `APP_ENV=production` and a DSN (`SENTRY_LARAVEL_DSN`, or `SENTRY_DSN`), errors, log lines and
-traces go to Sentry (`src/services/error_tracking.rs`), as from PHP: each failed attempt of a job,
+traces go to Sentry (`src/services/error_tracking.rs`): each failed attempt of a job,
 the user's id and email, the request without its cookies, and the tags and context the bank
-sync and import jobs set. It reads PHP's `SENTRY_RELEASE`, `SENTRY_ENVIRONMENT`,
-`SENTRY_SAMPLE_RATE`, `SENTRY_TRACES_SAMPLE_RATE` and `SENTRY_ENABLE_LOGS`. What differs:
+sync and import jobs set. It reads `SENTRY_RELEASE`, `SENTRY_ENVIRONMENT`,
+`SENTRY_SAMPLE_RATE`, `SENTRY_TRACES_SAMPLE_RATE` and `SENTRY_ENABLE_LOGS`. What to know:
 
-- issues start afresh: an error's type and stack are Rust's, and it is always marked unhandled;
-- the request's body is left out: PHP sends it (up to 10 kB), with whatever the user typed in it;
-- a trace is named with its method too (`GET /accounts/{account}`) and doesn't continue the one of an
+- an error's type is its Rust type, and it is always marked unhandled;
+- the request's body is left out, as it holds whatever the user typed;
+- a trace is named with its method and route (`GET /accounts/{account}`) and doesn't continue the one of an
   incoming `sentry-trace` header;
 - breadcrumbs, feature flags and profiles are not sent, and `SENTRY_PROFILES_SAMPLE_RATE` and the
   `SENTRY_BREADCRUMBS_*` and `SENTRY_TRACE_*` switches do nothing;
 - a trace carries its request and its job's tags, but not the user, and requests that match no route
   are traced too (the SDK decides before routing), so scanners count against the traces quota;
-- `SENTRY_ENABLE_LOGS` alone turns the log lines on, from `LOG_LEVEL` up but never below `info`;
-  PHP also needs `sentry_logs` in `LOG_STACK`.
+- `SENTRY_ENABLE_LOGS` alone turns the log lines on, from `LOG_LEVEL` up but never below `info`.
 
 In place of profiles, each request's and job's trace carries the memory it took, in bytes
 (`src/services/memory_usage.rs`): `memory.allocated_bytes`, all it allocated (a `Vec` that grows
@@ -418,8 +384,8 @@ most it held at once over what it started with. Sort by them in the trace explor
 and free, those spawned with its span included, but not child processes (Chromium), nor Tokio work
 spawned without its span; memory one task allocates and another frees counts where it is freed.
 
-`LOG_CHANNEL` has to be `stderr` (the image's) or `daily`: the framework refuses to start with PHP's
-`stack`, and doesn't read `LOG_STACK`.
+`LOG_CHANNEL` has to be `stderr` (the image's) or `daily`: the framework refuses to start with
+`stack`, which 0.x used, and doesn't read `LOG_STACK`.
 
 ## Tests and checks
 
@@ -435,7 +401,7 @@ The `redis` session driver's tests (`tests/redis_sessions.rs`) need a Redis at `
 `REDIS_PORT`, `127.0.0.1:6379` unless set.
 Tests read the database settings from `rust/.env.testing`, `rust/.env` or the environment. They
 never write to that database: each test borrows a copy of it (`whisper_money_1`, `whisper_money_2`,
-…) built from Rust's schema dump with the `mysql` client, so the database user needs permission
+…) built from the schema dump with the `mysql` client, so the database user needs permission
 to create databases and the `mysql` client must be installed.
 
 The files of `tests/` are modules of a few test binaries, the suites of `tests/suites/`, because each
@@ -563,27 +529,26 @@ Server and HTML ready are the fair columns. Compare "Fully loaded" with care: th
 
 ## The database schema
 
-Rust owns its schema the way a Laravel app does after `schema:dump`: a baseline dump,
-`database/schema/mysql-schema.sql` (embedded in the binary by `src/app.rs`), plus Rust migrations
-in `database/migrations` for what comes after it (none yet). It is the PHP app's last dump.
+The schema is a baseline dump, `database/schema/mysql-schema.sql` (embedded in the binary by
+`src/app.rs`), plus the migrations in `database/migrations` for what comes after it (none yet). The dump
+is the PHP app's last one.
 
-**The `migrations` table.** The dump creates the tables, then inserts the PHP app's migration
-names into `migrations`, as the PHP dump does. Rust shares that table with PHP:
+**The `migrations` table.** The dump creates the tables, then inserts the names of the PHP app's
+migrations into `migrations`:
 
-- On a database with no recorded migrations (a new one, `migrate:fresh`, each test database),
-  `migrate` loads the dump, then runs the Rust migrations. The PHP rows it inserted have no Rust
-  file: `migrate:status` counts them as squashed into the dump, and nothing tries to run them.
-- On a database the PHP app migrated (production, an install that upgrades from 0.x), `migrate`
-  sees recorded migrations, so it never loads the dump; with no Rust migration pending it does
-  nothing. A Rust migration added later runs there and is recorded next to the PHP rows, in a new
-  batch. Name Rust migrations like PHP's (`make:migration` does: a UTC timestamp first), so they
-  sort after the last PHP one.
+- On a database with no recorded migrations (a new one, `migrate:fresh`, each test database), `migrate`
+  loads the dump, then runs the migrations. The names the dump inserted have no file here:
+  `migrate:status` counts them as squashed into the dump, and nothing tries to run them.
+- On a database the PHP app migrated (production, an install that upgrades from 0.x), `migrate` sees
+  recorded migrations, so it never loads the dump; with none pending it does nothing. A migration added
+  later runs there and is recorded next to the old names, in a new batch.
 - The dump starts each table with `DROP TABLE IF EXISTS`, and `migrate:fresh` drops every table
   first: never run `migrate:fresh` (nor `db:wipe`) against a database with data you want to keep.
-  `tests/schema.rs` checks that `migrate` on a database the PHP migrations built changes nothing.
+  `tests/schema.rs` checks that `migrate` on a database the PHP app migrated changes nothing.
 
-**Changing it.** A schema change is a Rust migration in `database/migrations`, named like PHP's
-were (a UTC timestamp first). The dump stays as it is: it is the baseline every migration runs on.
+**Changing it.** A schema change is a migration in `database/migrations`, made with `make:migration`: its
+name starts with a UTC timestamp, so it sorts after the names of the dump. The dump stays as it is: it is
+the baseline every migration runs on.
 
 ## Test hooks
 
@@ -604,8 +569,8 @@ replay the cookie jar as it was last set). The hooks skip the CSRF check. Other 
 Laravel accepts in place of a CSRF token. Send JSON bodies with `Content-Type: application/json`
 and `Accept: application/json`, so validation errors come back as `422` JSON instead of a redirect.
 
-Times in responses are ISO 8601 in UTC with microseconds, as Carbon's `toIso8601String()` writes
-them with microseconds (`2030-01-02T03:04:05.000000+00:00`). Times in requests may be any RFC 3339
+Times in responses are ISO 8601 in UTC with microseconds
+(`2030-01-02T03:04:05.000000+00:00`). Times in requests may be any RFC 3339
 time.
 
 One server holds one clock, one cache and one set of fakes, and serves one test at a time: run one
@@ -624,8 +589,8 @@ Whether the server is up, the application's current time, and who the session is
 
 ### `POST /_test/login-as`
 
-Logs an existing `users` row in through the session guard, as `Auth::login($user)` does in PHP.
-The response sets the session cookie: keep it for the next requests.
+Logs an existing `users` row in through the session guard. The response sets the session cookie: keep it
+for the next requests.
 
 ```json
 { "user_id": "01a20ddd-b106-71e3-b27d-9f3405983c71" }
@@ -639,9 +604,8 @@ The response sets the session cookie: keep it for the next requests.
 
 ### `POST /_test/clock`
 
-Stops the application's clock (`laravel::now()`) at a time, like `Carbon::setTestNow()` or
-`$this->travelTo()`, or lets it run again. Any offset is accepted; the clock keeps the instant, in
-UTC. The clock stays where it is until the next call, across requests.
+Stops the application's clock (`laravel::now()`) at a time, or lets it run again. Any offset is accepted;
+the clock keeps the instant, in UTC. The clock stays where it is until the next call, across requests.
 
 ```json
 { "now": "2030-01-02T03:04:05+00:00" }
@@ -675,8 +639,8 @@ Numbers come back as numbers; dates and decimals as text.
 Starts a test from a clean slate, in one call: the clock runs again, the cache (and so the rate
 limiter, which counts in it) is flushed, and every config override, mounted page, fake and HTTP stub is dropped,
 so mail, jobs and outbound HTTP are sent for real again. No body. `health_check` is the health
-check's path: its responses can't carry the `x-parity-route` header every other response of an app
-route carries.
+check's path. Its responses can't carry the `x-parity-route` header, which names the route that
+answered and which every other response of an app route carries.
 
 | Status | Body |
 | --- | --- |
@@ -684,8 +648,8 @@ route carries.
 
 ### `POST /_test/config`
 
-Overrides PHP config keys for the rest of the test, given flat, in dot notation. Only the keys the
-Rust code reads (`parity::CONFIG_KEYS`) apply; the others are ignored, listed in the response and
+Overrides config keys for the rest of the test, given flat, in dot notation. Only the keys the
+code reads (`parity::CONFIG_KEYS`) apply; the others are ignored, listed in the response and
 logged.
 
 ```json
@@ -698,11 +662,8 @@ logged.
 
 ### `POST /_test/session`
 
-Puts keys in the session of the request's cookie, each whole and in the order given, as the driver
-collects them from what the test changed in the PHP session (`withSession()`, `session([...])`)
-since Rust's last answer; `null` takes a key out. Laravel's own keys (`_token`, `_flash`…) and values
-JSON can't carry stay in PHP. Flashed data stays for the test's next request, and no language is
-stored.
+Puts keys in the session of the request's cookie, each whole and in the order given; `null` takes a
+key out. Flashed data stays for the test's next request, and no language is stored.
 
 ```json
 { "auth": { "password_confirmed_at": 1798069483 }, "locale": "es" }
@@ -714,11 +675,8 @@ stored.
 
 ### `POST /_test/rate-limits`
 
-Sets rate limiter counters as PHP's `RateLimiter` keeps them: the hits under the key, and when the
-window ends under `<key>:timer`; a key with no hits, or a window that is over, is taken out. Before
-each request the driver sends the counters of the keys the test counted or cleared in PHP's limiter
-(`RateLimiter::hit()`, `increment()`, `clear()`…) since the last one. PHP never sees the hits Rust
-counts, so counting a key in PHP again sets Rust's to PHP's total.
+Sets rate limiter counters as the limiter keeps them: the hits under the key, and when the window ends
+under `<key>:timer`. A key with no hits, or a window that is over, is taken out.
 
 ```json
 { "limits": [{ "key": "5f0e…", "hits": 5, "available_at": 1798069543 }] }
@@ -731,9 +689,8 @@ counts, so counting a key in PHP again sets Rust's to PHP's total.
 ### `POST /_test/pages`
 
 Mounts the Inertia component `testing/<name>` with these props at `GET /testing/<name>`, behind a
-login, until the next reset. It is no route of the app, so reaching it doesn't count as exercising
-Rust. For a browser test of the frontend that brings a page of its own
-(`mountTestingPage()`), as it registers a route in PHP.
+login, until the next reset. It is no route of the app, so its responses carry no `x-parity-route`
+header. It is for a browser test of the frontend that brings a page of its own.
 
 ```json
 { "name": "user-widgets", "props": { "widgets": [] } }
@@ -761,9 +718,9 @@ already recording starts it over.
 ### `GET /_test/captured/{kind}`
 
 What the fake of a kind recorded, oldest first, as `{ "records": [...], "unrecognized": 0 }`. Each
-record names the PHP class its Rust type ports (`PortOf::STORED_CLASS`) and carries the Rust type's
-fields as `payload`. `unrecognized` counts what the fake recorded of types not listed in
-`src/test_hooks/captured.rs`, which can't be named:
+record's `class` is the stored class name of its type (`PortOf::STORED_CLASS`, such as
+`App\Mail\WelcomeMail`), and it carries the type's fields as `payload`. `unrecognized` counts what the
+fake recorded of types not listed in `src/test_hooks/captured.rs`, which can't be named:
 
 | Kind | Record |
 | --- | --- |
@@ -809,11 +766,9 @@ The outbound requests the stubs answered since the test started, oldest first: `
 
 ### `POST /_test/probe`
 
-Sends one of everything the hooks record, so the driver's own tests can check them before the
-application ports anything of the kind: an email to `probe@example.com`, a job, an event, a
-notification to the logged-in user (if any), and a `GET` to `url` when given. The types port
-`Tests\Support\Parity\Probe\ProbeMail`, `ProbeNotification`, `ProbeJob` and `ProbeEvent`, which
-exist only as names.
+Sends one of everything the hooks record, so the hooks' own tests can check them: an email to
+`probe@example.com`, a job, an event, a notification to the logged-in user (if any), and a `GET` to `url`
+when given. The types are in `src/test_hooks/probe.rs`.
 
 ```json
 { "url": "https://api.example.com/users" }

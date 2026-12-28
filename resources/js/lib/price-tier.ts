@@ -11,7 +11,7 @@ export type PriceTier = 'latam' | 'standard';
  * The tier to quote first. A signed-in user gets the one the server assigned
  * them at signup; an anonymous visitor is placed by their browser's timezone,
  * checked against the list the server shares, so the rule lives only in
- * `App\Support\PricingRegion`. Nobody is quoted latam while the server does
+ * rust/src/pricing.rs. Nobody is quoted latam while the server does
  * not offer it — it then shares no latam data at all.
  *
  * Only what is *shown*: checkout re-checks the tier on the server.

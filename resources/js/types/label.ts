@@ -1,6 +1,7 @@
 import { UUID } from './uuid';
 
-// Mirrors App\Enums\LabelSource (PHP). Keep both in sync.
+// Mirrors `LabelSource` in rust/src/enums/transaction_source.rs. Keep both in
+// sync.
 export type LabelSource = 'user' | 'saving_goal' | 'estimate';
 
 export interface Label {

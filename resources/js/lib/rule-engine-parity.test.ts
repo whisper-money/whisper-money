@@ -25,7 +25,7 @@ interface ParityFixture {
     expected: boolean;
 }
 
-// The same fixtures drive the PHP RuleEngineParityTest, so both engines must
+// The same fixtures drive rust/tests/automation_rules.rs, so both engines must
 // agree on every case here — locking client and server rule evaluation together.
 const fixtures = JSON.parse(
     readFileSync(

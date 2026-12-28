@@ -5,7 +5,7 @@
  *
  *   echo '{"source": "…"}' | bun scripts/widgets/compile-widget.ts
  *
- * Called by App\Services\Widgets\WidgetCompiler with a timeout.
+ * Called by rust/src/services/widgets/compiler.rs with a timeout.
  *
  * Bun macros run code at bundle time, and Bun 1.3 runs them even with
  * `--no-macros`. They never get here: a macro is an import with

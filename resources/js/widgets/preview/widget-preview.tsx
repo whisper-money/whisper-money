@@ -31,7 +31,7 @@ import { setDefaultMoneyLocale } from '../sdk/format-money';
 import { type LazyWidgetDataHost } from '../sdk/lazy-data';
 import { linkWidgetModuleInline } from './link-inline';
 
-/** What App\Services\Widgets\WidgetPreviewPayload builds. */
+/** What rust/src/services/widgets/preview.rs builds. */
 export interface WidgetPreviewPayload {
     widget_id: string;
     name: string;

@@ -7,7 +7,7 @@ import {
 import { type AccountType } from '@/types/account';
 
 /**
- * The forecast page's payload, as App\Services\Forecast\ForecastPresenter
+ * The forecast page's payload, as rust/src/services/forecast/presenter.rs
  * builds it. Money is in signed minor units of the account's currency, months
  * are `YYYY-MM`. Without Pro only the month in progress and the next one carry
  * figures: the later months are listed as `locked`, with nothing in them.
@@ -221,7 +221,7 @@ export interface ForecastData extends ForecastBase {
 
 /**
  * A yearly payment the history suggests, as
- * App\Services\Forecast\ForecastReviewPresenter sends it. `amount` is
+ * rust/src/services/forecast/review.rs sends it. `amount` is
  * signed from the account, in its minor units; `key` is what the review
  * sends back to add or dismiss it.
  */
@@ -319,7 +319,7 @@ export interface ForecastReviewPrompt {
 
 /*
  * The "All accounts" view (`?account=all`), as
- * App\Services\Forecast\ForecastAllAccountsPresenter builds it. The total,
+ * rust/src/services/forecast/all_accounts.rs builds it. The total,
  * the KPIs and each category's totals are in the user's currency
  * (`currencyCode`); each line, estimated rest and account in its own.
  */
@@ -473,7 +473,7 @@ export interface ForecastSimulationVerdict {
     };
 }
 
-/** The fields of the line sheet, as the server validated them (UpdateForecastItemRequest). */
+/** The fields of the line sheet, as the server validated them. */
 export interface ForecastSimulationChangeFields {
     scope: 'occurrence' | 'from_here';
     occurrence_date: string;
@@ -609,8 +609,8 @@ export interface RecurringChargeTransaction {
 
 /**
  * One charge opened from the "Recurring charges" panel, as
- * App\Services\Forecast\RecurringChargeHistory builds it: the last 12
- * months, the current one included.
+ * history_of() in rust/src/services/forecast/recurring.rs builds it: the last
+ * 12 months, the current one included.
  */
 export interface RecurringChargeHistory {
     /** Oldest first, always 12. */

@@ -3,10 +3,10 @@
  * of each component, the free globals, the native tags and attributes, the
  * style properties and the forbidden property names. These are the
  * validator's own closed lists, written to widget-sdk-reference.json by
- * generate-sdk-reference.ts for App\Services\Widgets\WidgetSdkReference
+ * generate-sdk-reference.ts for rust/src/services/widgets/sdk_reference.rs
  * (get_widget_sdk) to read; widget-sdk-reference.test.ts fails when the file
- * drifts from them. The Tailwind classes are not here: PHP reads
- * widget-classes.json itself.
+ * drifts from them. The Tailwind classes are not here: the
+ * server reads widget-classes.json itself.
  */
 import {
     COMMON_ATTRIBUTES,

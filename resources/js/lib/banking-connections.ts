@@ -98,7 +98,8 @@ export function isWaitingForBank(connection: BankingConnection): boolean {
 
 /**
  * How many days before `valid_until` a consent counts as expiring soon. Mirrors
- * `BankingConnection::EXPIRY_WARNING_DAYS`, which drives the warning email.
+ * `EXPIRY_WARNING_DAYS` in rust/src/models/banking_connection.rs, which drives
+ * the warning email.
  */
 const EXPIRY_WARNING_DAYS = 7;
 

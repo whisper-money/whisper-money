@@ -22,9 +22,9 @@ interface StepConnectFailedProps {
  * hub that looked exactly as it did before the user left.
  *
  * The connection row is already gone by the time this renders
- * (`AuthorizationController::handleAuthorizationError` deletes an unfinished
- * one), which is precisely what the first two rows are for: from the user's side
- * an interrupted bank login looks like something half-done was left behind.
+ * (`BankingConnection::abandon_authorization()` deletes an unfinished one),
+ * which is precisely what the first two rows are for: from the user's side an
+ * interrupted bank login looks like something half-done was left behind.
  */
 export function StepConnectFailed({
     bankName,

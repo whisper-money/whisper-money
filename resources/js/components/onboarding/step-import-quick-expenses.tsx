@@ -39,8 +39,8 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * The expenses most months are made of, in the order people think of them.
- * The keys are `App\Enums\QuickExpense`, which files each under the user's own
- * default category.
+ * The keys are `QuickExpense`'s (rust/src/enums/quick_expense.rs), which files
+ * each under the user's own default category.
  */
 export const QUICK_EXPENSES: {
     kind: string;

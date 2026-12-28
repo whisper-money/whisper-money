@@ -68,8 +68,8 @@ type HubMode =
 
 /**
  * The bank a failed authorization named, off the URL
- * `AuthorizationController::finishWithError` sends the user back with. The
- * connection row is deleted by then, so the URL is the only place left that
+ * `finish_with_error()` (open_banking/callback.rs) sends the user back with.
+ * The connection row is deleted by then, so the URL is the only place left that
  * knows which bank refused.
  */
 function readFailedBank(): RetryBank | null {

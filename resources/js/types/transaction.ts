@@ -3,7 +3,8 @@ import { type Category, type CategoryType } from './category';
 import { type Label } from './label';
 import { UUID } from './uuid';
 
-// Mirrors App\Enums\TransactionSource (PHP). Keep both in sync.
+// Mirrors `TransactionSource` in rust/src/enums/transaction_source.rs. Keep
+// both in sync.
 export type TransactionSource =
     'manually_created' | 'imported' | 'enablebanking' | 'wise';
 
@@ -73,7 +74,7 @@ export interface ServerTransaction extends Transaction {
 
 /**
  * A block of the cashflow screen whose transactions the list can show.
- * Mirrors `App\Enums\CashflowBlock`.
+ * Mirrors `CashflowBlock` in rust/src/enums/budget.rs.
  */
 export type CashflowBlock =
     'fixed' | 'variable' | 'general' | 'saved' | 'invested';

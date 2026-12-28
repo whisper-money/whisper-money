@@ -27,7 +27,7 @@ interface ParityFixture {
     };
 }
 
-// The same fixtures drive the PHP ForecastParityTest, so both engines must
+// The same fixtures drive rust/tests/forecast_engine.rs, so both engines must
 // agree on every occurrence and projected figure here: the client recalculates
 // while the user edits, then takes the server's answer.
 const fixtures = JSON.parse(

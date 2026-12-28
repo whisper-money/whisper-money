@@ -26,9 +26,9 @@ describe('fetchJson', () => {
     });
 
     it('rejects a server error instead of handing back its body', async () => {
-        // Laravel answers a JSON request with a JSON body on the way down too, so
-        // `{"message": "Server Error"}` parses perfectly. Spread into a chart's
-        // state it became a screen full of zeros with nothing logged.
+        // The server answers a JSON request with a JSON body on the way down
+        // too, so `{"message": "Server Error"}` parses perfectly. Spread into a
+        // chart's state it became a screen full of zeros with nothing logged.
         respondWith(500, { message: 'Server Error' });
 
         await expect(fetchJson('/api/cashflow/summary')).rejects.toThrow(
