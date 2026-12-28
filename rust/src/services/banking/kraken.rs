@@ -335,6 +335,7 @@ fn union(entries: &mut Vec<(String, Value)>, rows: Vec<(String, Value)>) {
 }
 
 /// Microseconds since the epoch, bumped when two requests land in the same one.
+#[expect(clippy::disallowed_methods, reason = "a nonce follows the wall clock")]
 fn next_nonce() -> i64 {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)

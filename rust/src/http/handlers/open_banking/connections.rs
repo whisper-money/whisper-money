@@ -45,6 +45,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .get()
         .await?;
     // The wall clock, as PHP's scheduler reads it (`CronExpression` with `'now'`), not the app's.
+    #[expect(clippy::disallowed_methods, reason = "the scheduler runs on the wall clock")]
     let next_scheduled_sync = next_scheduled_sync_at(Timestamp::now());
 
     let mut listed = Vec::with_capacity(connections.len());

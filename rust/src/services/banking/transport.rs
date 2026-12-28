@@ -23,6 +23,9 @@ pub fn client(base_url: &str) -> PendingRequest {
 /// when it succeeded, the failure translated otherwise. `log` is the client's `throw` callback,
 /// which sees every failed response; `None` for a client built without one.
 ///
+/// Retry a 429 around this call, on the error it returns, as `BitpandaClient::get()` does. Inside
+/// it, a later attempt's failure would escape untranslated.
+///
 /// # Errors
 ///
 /// [`BankingError::Transient`] for a timeout or a 5xx, the raw [`BankingError::Http`] otherwise.

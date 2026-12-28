@@ -10,7 +10,8 @@ use crate::support::php_json::{self, Flags};
 
 /// Run a database query and return the result in the selected format
 // The query runs as given, whatever it does: with `--prod`, the read-only grants of `PROD_DB_URL`'s
-// user are what stops a write, not this command (`.ai/rules/agent-db.md`).
+// user are what stops a write, not this command. So a refused write is the guardrail working: never
+// widen those grants (`show grants for current_user` lists them), and never add a write path here.
 //
 // Unlike in PHP, a value that looks like a console tag (`<info>`) is printed as it is, and an error
 // carries the framework's wording around MySQL's own message. The framework hides a column's

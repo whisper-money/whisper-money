@@ -36,7 +36,13 @@ pub async fn run_script(
     let process = Process::new([binary, script.to_string_lossy().into_owned(), argument.to_owned()])
         .timeout(timeout_seconds.seconds());
 
-    with_a_writable_home(process, std::env::var_os("HOME")).run().await
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the process's own $HOME, not a setting of the app"
+    )]
+    let home = std::env::var_os("HOME");
+
+    with_a_writable_home(process, home).run().await
 }
 
 /// The process as it is when `home` can be written to, or else with its `$HOME` moved.

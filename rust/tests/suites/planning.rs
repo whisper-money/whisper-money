@@ -1,5 +1,8 @@
 //! Forecast, budgets, savings goals and cashflow. See "Tests and checks" in README.md.
 
+// A test may read the real clock and environment (rust/clippy.toml is about the app).
+#![allow(clippy::disallowed_methods)]
+
 #[path = "../support/mod.rs"]
 mod support;
 

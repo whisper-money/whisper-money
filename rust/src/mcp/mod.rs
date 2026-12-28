@@ -267,4 +267,54 @@ mod tests {
         assert!(landing.contains(&format!("const MCP_READ_TOOL_COUNT = {reads};")));
         assert!(landing.contains(&format!("const MCP_WRITE_TOOL_COUNT = {writes};")));
     }
+
+    /// The limit of `ChatGPT`'s submission form. Put what does not fit in an argument's description
+    /// or in `resources/mcp/instructions.md`.
+    #[test]
+    fn a_tool_description_fits_the_submission_form() {
+        let long: Vec<_> = tools::ALL
+            .iter()
+            .filter(|tool| tool.description.chars().count() > 200)
+            .map(|tool| tool.name)
+            .collect();
+
+        assert!(long.is_empty(), "descriptions over 200 characters: {long:?}");
+    }
+
+    /// A tool behind a feature flag stays out of the submission until everyone has it.
+    #[test]
+    fn the_chatgpt_submission_lists_every_public_tool_as_it_is_served() {
+        let submission: Value =
+            serde_json::from_str(include_str!("../../../chatgpt-app-submission.json")).expect("valid JSON");
+        let submitted = submission["tools"].as_object().expect("the tools by name");
+        let public: Vec<_> = tools::ALL.iter().filter(|tool| !tool.needs_forecast).collect();
+
+        for tool in &public {
+            let entry = submitted
+                .get(tool.name)
+                .unwrap_or_else(|| panic!("chatgpt-app-submission.json has no entry for `{}`", tool.name));
+            let served = tool.definition();
+            for hint in ["readOnlyHint", "openWorldHint", "destructiveHint"] {
+                assert_eq!(
+                    entry["annotations"][hint], served["annotations"][hint],
+                    "`{hint}` of `{}` in chatgpt-app-submission.json",
+                    tool.name
+                );
+            }
+            for reason in ["read_only", "open_world", "destructive"] {
+                let text = entry["justifications"][format!("{reason}_justification")].as_str();
+                assert!(
+                    text.is_some_and(|text| !text.is_empty()),
+                    "`{}` lacks its {reason}_justification in chatgpt-app-submission.json",
+                    tool.name
+                );
+            }
+        }
+
+        let unserved: Vec<_> = submitted
+            .keys()
+            .filter(|name| !public.iter().any(|tool| tool.name == name.as_str()))
+            .collect();
+        assert!(unserved.is_empty(), "submitted but not public: {unserved:?}");
+    }
 }

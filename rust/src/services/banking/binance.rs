@@ -196,6 +196,7 @@ fn returned(method: &str, answer: Value) -> Result<Value, BankingError> {
 }
 
 /// `(int) (microtime(true) * 1000)`.
+#[expect(clippy::disallowed_methods, reason = "the exchange checks the wall clock")]
 fn wall_clock_millis() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

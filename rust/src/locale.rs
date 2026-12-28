@@ -400,7 +400,8 @@ fn strtr(subject: &str, pairs: &[(String, String)]) -> String {
     out
 }
 
-/// `__($key)` in the request's language.
+/// `__($key)` in the request's language. No test looks for the keys the backend passes, so add the
+/// Spanish line to `lang/es.json` with the call.
 #[must_use]
 pub fn translate(key: &str) -> String {
     Translations::of(&crate::http::middleware::current_language()).get(key)
