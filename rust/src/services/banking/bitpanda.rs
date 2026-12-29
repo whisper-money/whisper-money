@@ -8,7 +8,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use super::wise::value_type;
-use super::{BankingError, transport};
+use super::{BankingError, Synced, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
@@ -16,9 +16,6 @@ use crate::support::{loose_casts, money, sleep, strings};
 
 const BASE_URL: &str = "https://api.bitpanda.com/v1";
 const PROVIDER: BankingProvider = BankingProvider::Bitpanda;
-
-/// The pauses before each retry of a rate-limited request: `RETRY_BACKOFF_MS`.
-const RETRY_BACKOFF_SECONDS: [i64; 3] = [10, 30, 60];
 
 const USD: &str = "USD";
 
@@ -129,11 +126,11 @@ impl BitpandaClient {
                 .collect();
             format!("{path}?{}", pairs.join("&"))
         };
-        let mut pauses = RETRY_BACKOFF_SECONDS.iter();
+        let mut pauses = transport::retry_pauses();
         let response = loop {
             match transport::send(PROVIDER, self.client().get(&url), Some(log_failure)).await {
                 Err(error) if is_rate_limited(&error) => match pauses.next() {
-                    Some(seconds) => sleep::seconds(*seconds).await,
+                    Some(seconds) => sleep::seconds(seconds).await,
                     None => return Err(error),
                 },
                 sent => break sent?,
@@ -177,7 +174,7 @@ fn log_failure(response: &Response) {
 /// # Errors
 ///
 /// An account's sync failing.
-pub async fn sync(connection: &BankingConnection, _is_first_sync: bool) -> laravel::Result<Value> {
+pub async fn sync(connection: &BankingConnection, _is_first_sync: bool) -> laravel::Result<Synced> {
     let client = BitpandaClient::new(
         connection
             .api_token
@@ -187,23 +184,30 @@ pub async fn sync(connection: &BankingConnection, _is_first_sync: bool) -> larav
     );
     let mut rates = CurrencyApi::default();
     let accounts = connection.accounts().order_by(Account::id).get().await?;
+    let mut balances_given = Vec::new();
     for account in &accounts {
-        sync_account(account, &client, &mut rates).await?;
+        if sync_account(account, &client, &mut rates).await? {
+            balances_given.push(account.id);
+        }
     }
 
-    Ok(json!([]))
+    Ok(Synced::balances(balances_given))
 }
 
 /// Records today's portfolio value of an account, with the net amount invested in the user's
-/// currency when Bitpanda lists any deposit or withdrawal. An account without an external id is
-/// left alone.
+/// currency when Bitpanda lists any deposit or withdrawal, and returns whether it did: an account
+/// without an external id is left alone.
 ///
 /// # Errors
 ///
 /// The provider failing, or a payload of an unexpected shape.
-pub async fn sync_account(account: &Account, client: &BitpandaClient, rates: &mut CurrencyApi) -> laravel::Result<()> {
+pub async fn sync_account(
+    account: &Account,
+    client: &BitpandaClient,
+    rates: &mut CurrencyApi,
+) -> laravel::Result<bool> {
     if !loose_casts::bool(&json!(account.external_account_id)) {
-        return Ok(());
+        return Ok(false);
     }
     let user_currency = User::query()
         .filter(User::id.eq(account.user_id))
@@ -219,7 +223,9 @@ pub async fn sync_account(account: &Account, client: &BitpandaClient, rates: &mu
     total += crypto_value(client, &ticker, &target, rates).await?;
     total += fiat_value(client, &target, rates).await?;
 
-    write_balance(account, money::to_minor(total, &target), invested).await
+    write_balance(account, money::to_minor(total, &target), invested).await?;
+
+    Ok(true)
 }
 
 /// The crypto wallets priced with Bitpanda's ticker. A wallet empty, unnamed or deleted counts

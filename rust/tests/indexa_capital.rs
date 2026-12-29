@@ -48,6 +48,7 @@ async fn sync(account: &Account, is_first_sync: bool) -> laravel::Result<()> {
         &mut CurrencyApi::default(),
     )
     .await
+    .map(drop)
 }
 
 async fn balances_of(account: &Account) -> laravel::Result<Vec<AccountBalance>> {

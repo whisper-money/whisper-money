@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 
 use super::enable_banking::EnableBankingProvider;
 use super::transaction_sync::{self, SyncWindow};
-use super::{BankingError, TransientFailure, balance_sync};
+use super::{BankingError, Synced, TransientFailure, balance_sync};
 use crate::enums::{BankingSyncLogStatus, TransactionSource};
 use crate::jobs::banking::SendDailyBankTransactionsSyncedEmailJob;
 use crate::locale::translate;
@@ -46,14 +46,6 @@ enum BalanceCall {
     Answered {
         stored_on: Option<Date>,
     },
-}
-
-/// What a run that ended well leaves.
-pub struct Synced {
-    /// The run's facts for the sync log.
-    pub metadata: Value,
-    /// The accounts whose balance the bank gave, or `None` when it told nothing of any account.
-    pub balances_given: Option<Vec<Uuid>>,
 }
 
 /// Syncs every account of `connection`, balances first, and returns the run's metadata for the

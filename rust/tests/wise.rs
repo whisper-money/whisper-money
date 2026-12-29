@@ -408,7 +408,7 @@ async fn a_history_longer_than_the_budget_stops_short_instead_of_getting_the_job
     wallet(&user, &connection, "35242290:EUR", "EUR").await?;
     let _wise = fake_long_wise_history(&app);
 
-    let metadata = wise::sync(&connection, true).await?;
+    let metadata = wise::sync(&connection, true).await?.metadata;
 
     // 20 seconds a page against a 90-second budget: the fifth page closes it.
     assert_eq!(metadata["transactions_synced"], json!(5));
@@ -426,7 +426,7 @@ async fn the_budget_covers_the_whole_connection_not_each_wallet_separately(app: 
     }
     let wise = fake_long_wise_history(&app);
 
-    let metadata = wise::sync(&connection, true).await?;
+    let metadata = wise::sync(&connection, true).await?.metadata;
 
     assert!(metadata["wallets_skipped_on_budget"].as_u64() > Some(0));
     assert!(
@@ -452,7 +452,7 @@ async fn a_wallet_whose_balance_request_fails_still_gets_its_transactions(_app: 
             json!({ "activities": [activity(1)], "cursor": null }),
         );
 
-    let metadata = wise::sync(&connection, true).await?;
+    let metadata = wise::sync(&connection, true).await?.metadata;
 
     // Ordering the balance first must not make it load-bearing.
     assert_eq!(metadata["balances_failed"], json!(1));

@@ -19,6 +19,8 @@ function round(overrides: Partial<SyncRound> = {}): SyncRound {
                 name: 'Alpha',
                 logo: null,
                 state: 'waiting',
+                brings_transactions: true,
+                user_action: 'reconnect',
                 new_transactions: 0,
                 accounts: [],
             },

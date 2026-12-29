@@ -42,7 +42,9 @@ async fn binance_account(currency: &str) -> laravel::Result<(BankingConnection, 
 
 async fn sync(account: &Account, is_first_sync: bool) -> laravel::Result<()> {
     let client = BinanceClient::new("test-key", "test-secret");
-    binance::sync_account(account, &client, &mut CurrencyApi::default(), is_first_sync).await
+    binance::sync_account(account, &client, &mut CurrencyApi::default(), is_first_sync)
+        .await
+        .map(drop)
 }
 
 /// Binance answering a sync with the given balances and ticker, no history and no snapshots, after

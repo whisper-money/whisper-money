@@ -30,8 +30,8 @@ use crate::services::banking::app_open_sync::{self, Answer};
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::banking::psu_headers::{self, PsuHeaders};
 use crate::services::banking::{
-    BankingError, FailedReply, balance_sync, binance, bitpanda, coinbase, enable_banking_syncer, indexa_capital,
-    interactive_brokers, kraken, wise,
+    BankingError, FailedReply, Synced, balance_sync, binance, bitpanda, coinbase, enable_banking_syncer,
+    indexa_capital, interactive_brokers, kraken, transport, wise,
 };
 use crate::services::currency_api::CurrencyApi;
 use crate::services::error_tracking;
@@ -142,9 +142,10 @@ pub struct SyncBankingConnectionJob {
     #[serde(rename = "fullSync")]
     pub full_sync: bool,
     pub trigger: BankingSyncTrigger,
-    /// The user's own headers when they started this sync by opening the app: the bank then counts it
-    /// as an online fetch. `None` for every other sync, which must stay a background one, and for a
-    /// job queued before the field existed.
+    /// The user's own headers when they started this Enable Banking sync by opening the app: the bank
+    /// then counts it as an online fetch. `None` for every other sync, which must stay a background
+    /// one, for the other providers, whose business they aren't, and for a job queued before the field
+    /// existed.
     #[serde(rename = "psuHeaders", default)]
     pub psu_headers: Option<PsuHeaders>,
 }
@@ -167,7 +168,13 @@ impl SyncBankingConnectionJob {
         run.user = run.owner().await?;
         run.describe_to_sentry();
 
-        let synced = run.sync(self.full_sync, attempt).await;
+        let is_app_open = run.is_app_open();
+        let sync = run.sync(self.full_sync, attempt);
+        let synced = if is_app_open {
+            transport::without_retry_pauses(sync).await
+        } else {
+            sync.await
+        };
         // Even with a retry still to come: the user isn't kept waiting for it.
         run.tell_app_open_round().await;
 
@@ -271,18 +278,22 @@ impl SyncBankingConnectionJob {
         Ok(())
     }
 
-    /// Queues the online sync of a user who just opened the app, with the headers they sent, and
-    /// returns whether it did: not when a sync of the connection is already queued or running.
+    /// Queues the sync of a user who just opened the app, an online one with the headers they sent
+    /// where the provider takes them, and returns whether it did: not when a sync of the connection is
+    /// already queued or running.
     ///
     /// # Errors
     ///
     /// Fails when the lock or the queue can't be reached.
-    pub async fn queue_online(connection: &BankingConnection, psu_headers: PsuHeaders) -> laravel::Result<bool> {
+    pub async fn queue_app_opened(connection: &BankingConnection, psu_headers: &PsuHeaders) -> laravel::Result<bool> {
         Self {
             banking_connection: connection.clone(),
             full_sync: false,
             trigger: BankingSyncTrigger::AppOpened,
-            psu_headers: Some(psu_headers),
+            psu_headers: connection
+                .provider
+                .meters_background_access()
+                .then(|| psu_headers.clone()),
         }
         .queue()
         .await
@@ -320,7 +331,7 @@ struct SyncRun {
     psu_headers: Option<PsuHeaders>,
     attempt: u32,
     started: Instant,
-    /// What the bank gave, for the round of an online run.
+    /// What the provider gave, for the round of an app-open run.
     answer: Answer,
     /// Whether the run failed its job for good, which ends in the job's `failed`.
     gave_up: bool,
@@ -345,9 +356,10 @@ impl SyncRun {
     }
 
     /// Takes on the sync a reconnect or new credentials couldn't queue behind this one, if there is
-    /// one: starting after it, this run is that sync. Not an online one, which may ask the bank nothing.
+    /// one: starting after it, this run is that sync. Not an app-open one, which may ask the bank
+    /// nothing and is over at its first failure.
     async fn take_on_dropped_sync(&mut self) -> laravel::Result<()> {
-        if self.is_online() {
+        if self.is_app_open() {
             return Ok(());
         }
         if let Some(trigger) = DroppedSync::take_on(self.connection.id).await? {
@@ -411,16 +423,15 @@ impl SyncRun {
                 let provider = EnableBankingProvider::configured()
                     .await?
                     .with_psu_headers(self.psu_headers.clone());
-                enable_banking_syncer::sync(&provider, &self.connection, is_first_sync)
-                    .await
-                    .map(|synced| {
-                        self.answer = synced.balances_given.map_or(Answer::Nothing, Answer::Served);
-                        synced.metadata
-                    })
+                enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
             }
         };
         match synced {
-            Ok(metadata) => {
+            Ok(Synced {
+                metadata,
+                balances_given,
+            }) => {
+                self.answer = balances_given.map_or(Answer::Nothing, Answer::Served);
                 self.succeeded(synced_at, metadata).await?;
                 self.forget_recurring_charges(is_first_sync).await
             }
@@ -583,22 +594,29 @@ impl SyncRun {
     }
 
     /// Whether the user started this run by opening the app.
+    fn is_app_open(&self) -> bool {
+        self.trigger == BankingSyncTrigger::AppOpened
+    }
+
+    /// Whether the bank counts this run as an online fetch, outside its background allowance: an
+    /// app-open run of a provider that tells them apart.
     fn is_online(&self) -> bool {
         self.psu_headers.is_some()
     }
 
     /// Ends the connection's part in the round of its user's visit, when that is what started this run.
     async fn tell_app_open_round(&self) {
-        if self.is_online() {
+        if self.is_app_open() {
             app_open_sync::record(&self.connection, &self.answer).await;
         }
     }
 
     /// Classifies a failed run, records it, and leaves the connection as the classification says.
     ///
-    /// An online run that fails is only recorded, unless the bank refused our access: the backoff and
-    /// the retry budget are sized for scheduled runs six hours apart, and a user reloading the app
-    /// would spend them in an hour. Nor is it retried: the next scheduled run covers it.
+    /// An app-open run that fails is only recorded, unless the provider refused our access: the retry
+    /// budget is sized for scheduled runs six hours apart, and a user reloading the app would spend it
+    /// in an hour. Nor is it retried: the next scheduled run covers it. A rate limit does back the
+    /// connection off, unless the run was an online one, which says nothing of the background allowance.
     async fn handle_failure(&mut self, error: laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
         let failure = error.downcast_ref::<BankingError>();
         let status = failure.and_then(BankingError::failed_reply).map(|reply| reply.status());
@@ -606,7 +624,8 @@ impl SyncRun {
         let is_transient = failure.is_some_and(BankingError::is_transient);
         let context = self.failure_context(&error);
 
-        if self.is_online() && !is_auth_error {
+        let is_backed_off = status == Some(429) && !self.is_online();
+        if self.is_app_open() && !is_auth_error && !is_backed_off {
             let logged = serde_json::Value::Object(context.clone());
             tracing::warn!(context = %logged, "Banking sync failed");
             return self.log_failure(&error, context).await;
@@ -714,7 +733,7 @@ impl SyncRun {
     }
 
     /// Records a death `handle` didn't, and parks a syncable connection in Error, unless the run
-    /// was an online one or was superseded.
+    /// was an app-open one or was superseded.
     async fn record_death(mut self, error: &laravel::Error) -> laravel::Result<()> {
         if !self.already_recorded_this_attempt().await? {
             let metadata = json!({ "reason": "job_died_outside_handle" });
@@ -722,7 +741,7 @@ impl SyncRun {
                 .await?;
         }
 
-        if self.is_online()
+        if self.is_app_open()
             || self.connection.status == BankingConnectionStatus::Error
             || !is_syncable(self.connection.status)
         {

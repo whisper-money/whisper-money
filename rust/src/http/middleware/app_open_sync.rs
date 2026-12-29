@@ -6,9 +6,9 @@ use crate::http::current_user;
 use crate::services::banking::app_open_sync;
 use crate::services::banking::psu_headers::PsuHeaders;
 
-/// Syncs the user's Enable Banking connections when they open the app, with their own request
-/// headers so the bank serves it as an online fetch, outside the four unattended ones a day the
-/// scheduled sync lives on.
+/// Syncs the user's connections when they open the app. The Enable Banking ones go with their own
+/// request headers, so the bank serves it as an online fetch, outside the four unattended ones a day
+/// the scheduled sync lives on.
 ///
 /// Opening the app is a full page load: the Inertia visits after it carry `X-Inertia`, and a page's
 /// `fetch()` calls don't ask for `text/html` by name. The page never waits for the syncs to be queued,

@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use super::binance::{date_of, each, present, retrying_for, start_of_day};
 use super::bitpanda::{write_balance, write_balance_on};
 use super::wise::value_type;
-use super::{BankingError, transport};
+use super::{BankingError, Synced, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection};
 use crate::services::currency_api::CurrencyApi;
@@ -389,15 +389,18 @@ fn log_failure(response: &Response) {
 /// # Errors
 ///
 /// An account's sync failing.
-pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Value> {
+pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Synced> {
     let client = client_of(connection);
     let mut rates = CurrencyApi::default();
     let accounts = connection.accounts().order_by(Account::id).get().await?;
-    for account in accounts {
-        sync_account(&account, &client, &mut rates, is_first_sync, true).await?;
+    let mut balances_given = Vec::new();
+    for account in &accounts {
+        if sync_account(account, &client, &mut rates, is_first_sync, true).await? {
+            balances_given.push(account.id);
+        }
     }
 
-    Ok(json!([]))
+    Ok(Synced::balances(balances_given))
 }
 
 /// The client of a connection's stored key name and private key.
@@ -411,7 +414,7 @@ pub fn client_of(connection: &BankingConnection) -> CoinbaseClient {
 
 /// Syncs one account: today's value, after the monthly history on a first sync (or, when
 /// `backfill_missing_history`, when no balance goes back a year). An account without an external
-/// id, or a Coinbase without accounts, is left alone.
+/// id, or a Coinbase without accounts, is left alone. Returns whether today's value was recorded.
 ///
 /// # Errors
 ///
@@ -422,19 +425,21 @@ pub async fn sync_account(
     rates: &mut CurrencyApi,
     is_first_sync: bool,
     backfill_missing_history: bool,
-) -> laravel::Result<()> {
+) -> laravel::Result<bool> {
     if !loose_casts::bool(&json!(account.external_account_id)) {
-        return Ok(());
+        return Ok(false);
     }
     let wallets = client.all_accounts().await?;
     if wallets.is_empty() {
-        return Ok(());
+        return Ok(false);
     }
     if is_first_sync || (backfill_missing_history && needs_historical_backfill(account).await?) {
         sync_historical_balances(account, client, rates, &wallets).await?;
     }
 
-    sync_current_balance(account, client, rates, &wallets).await
+    sync_current_balance(account, client, rates, &wallets).await?;
+
+    Ok(true)
 }
 
 /// Today's value of every wallet in the account's currency: fiat converted, crypto at Coinbase's
@@ -646,6 +651,7 @@ async fn best_bid_ask_prices(
     let product_ids: Vec<String> = assets.iter().map(|asset| format!("{asset}-{quote}")).collect();
     let response = match client.best_bid_ask(&product_ids).await {
         Ok(response) => response,
+        Err(error) if transport::is_rate_limit_not_waited_out(&error) => return Err(error.into()),
         Err(error) => {
             tracing::warn!(quote_currency = quote, error = %error, "Coinbase best_bid_ask failed");
             let rejected = error
@@ -759,6 +765,7 @@ async fn closes(
         let to = start_of_day(window_end)?.as_second() + 86_399;
         match client.product_candles(product_id, from, to).await {
             Ok(response) => candles.extend(each(present(&response, "candles").unwrap_or(&NO_ITEMS))?),
+            Err(error) if transport::is_rate_limit_not_waited_out(&error) => return Err(error.into()),
             Err(error) => {
                 tracing::warn!(
                     product_id,

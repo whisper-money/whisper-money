@@ -2,8 +2,11 @@ import { AdaptivePopover } from '@/components/ui/adaptive-popover';
 import { Spinner } from '@/components/ui/spinner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
+    areAllBanks,
     followAppOpenSync,
+    hasFreshBalances,
     markSyncViewed,
+    onlyNeedsReconnecting,
     takeSyncAnnouncement,
     useAppOpenSync,
     type SyncRound,
@@ -26,7 +29,8 @@ interface ChipText {
 }
 
 /** The banks this round could not update, if any: neutral, not an error. */
-function notUpdatedNote({ banks }: SyncRound): string | undefined {
+function notUpdatedNote(round: SyncRound): string | undefined {
+    const { banks } = round;
     const silent = banks.filter(({ state }) => state === 'no_answer').length;
     const broken = banks.filter(({ state }) => state === 'needs_user').length;
 
@@ -35,7 +39,11 @@ function notUpdatedNote({ banks }: SyncRound): string | undefined {
     }
 
     if (broken > 0) {
-        return __(':count to reconnect', { count: broken });
+        return onlyNeedsReconnecting(round)
+            ? __(':count to reconnect', { count: broken })
+            : broken === 1
+              ? __('1 connection to review')
+              : __(':count connections to review', { count: broken });
     }
 
     return silent > 0
@@ -72,9 +80,18 @@ function resultText(round: SyncRound): ChipText {
         };
     }
 
-    return note === undefined
-        ? { text: __('All up to date') }
-        : { text: __('Nothing new'), note };
+    if (note === undefined) {
+        return { text: __('All up to date') };
+    }
+
+    if (hasFreshBalances(round)) {
+        return { text: __('Updated'), note };
+    }
+
+    // A balance moves on its own: not knowing it is not the same as no news.
+    return isUpdated(round) || areAllBanks(round)
+        ? { text: __('Nothing new'), note }
+        : { text: __('Not updated'), note };
 }
 
 function minutesSince(time: string | null): number {
