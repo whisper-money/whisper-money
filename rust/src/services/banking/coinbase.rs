@@ -651,6 +651,7 @@ async fn best_bid_ask_prices(
     let product_ids: Vec<String> = assets.iter().map(|asset| format!("{asset}-{quote}")).collect();
     let response = match client.best_bid_ask(&product_ids).await {
         Ok(response) => response,
+        Err(error) if transport::is_rate_limit_not_waited_out(&error) => return Err(error.into()),
         Err(error) => {
             tracing::warn!(quote_currency = quote, error = %error, "Coinbase best_bid_ask failed");
             let rejected = error
@@ -764,6 +765,7 @@ async fn closes(
         let to = start_of_day(window_end)?.as_second() + 86_399;
         match client.product_candles(product_id, from, to).await {
             Ok(response) => candles.extend(each(present(&response, "candles").unwrap_or(&NO_ITEMS))?),
+            Err(error) if transport::is_rate_limit_not_waited_out(&error) => return Err(error.into()),
             Err(error) => {
                 tracing::warn!(
                     product_id,

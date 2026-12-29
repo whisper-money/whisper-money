@@ -354,8 +354,9 @@ async fn a_rate_limit_backs_the_connection_off_the_next_rounds(app: Application)
     for provider in API_KEY_PROVIDERS {
         let (user, connection, job) = round_of(&app, provider).await?;
         {
-            let _api = refusing(429);
+            let api = refusing(429);
             app.job(job.clone()).await.assert_succeeded();
+            assert_eq!(api.sent().len(), 1, "{provider:?}: it is not waited out");
         }
 
         let parked = fresh(&connection).await?;
@@ -386,6 +387,33 @@ async fn a_rate_limit_backs_the_connection_off_the_next_rounds(app: Application)
         assert_eq!(status(&app, &user).await["state"], "running", "{provider:?}: over");
         queued(&queue, 1).await;
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_rate_limit_on_the_prices_does_not_write_a_balance_short_of_them(app: Application) -> laravel::Result<()> {
+    let (_, connection, job) = round_of(&app, BankingProvider::Coinbase).await?;
+    let limited = || http::response().status(429).json(json!({ "error": "slow down" }));
+    let _api = http::fake()
+        .prevent_stray_requests()
+        .with(
+            "api.coinbase.com/api/v3/brokerage/accounts*",
+            json!({ "has_next": false, "cursor": "", "accounts": [
+                { "currency": "BTC", "available_balance": { "value": "1" }, "hold": { "value": "0" } },
+            ] }),
+        )
+        .with("api.coinbase.com/api/v3/brokerage/products/*", limited())
+        .with("api.coinbase.com/api/v3/brokerage/best_bid_ask*", limited());
+
+    app.job(job).await.assert_succeeded();
+
+    assert!(fresh(&connection).await?.is_rate_limited());
+    let today = AccountBalance::query()
+        .filter(AccountBalance::balance_date.eq(laravel::now().date()))
+        .exists()
+        .await?;
+    assert!(!today);
 
     Ok(())
 }

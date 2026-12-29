@@ -19,7 +19,7 @@ use serde_json::Value;
 use super::psu_headers::PsuHeaders;
 use crate::config::accounts::Accounts;
 use crate::config::services::Services;
-use crate::enums::{BankingConnectionUserAction, BankingProvider, TransactionSource};
+use crate::enums::{BankingConnectionUserAction, BankingProvider};
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, Transaction, User};
@@ -268,6 +268,8 @@ async fn due_connections(user: &User) -> laravel::Result<Vec<BankingConnection>>
             due.push(connection);
         }
     }
+    // The banks first, as they were alone: no broker's sync holds them up.
+    due.sort_by_key(|connection| connection.provider.uses_api_key());
 
     Ok(due)
 }
@@ -395,6 +397,9 @@ struct NewRow {
 /// What the bank sent since the round started, newest first. Only the round's own sync can have
 /// brought it: a connection syncs once at a time, and wasn't synced in the minutes before.
 async fn new_transactions(connection: &BankingConnection, since: Timestamp) -> laravel::Result<Vec<NewRow>> {
+    let Some(source) = connection.provider.transaction_source() else {
+        return Ok(Vec::new());
+    };
     let accounts = db::table("accounts")
         .select(["id"])
         .filter(Account::banking_connection_id.eq(connection.id) & Account::not_deleted());
@@ -403,7 +408,7 @@ async fn new_transactions(connection: &BankingConnection, since: Timestamp) -> l
         .select(["id", "account_id", "transaction_date"])
         .filter(
             Transaction::user_id.eq(connection.user_id)
-                & Transaction::source.is_in([TransactionSource::EnableBanking, TransactionSource::Wise])
+                & Transaction::source.eq(source)
                 & Transaction::created_at.ge(since)
                 & Transaction::account_id.is_in(accounts)
                 & Transaction::not_deleted(),
@@ -568,7 +573,7 @@ impl BankStatus {
             name: connection.aspsp_name.clone(),
             logo: connection.aspsp_logo.clone(),
             state,
-            brings_transactions: connection.provider.brings_transactions(),
+            brings_transactions: connection.provider.transaction_source().is_some(),
             user_action: connection.provider.user_action(),
             new_transactions: result.map_or(0, |result| result.new_transactions),
             accounts,

@@ -2,6 +2,7 @@ import { BankLogo } from '@/components/bank-logo';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Spinner } from '@/components/ui/spinner';
 import {
+    areAllBanks,
     hasFreshBalances,
     onlyNeedsReconnecting,
     type SyncedAccount,
@@ -17,11 +18,6 @@ function newTransactionsLabel(count: number): string {
     return count === 1
         ? __('1 new (transactions)')
         : __(':count new (transactions)', { count });
-}
-
-/** Not when a broker or an exchange is among them. */
-function areAllBanks({ banks }: SyncRound): boolean {
-    return banks.every(({ brings_transactions }) => brings_transactions);
 }
 
 export function panelTitle(round: SyncRound): string {
@@ -74,7 +70,7 @@ function panelSummary(round: SyncRound): string {
     }
 
     if (balances === 0 && transactions.count === 0 && isComplete) {
-        return __('No balance received.');
+        return __('There are no new balances.');
     }
 
     const sentences = [
@@ -83,7 +79,7 @@ function panelSummary(round: SyncRound): string {
             one: '1 balance updated.',
             many: ':count balances updated.',
         },
-        areAllBanks(round)
+        areAllBanks(round) && onlyNeedsReconnecting(round)
             ? {
                   count: silent,
                   one: '1 bank did not answer.',

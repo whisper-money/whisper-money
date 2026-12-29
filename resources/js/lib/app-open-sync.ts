@@ -85,6 +85,11 @@ export function hasFreshBalances({ banks }: SyncRound): boolean {
     );
 }
 
+/** Not when a broker or an exchange is among them. */
+export function areAllBanks({ banks }: SyncRound): boolean {
+    return banks.every(({ brings_transactions }) => brings_transactions);
+}
+
 /** Whether all it takes to bring back the broken ones is to reconnect them. */
 export function onlyNeedsReconnecting({ banks }: SyncRound): boolean {
     return banks.every(

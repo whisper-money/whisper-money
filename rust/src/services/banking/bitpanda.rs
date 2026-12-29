@@ -17,9 +17,6 @@ use crate::support::{loose_casts, money, sleep, strings};
 const BASE_URL: &str = "https://api.bitpanda.com/v1";
 const PROVIDER: BankingProvider = BankingProvider::Bitpanda;
 
-/// The pauses before each retry of a rate-limited request: `RETRY_BACKOFF_MS`.
-const RETRY_BACKOFF_SECONDS: [i64; 3] = [10, 30, 60];
-
 const USD: &str = "USD";
 
 /// A client authenticated with a user's Bitpanda API key.
@@ -129,11 +126,11 @@ impl BitpandaClient {
                 .collect();
             format!("{path}?{}", pairs.join("&"))
         };
-        let mut pauses = RETRY_BACKOFF_SECONDS.iter();
+        let mut pauses = transport::retry_pauses();
         let response = loop {
             match transport::send(PROVIDER, self.client().get(&url), Some(log_failure)).await {
                 Err(error) if is_rate_limited(&error) => match pauses.next() {
-                    Some(seconds) => sleep::seconds(*seconds).await,
+                    Some(seconds) => sleep::seconds(seconds).await,
                     None => return Err(error),
                 },
                 sent => break sent?,

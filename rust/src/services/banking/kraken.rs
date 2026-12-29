@@ -28,9 +28,6 @@ use crate::support::{loose_casts, money, sleep};
 const BASE_URL: &str = "https://api.kraken.com";
 const PROVIDER: BankingProvider = BankingProvider::Kraken;
 
-/// The pauses before each retry of a rate-limited request: `RETRY_BACKOFF_MS`.
-const RETRY_BACKOFF_SECONDS: [i64; 3] = [10, 30, 60];
-
 /// Kraken's fixed Ledgers page size.
 const LEDGER_PAGE_SIZE: usize = 50;
 
@@ -171,7 +168,7 @@ impl KrakenClient {
     /// The last failure, translated by [`transport::send`] or mapped from Kraken's `error` list;
     /// [`BankingError::Malformed`] for a `result` that isn't a list or an object.
     async fn request(&self, send: impl Fn() -> PendingRequest) -> Result<Value, BankingError> {
-        let mut pauses = RETRY_BACKOFF_SECONDS.iter();
+        let mut pauses = transport::retry_pauses();
         let answer = loop {
             let attempt = match transport::send(PROVIDER, send(), Some(log_failure)).await {
                 Ok(response) => answered(&response),
@@ -179,7 +176,7 @@ impl KrakenClient {
             };
             match attempt {
                 Err(error) if is_rate_limited(&error) => match pauses.next() {
-                    Some(seconds) => sleep::seconds(*seconds).await,
+                    Some(seconds) => sleep::seconds(seconds).await,
                     None => return Err(error),
                 },
                 attempt => break attempt?,

@@ -31,7 +31,7 @@ use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::banking::psu_headers::{self, PsuHeaders};
 use crate::services::banking::{
     BankingError, FailedReply, Synced, balance_sync, binance, bitpanda, coinbase, enable_banking_syncer,
-    indexa_capital, interactive_brokers, kraken, wise,
+    indexa_capital, interactive_brokers, kraken, transport, wise,
 };
 use crate::services::currency_api::CurrencyApi;
 use crate::services::error_tracking;
@@ -168,7 +168,13 @@ impl SyncBankingConnectionJob {
         run.user = run.owner().await?;
         run.describe_to_sentry();
 
-        let synced = run.sync(self.full_sync, attempt).await;
+        let is_app_open = run.is_app_open();
+        let sync = run.sync(self.full_sync, attempt);
+        let synced = if is_app_open {
+            transport::without_retry_pauses(sync).await
+        } else {
+            sync.await
+        };
         // Even with a retry still to come: the user isn't kept waiting for it.
         run.tell_app_open_round().await;
 

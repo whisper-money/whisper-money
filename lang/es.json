@@ -5052,12 +5052,14 @@
     "New transactions": "Movimientos nuevos",
     "Updating your accounts": "Actualizando tus cuentas",
     "Your accounts could not be updated": "No se han podido actualizar tus cuentas",
-    "No balance received.": "No se ha recibido ningún saldo.",
+    "There are no new balances.": "No hay saldos nuevos.",
     "1 connection did not answer.": "1 conexión no ha respondido.",
     ":count connections did not answer.": ":count conexiones no han respondido.",
     "1 connection to review.": "Hay que revisar 1 conexión.",
     ":count connections to review.": "Hay que revisar :count conexiones.",
-    ":count to review": ":count por revisar",
+    "1 connection to review": "1 conexión por revisar",
+    ":count connections to review": ":count conexiones por revisar",
+    "Not updated": "No actualizado",
     "Asking for the balance...": "Pidiendo el saldo...",
     "It needs new credentials.": "Necesita credenciales nuevas."
 }

@@ -194,11 +194,19 @@ it.each([
         'Updated',
     ],
     [
+        'a silent broker alone',
+        [broker({ state: 'no_answer', accounts: [] })],
+        0,
+        'finished',
+        'Not updated1 without an answer',
+        'Not updated',
+    ],
+    [
         'credentials to update',
         [bank(), broker({ state: 'needs_user' })],
         0,
         'finished',
-        'Nothing new1 to review',
+        'Nothing new1 connection to review',
         'Nothing new',
     ],
 ] as const)('says %s', (_, banks, count, state, full, compact) => {
@@ -352,7 +360,7 @@ it.each([
         'no balance at all',
         [broker({ accounts: [] })],
         'finished',
-        /All up to dateNo balance received\./,
+        /All up to dateThere are no new balances\./,
     ],
     [
         'a bank and a broker',

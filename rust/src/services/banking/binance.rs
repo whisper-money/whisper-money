@@ -30,9 +30,6 @@ use crate::support::{loose_casts, money, sleep};
 const BASE_URL: &str = "https://api.binance.com";
 const PROVIDER: BankingProvider = BankingProvider::Binance;
 
-/// Seconds before each retry of a rate-limited request.
-const RETRY_BACKOFF_SECONDS: [i64; 3] = [10, 30, 60];
-
 /// The Binance quote asset each fiat currency is priced in.
 const FIAT_QUOTE_MAP: [(&str, &str); 7] = [
     ("USD", "USDT"),
@@ -170,12 +167,12 @@ pub(super) async fn retrying_for(
     send: impl Fn() -> Result<PendingRequest, BankingError>,
     log: Option<fn(&Response)>,
 ) -> Result<Value, BankingError> {
-    let mut pauses = RETRY_BACKOFF_SECONDS.iter();
+    let mut pauses = transport::retry_pauses();
     loop {
         match transport::send(provider, send()?, log).await {
             Ok(response) => return Ok(response.json::<Value>().unwrap_or(Value::Null)),
             Err(error) if is_rate_limited(&error) => match pauses.next() {
-                Some(seconds) => sleep::seconds(*seconds).await,
+                Some(seconds) => sleep::seconds(seconds).await,
                 None => return Err(error),
             },
             Err(error) => return Err(error),

@@ -2,6 +2,7 @@ import { AdaptivePopover } from '@/components/ui/adaptive-popover';
 import { Spinner } from '@/components/ui/spinner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
+    areAllBanks,
     followAppOpenSync,
     hasFreshBalances,
     markSyncViewed,
@@ -40,7 +41,9 @@ function notUpdatedNote(round: SyncRound): string | undefined {
     if (broken > 0) {
         return onlyNeedsReconnecting(round)
             ? __(':count to reconnect', { count: broken })
-            : __(':count to review', { count: broken });
+            : broken === 1
+              ? __('1 connection to review')
+              : __(':count connections to review', { count: broken });
     }
 
     return silent > 0
@@ -81,10 +84,14 @@ function resultText(round: SyncRound): ChipText {
         return { text: __('All up to date') };
     }
 
-    return {
-        text: hasFreshBalances(round) ? __('Updated') : __('Nothing new'),
-        note,
-    };
+    if (hasFreshBalances(round)) {
+        return { text: __('Updated'), note };
+    }
+
+    // A balance moves on its own: not knowing it is not the same as no news.
+    return isUpdated(round) || areAllBanks(round)
+        ? { text: __('Nothing new'), note }
+        : { text: __('Not updated'), note };
 }
 
 function minutesSince(time: string | null): number {

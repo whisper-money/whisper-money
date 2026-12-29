@@ -37,7 +37,8 @@ use crate::support::request_exception;
 pub struct Synced {
     /// The run's facts for the sync log.
     pub metadata: Value,
-    /// The accounts whose balance the provider gave, or `None` when it told nothing of any account.
+    /// The accounts whose balance the provider gave, which may be none of them, or `None` when it
+    /// served nothing at all.
     pub balances_given: Option<Vec<Uuid>>,
 }
 

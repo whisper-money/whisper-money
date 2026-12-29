@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::enums::{AccountType, PlanFeature};
+use crate::enums::{AccountType, PlanFeature, TransactionSource};
 
 /// Where a bank connection stands, stored in `banking_connections.status`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -250,10 +250,15 @@ impl BankingProvider {
         matches!(self, Self::EnableBanking)
     }
 
-    /// Whether a sync brings transactions, and not only balances.
+    /// What the transactions a sync brings are stored under; `None` for a provider that only gives
+    /// balances.
     #[must_use]
-    pub const fn brings_transactions(self) -> bool {
-        matches!(self, Self::EnableBanking | Self::Wise)
+    pub const fn transaction_source(self) -> Option<TransactionSource> {
+        match self {
+            Self::EnableBanking => Some(TransactionSource::EnableBanking),
+            Self::Wise => Some(TransactionSource::Wise),
+            _ => None,
+        }
     }
 
     /// What the user does to bring back a connection through this provider when it needs them.
