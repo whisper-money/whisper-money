@@ -93,7 +93,8 @@ records the prefixed one.
 Every push to `main` deploys itself. Once `rust-image.yml` has pushed `rust-<commit>`, its `deploy` job
 runs `deploy-production.sh`, which for `wm-rust-worker` and then `wm-web` sets the tag in Coolify, deploys
 it and waits until Coolify says it finished. Last, it checks `https://whisper.money/up`. If the worker's
-deploy fails, the web isn't touched.
+deploy fails, the web isn't touched. A deploy that fails is tried again 5 minutes later and, if that
+fails too, 10 minutes after; meanwhile the deploy of a newer push waits.
 
 It needs, once:
 

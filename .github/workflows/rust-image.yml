@@ -174,12 +174,13 @@ jobs:
             xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY"
 
   # Puts the image in production (docker/rust/README.md, "Deploying production"). One deploy at a time:
-  # the next waits for it, and of several waiting only the newest runs.
+  # the next waits for it, its retries included, and of several waiting only the newest runs.
   deploy:
     needs: image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Three tries of up to 20 minutes or so each, and the 15 between them.
+    timeout-minutes: 80
     permissions:
       contents: read
     concurrency:
@@ -196,7 +197,14 @@ jobs:
           WEB_UUID: 5nzgl3brejk3ncko2xspc3yp
           WORKER_UUID: rkx0p2bqqqmnih4i1w7nmiwj
           HEALTH_URL: https://whisper.money/up
-        run: docker/rust/deploy-production.sh "rust-${GITHUB_SHA::7}"
+        # A failed deploy is tried again 5 minutes later and, if that fails too, 10 minutes after.
+        run: |
+          for wait in 5 10; do
+              docker/rust/deploy-production.sh "rust-${GITHUB_SHA::7}" && exit 0
+              echo "::warning title=Production deploy failed::Trying again in $wait minutes."
+              sleep "${wait}m"
+          done
+          docker/rust/deploy-production.sh "rust-${GITHUB_SHA::7}"
 
   # Builds linux/arm64 and publishes both under the self-hosters' tags. Without a cargo cache, which
   # the repository has no room for, so it takes longer.
