@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use laravel::console::{Console, command, escape_markup};
-use laravel::model::create;
+use laravel::model::{Relation, create};
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
 use serde_json::Value;
@@ -346,7 +346,8 @@ pub async fn send_ai_consent_follow_up_emails(console: &mut Console) -> laravel:
     }
 
     let accepted_two_days_ago = AiConsent::active(AiConsent::SCOPE_FINANCE).await?
-        & AiConsent::accepted_on(laravel::now().date().yesterday()?.yesterday()?);
+        & AiConsent::accepted_on(laravel::now().date().yesterday()?.yesterday()?)
+        & AiConsent::user.exists_where(User::not_deleted());
     let mut queued = 0;
     // Paged by hand: the framework's `chunk_by_id` pages integer keys only, and these are UUIDs.
     let mut after: Option<Uuid> = None;
@@ -368,10 +369,7 @@ pub async fn send_ai_consent_follow_up_emails(console: &mut Console) -> laravel:
         after = Some(last.id);
 
         for consent in consents {
-            // A user gone (soft-deleted) since the consent isn't loaded.
-            let Some(user) = consent.user.try_loaded().cloned() else {
-                continue;
-            };
+            let user = User::clone(&consent.user);
             let Some(created_at) = user.created_at else {
                 continue;
             };

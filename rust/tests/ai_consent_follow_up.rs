@@ -5,7 +5,7 @@ use app::jobs::drip::SendAiConsentFollowUpEmailJob;
 use app::mail::drip::AiConsentFollowUpEmail;
 use app::models::{AiConsent, User, UserMailLog};
 use laravel::mail;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
@@ -46,6 +46,25 @@ async fn it_leaves_out_consents_outside_two_days_after_a_deliberate_opt_in(app: 
     app.command("email:ai-consent-follow-up").await.assert_successful();
 
     queue.assert_not_pushed::<SendAiConsentFollowUpEmailJob>();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_skips_a_deleted_user_without_holding_back_the_rest(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
+    let queue = queue::fake();
+    let mut deleted = user_with_consent(10, 2).await?;
+    update!(deleted {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    let live = user_with_consent(10, 2).await?;
+
+    app.command("email:ai-consent-follow-up").await.assert_successful();
+
+    queue.assert_pushed_times::<SendAiConsentFollowUpEmailJob>(1);
+    queue.assert_pushed_where::<SendAiConsentFollowUpEmailJob>(|job| job.user.id == live.id);
 
     Ok(())
 }
