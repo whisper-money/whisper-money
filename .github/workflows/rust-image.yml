@@ -2,11 +2,12 @@ name: Rust Image
 
 # Builds Dockerfile.rust, the image production and self-hosters run, and publishes it:
 #
-# - A push to main: `rust-<commit>` (its first 7 characters, what production pins), then `latest`
-#   and `production`. `rust-<commit>` is deployed to production as soon as it's out.
+# - A push to main that changes the app (`paths` below): `rust-<commit>` (its first 7 characters,
+#   what production pins), then `latest` and `production`. `rust-<commit>` is deployed to production
+#   as soon as it's out.
 # - A version tag, such as v1.0.0: `rust-v1.0.0`, then `1.0.0`, `1.0`, `1`, `v1.0.0` and `latest`. A
 #   pre-release (v1.1.0-rc.1) gets neither `latest` nor the shorter versions.
-# - A push to v1.x: `rust-<commit>` and `rust`, the newest.
+# - A push to v1.x, with the same `paths`: `rust-<commit>` and `rust`, the newest.
 #
 # The `rust` tags are amd64, as production is, and out first. The others are for self-hosters, and
 # wait for arm64, so they never point to an image one of the two can't run.
@@ -19,6 +20,33 @@ on:
       - v1.x
     tags:
       - 'v*'
+    # What the image is made of: keep it in step with Dockerfile.rust.dockerignore. Any other push
+    # builds and deploys nothing. Here and not in the `deploy` job, or a push of docs would cancel the
+    # image of the commit before it and then not deploy either. Tags ignore it.
+    paths:
+      - '.github/workflows/rust-image.yml'
+      - 'Dockerfile.rust'
+      - 'Dockerfile.rust.dockerignore'
+      - 'bun.lock'
+      - 'docker/mysql/client.cnf'
+      - 'docker/rust/**'
+      - 'lang/**'
+      - 'package.json'
+      - 'public/**'
+      - 'resources/**'
+      - 'rust/**'
+      - 'scripts/**'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'vite.widget-preview.config.ts'
+      # Copied, but the app doesn't run them.
+      - '!docker/rust/README.md'
+      - '!docker/rust/deploy-production.sh'
+      - '!resources/js/**/*.test.ts'
+      - '!resources/js/**/*.test.tsx'
+      - '!rust/*.md'
+      - '!rust/.agents/**'
+      - '!rust/tests/**'
   pull_request:
     paths:
       - '.github/workflows/rust-image.yml'

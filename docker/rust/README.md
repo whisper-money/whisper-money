@@ -90,7 +90,8 @@ records the prefixed one.
 
 ## Deploying production
 
-Every push to `main` deploys itself. Once `rust-image.yml` has pushed `rust-<commit>`, its `deploy` job
+Every push to `main` that changes what the image is made of (`paths` in `rust-image.yml`) deploys
+itself; one of docs or tests alone doesn't. Once `rust-image.yml` has pushed `rust-<commit>`, its `deploy` job
 runs `deploy-production.sh`, which for `wm-rust-worker` and then `wm-web` sets the tag in Coolify, deploys
 it and waits until Coolify says it finished. Last, it checks `https://whisper.money/up`. If the worker's
 deploy fails, the web isn't touched.
