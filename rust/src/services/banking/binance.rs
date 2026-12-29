@@ -20,7 +20,7 @@ use super::bitpanda::{write_balance, write_balance_on};
 use super::indexa_capital::last_synced_date;
 use super::kraken::{is_rate_limited, last_invested_amount, urlencode};
 use super::wise::value_type;
-use super::{BankingError, transport};
+use super::{BankingError, Synced, transport};
 use crate::enums::BankingProvider;
 use crate::jobs::banking::SyncBinanceHistoricalBalancesJob;
 use crate::models::{Account, BankingConnection, User};
@@ -223,20 +223,26 @@ fn log_failure(response: &Response) {
 /// # Errors
 ///
 /// An account's sync failing.
-pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Value> {
+pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Synced> {
     let client = client_of(connection);
     let mut rates = CurrencyApi::default();
     let accounts = connection.accounts().order_by(Account::id).get().await?;
+    let mut balances_given = Vec::new();
     for account in accounts {
-        if is_first_sync {
-            sync_current_balance(&account, &client, &mut rates, None).await?;
+        let account_id = account.id;
+        let was_given = if is_first_sync {
+            let was_given = sync_current_balance(&account, &client, &mut rates, None).await?;
             SyncBinanceHistoricalBalancesJob::queue(account).await?;
+            was_given
         } else {
-            sync_account(&account, &client, &mut rates, false).await?;
+            sync_account(&account, &client, &mut rates, false).await?
+        };
+        if was_given {
+            balances_given.push(account_id);
         }
     }
 
-    Ok(json!([]))
+    Ok(Synced::balances(balances_given))
 }
 
 /// The client of a connection's stored key and secret.
@@ -250,7 +256,8 @@ pub fn client_of(connection: &BankingConnection) -> BinanceClient {
 
 /// Syncs one account: the days since the last recorded balance (half a year on a first sync), then
 /// today's value with the invested amount, worked out from the deposit and withdrawal history on a
-/// first sync and carried over otherwise. An account without an external id is left alone.
+/// first sync and carried over otherwise. An account without an external id is left alone. Returns
+/// whether today's value was recorded.
 ///
 /// # Errors
 ///
@@ -260,9 +267,9 @@ pub async fn sync_account(
     client: &BinanceClient,
     rates: &mut CurrencyApi,
     is_first_sync: bool,
-) -> laravel::Result<()> {
+) -> laravel::Result<bool> {
     if !loose_casts::bool(&json!(account.external_account_id)) {
-        return Ok(());
+        return Ok(false);
     }
     if sync_historical_balances(account, client, rates, is_first_sync).await? {
         sleep::seconds(THROTTLE_SECONDS).await;
@@ -279,7 +286,7 @@ pub async fn sync_account(
 }
 
 /// Today's value of the account at Binance's prices, with the invested amount when there is one.
-/// An account holding nothing is left alone.
+/// An account holding nothing is left alone. Returns whether the value was recorded.
 ///
 /// # Errors
 ///
@@ -289,11 +296,11 @@ pub async fn sync_current_balance(
     client: &BinanceClient,
     rates: &mut CurrencyApi,
     invested: Option<i64>,
-) -> laravel::Result<()> {
+) -> laravel::Result<bool> {
     let account_data = client.account().await?;
     let balances = key(&account_data, "balances")?;
     if !loose_casts::bool(balances) {
-        return Ok(());
+        return Ok(false);
     }
     let prices = price_map(&client.ticker_prices().await?)?;
     let currency = account.currency_code.to_uppercase();
@@ -315,7 +322,9 @@ pub async fn sync_current_balance(
         total += in_fiat(&asset, quantity, &prices, &currency, rates).await?;
     }
 
-    write_balance(account, money::to_minor(total, &currency), invested).await
+    write_balance(account, money::to_minor(total, &currency), invested).await?;
+
+    Ok(true)
 }
 
 /// Rebuilds the account's past daily balances from Binance's daily snapshots, each valued at what

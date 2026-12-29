@@ -41,7 +41,9 @@ async fn coinbase_account(currency: &str) -> laravel::Result<(BankingConnection,
 
 async fn sync(account: &Account, is_first_sync: bool, backfill: bool) -> laravel::Result<()> {
     let client = CoinbaseClient::new(KEY_NAME, test_ec_private_key());
-    coinbase::sync_account(account, &client, &mut CurrencyApi::default(), is_first_sync, backfill).await
+    coinbase::sync_account(account, &client, &mut CurrencyApi::default(), is_first_sync, backfill)
+        .await
+        .map(drop)
 }
 
 /// A fake that refuses any request no test answers, so none can reach Coinbase.

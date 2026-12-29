@@ -1,5 +1,5 @@
 //! Opening the app syncs the user's Enable Banking connections with their PSU headers, which the
-//! bank counts as an online fetch. The provider is faked.
+//! bank counts as an online fetch. The other providers: `app_open_sync_providers.rs`. The provider is faked.
 
 use std::time::Duration;
 
@@ -200,7 +200,9 @@ async fn what_is_not_an_app_open_or_not_worth_a_sync_is_left_alone(app: Applicat
     for (factory, synced) in [
         (BankingConnection::factory(), 5),
         (
-            BankingConnection::factory().api_key_provider(BankingProvider::Wise),
+            BankingConnection::factory()
+                .rate_limited()
+                .api_key_provider(BankingProvider::Wise),
             180,
         ),
         (BankingConnection::factory().expired(), 180),

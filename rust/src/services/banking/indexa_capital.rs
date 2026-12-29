@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::bitpanda::write_balance_on;
 use super::wise::value_type;
-use super::{BankingError, transport};
+use super::{BankingError, Synced, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
@@ -104,7 +104,7 @@ fn log_failure(response: &Response) {
 /// # Errors
 ///
 /// An account's sync failing.
-pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Value> {
+pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Synced> {
     let client = IndexaCapitalClient::new(
         connection
             .api_token
@@ -114,16 +114,19 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
     );
     let mut rates = CurrencyApi::default();
     let accounts = connection.accounts().order_by(Account::id).get().await?;
+    let mut balances_given = Vec::new();
     for account in &accounts {
-        sync_balances(account, &client, is_first_sync, &mut rates).await?;
+        if sync_balances(account, &client, is_first_sync, &mut rates).await? {
+            balances_given.push(account.id);
+        }
     }
 
-    Ok(json!([]))
+    Ok(Synced::balances(balances_given))
 }
 
 /// Stores an account's daily portfolio values: every day Indexa offers on a first sync, and from
 /// the last recorded balance on (that day included, as it may have been incomplete) after it.
-/// Each day also records the amount invested, in the user's currency.
+/// Each day also records the amount invested, in the user's currency. Returns whether Indexa gave any.
 ///
 /// # Errors
 ///
@@ -133,14 +136,14 @@ pub async fn sync_balances(
     client: &IndexaCapitalClient,
     is_first_sync: bool,
     rates: &mut CurrencyApi,
-) -> laravel::Result<()> {
+) -> laravel::Result<bool> {
     // "0" is as good as none.
     let Some(external_id) = account
         .external_account_id
         .as_deref()
         .filter(|id| !id.is_empty() && *id != "0")
     else {
-        return Ok(());
+        return Ok(false);
     };
     let performance = client.performance(external_id).await?;
     let portfolios = &performance["portfolios"];
@@ -148,7 +151,7 @@ pub async fn sync_balances(
     if !loose_casts::bool(portfolios) {
         tracing::warn!(account_id = %account.id, external_id, "No portfolio data from Indexa Capital");
 
-        return Ok(());
+        return Ok(false);
     }
     let entries: Vec<&Value> = match portfolios {
         Value::Array(items) => items.iter().collect(),
@@ -186,7 +189,7 @@ pub async fn sync_balances(
     }
     tracing::info!(account_id = %account.id, days_synced = count, since_date = since.map(tracing::field::display), "Synced Indexa Capital balances");
 
-    Ok(())
+    Ok(count > 0)
 }
 
 /// The last balance date already recorded, or none on a first sync or with no balances yet.

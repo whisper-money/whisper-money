@@ -9,11 +9,10 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 use roxmltree::{Document, Node};
-use serde_json::{Value, json};
 
 use super::bitpanda::write_balance_on;
 use super::indexa_capital::last_synced_date;
-use super::{BankingError, TransientFailure, transport};
+use super::{BankingError, Synced, TransientFailure, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, BankingConnection};
 use crate::rules::cast_to_float;
@@ -302,7 +301,7 @@ fn attribute(node: Node<'_, '_>, name: &str) -> String {
 /// # Errors
 ///
 /// IB failing, or an account's sync.
-pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Value> {
+pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Synced> {
     let client = InteractiveBrokersClient::new(
         connection
             .api_token
@@ -317,31 +316,34 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
     );
     let statement = client.fetch_statement().await?;
     let accounts = connection.accounts().order_by(Account::id).get().await?;
+    let mut balances_given = Vec::new();
     for account in &accounts {
-        sync_balances(account, &statement, is_first_sync).await?;
+        if sync_balances(account, &statement, is_first_sync).await? {
+            balances_given.push(account.id);
+        }
     }
 
-    Ok(json!([]))
+    Ok(Synced::balances(balances_given))
 }
 
 /// Stores every daily NAV of the account on a first sync, and from the last recorded balance on
-/// after it. Only the latest day records the amount invested.
+/// after it. Only the latest day records the amount invested. Returns whether IB gave any.
 ///
 /// # Errors
 ///
 /// The database.
-pub async fn sync_balances(account: &Account, statement: &FlexStatement, is_first_sync: bool) -> laravel::Result<()> {
+pub async fn sync_balances(account: &Account, statement: &FlexStatement, is_first_sync: bool) -> laravel::Result<bool> {
     let Some(external_id) = account
         .external_account_id
         .as_deref()
         .filter(|id| !id.is_empty() && *id != "0")
     else {
-        return Ok(());
+        return Ok(false);
     };
     let Some(data) = statement.get(external_id).filter(|data| !data.nav_by_date.is_empty()) else {
         tracing::warn!(account_id = %account.id, external_account_id = external_id, "No Interactive Brokers data for account");
 
-        return Ok(());
+        return Ok(false);
     };
     let latest = data.nav_by_date.keys().next_back();
     let since = last_synced_date(account, is_first_sync).await?;
@@ -361,5 +363,5 @@ pub async fn sync_balances(account: &Account, statement: &FlexStatement, is_firs
     }
     tracing::info!(account_id = %account.id, days_synced = count, since_date = since.map(tracing::field::display), "Synced Interactive Brokers balances");
 
-    Ok(())
+    Ok(count > 0)
 }

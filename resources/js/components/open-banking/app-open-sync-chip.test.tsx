@@ -23,7 +23,8 @@ const sync = vi.hoisted(() => ({
 }));
 const device = vi.hoisted(() => ({ isMobile: false, isPrivate: false }));
 
-vi.mock('@/lib/app-open-sync', () => ({
+vi.mock('@/lib/app-open-sync', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     ...sync,
     useAppOpenSync: () => sync.state,
 }));
@@ -63,6 +64,8 @@ function bank(overrides: Partial<SyncedBank> = {}): SyncedBank {
         name: 'Alpha',
         logo: null,
         state: 'done',
+        brings_transactions: true,
+        user_action: 'reconnect',
         new_transactions: 0,
         accounts: [
             {
@@ -132,6 +135,16 @@ it('draws nothing without a round', () => {
     expect(sync.followAppOpenSync).toHaveBeenCalledWith('user-1');
 });
 
+/** A broker or an exchange: balances only, and credentials to renew. */
+function broker(overrides: Partial<SyncedBank> = {}): SyncedBank {
+    return bank({
+        name: 'Broker',
+        brings_transactions: false,
+        user_action: 'update_credentials',
+        ...overrides,
+    });
+}
+
 const NEWS = bank({ new_transactions: 7 });
 const WAITING = bank({ name: 'Beta', state: 'waiting' });
 
@@ -170,6 +183,22 @@ it.each([
         0,
         'finished',
         'Nothing new2 not updated',
+        'Nothing new',
+    ],
+    [
+        'balances and a silent bank',
+        [broker(), SILENT],
+        0,
+        'finished',
+        'Updated1 without an answer',
+        'Updated',
+    ],
+    [
+        'credentials to update',
+        [bank(), broker({ state: 'needs_user' })],
+        0,
+        'finished',
+        'Nothing new1 to review',
         'Nothing new',
     ],
 ] as const)('says %s', (_, banks, count, state, full, compact) => {
@@ -304,4 +333,60 @@ it('masks every amount in privacy mode', () => {
 
     const text = document.querySelector('section')!.textContent;
     expect(text).not.toMatch(/872|127|64/);
+});
+
+it.each([
+    [
+        'a running broker',
+        [broker({ state: 'waiting' })],
+        'running',
+        /Updating your accounts.*Asking for the balance/,
+    ],
+    [
+        'balances only',
+        [broker()],
+        'finished',
+        /All up to date1 balance updated\./,
+    ],
+    [
+        'no balance at all',
+        [broker({ accounts: [] })],
+        'finished',
+        /All up to dateNo balance received\./,
+    ],
+    [
+        'a bank and a broker',
+        [bank(), broker()],
+        'finished',
+        /All up to date2 balances updated\./,
+    ],
+    [
+        'a silent broker',
+        [broker({ state: 'no_answer', accounts: [] })],
+        'finished',
+        /Your accounts could not be updated1 connection did not answer\./,
+    ],
+    [
+        'a broker and a silent bank',
+        [broker(), SILENT],
+        'finished',
+        /Updated1 balance updated\. 1 connection did not answer\./,
+    ],
+] as const)('words the panel for %s', (_, banks, state, text) => {
+    show([...banks], 0, { state });
+    fireEvent.click(chip());
+
+    expect(document.querySelector('section')).toHaveTextContent(text);
+});
+
+it('asks for new credentials where there is no bank to reconnect', () => {
+    show([bank(), BROKEN, broker({ state: 'needs_user' })]);
+    fireEvent.click(chip());
+    const panel = document.querySelector('section')!;
+
+    expect(panel).toHaveTextContent('2 connections to review.');
+    expect(panel).toHaveTextContent('It needs to be reconnected. Reconnect');
+    expect(panel).toHaveTextContent(
+        'It needs new credentials. Update credentials',
+    );
 });

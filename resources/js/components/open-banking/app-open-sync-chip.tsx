@@ -3,7 +3,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
     followAppOpenSync,
+    hasFreshBalances,
     markSyncViewed,
+    onlyNeedsReconnecting,
     takeSyncAnnouncement,
     useAppOpenSync,
     type SyncRound,
@@ -26,7 +28,8 @@ interface ChipText {
 }
 
 /** The banks this round could not update, if any: neutral, not an error. */
-function notUpdatedNote({ banks }: SyncRound): string | undefined {
+function notUpdatedNote(round: SyncRound): string | undefined {
+    const { banks } = round;
     const silent = banks.filter(({ state }) => state === 'no_answer').length;
     const broken = banks.filter(({ state }) => state === 'needs_user').length;
 
@@ -35,7 +38,9 @@ function notUpdatedNote({ banks }: SyncRound): string | undefined {
     }
 
     if (broken > 0) {
-        return __(':count to reconnect', { count: broken });
+        return onlyNeedsReconnecting(round)
+            ? __(':count to reconnect', { count: broken })
+            : __(':count to review', { count: broken });
     }
 
     return silent > 0
@@ -72,9 +77,14 @@ function resultText(round: SyncRound): ChipText {
         };
     }
 
-    return note === undefined
-        ? { text: __('All up to date') }
-        : { text: __('Nothing new'), note };
+    if (note === undefined) {
+        return { text: __('All up to date') };
+    }
+
+    return {
+        text: hasFreshBalances(round) ? __('Updated') : __('Nothing new'),
+        note,
+    };
 }
 
 function minutesSince(time: string | null): number {

@@ -3768,5 +3768,16 @@
     "It needs to be reconnected.": "Elle doit être reconnectée.",
     "The latest :count": "Les :count plus récentes",
     "New transactions": "Nouvelles transactions",
-    "View transactions": "Voir les transactions"
+    "View transactions": "Voir les transactions",
+    "Updating your accounts": "Mise à jour de vos comptes",
+    "Your accounts could not be updated": "Vos comptes n'ont pas pu être mis à jour",
+    "No balance received.": "Aucun solde reçu.",
+    "1 connection did not answer.": "1 connexion n'a pas répondu.",
+    ":count connections did not answer.": ":count connexions n'ont pas répondu.",
+    "1 connection to review.": "1 connexion à vérifier.",
+    ":count connections to review.": ":count connexions à vérifier.",
+    ":count to review": ":count à vérifier",
+    "Asking for the balance...": "Récupération du solde...",
+    "It needs new credentials.": "De nouveaux identifiants sont nécessaires.",
+    "Update credentials": "Mettre à jour les identifiants"
 }

@@ -1,5 +1,5 @@
-//! The round of online syncs a user's visit starts, kept in the cache while its cooldown lasts so
-//! that the app can show how it is going.
+//! The round of syncs a user's visit starts, one per connection worth asking, kept in the cache while
+//! its cooldown lasts so that the app can show how it is going.
 //!
 //! The round is the cooldown: claiming its key both starts it and publishes it with its banks, so
 //! nobody finds one claimed but not yet announced. From then on nobody rewrites it: each bank's result
@@ -19,7 +19,7 @@ use serde_json::Value;
 use super::psu_headers::PsuHeaders;
 use crate::config::accounts::Accounts;
 use crate::config::services::Services;
-use crate::enums::{BankingProvider, TransactionSource};
+use crate::enums::{BankingConnectionUserAction, BankingProvider, TransactionSource};
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, Transaction, User};
@@ -123,6 +123,10 @@ struct BankStatus {
     name: String,
     logo: Option<String>,
     state: BankState,
+    /// Whether it has transactions to bring, and not only balances.
+    brings_transactions: bool,
+    /// How the user brings it back when it needs them.
+    user_action: BankingConnectionUserAction,
     new_transactions: usize,
     accounts: Vec<AccountStatus>,
 }
@@ -163,10 +167,7 @@ struct NewTransaction {
 ///
 /// Fails when the config, the cache or the user's connections can't be read.
 pub async fn claim(user: &User) -> laravel::Result<Vec<BankingConnection>> {
-    if !Services::current().await?.open_banking_enabled
-        || user.is_restricted_shared_account(&Accounts::current().await?)
-        || cache::has(&round_key(user.id)).await?
-    {
+    if user.is_restricted_shared_account(&Accounts::current().await?) || cache::has(&round_key(user.id)).await? {
         return Ok(Vec::new());
     }
     let connections = due_connections(user).await?;
@@ -196,10 +197,10 @@ pub async fn claim(user: &User) -> laravel::Result<Vec<BankingConnection>> {
     Ok(if claimed { connections } else { Vec::new() })
 }
 
-/// Queues the online sync of each connection of a claimed round, with the headers its user sent.
+/// Queues the sync of each connection of a claimed round, with the headers its user sent.
 pub async fn queue(connections: &[BankingConnection], psu_headers: &PsuHeaders) {
     for connection in connections {
-        let queued = SyncBankingConnectionJob::queue_online(connection, psu_headers.clone())
+        let queued = SyncBankingConnectionJob::queue_app_opened(connection, psu_headers)
             .await
             .unwrap_or_else(|error| {
                 tracing::warn!(%error, connection_id = %connection.id, "An app-open sync was not queued");
@@ -251,15 +252,19 @@ async fn due_connections(user: &User) -> laravel::Result<Vec<BankingConnection>>
         .filter(
             BankingConnection::user_id.eq(user.id)
                 & BankingConnection::not_deleted()
-                & BankingConnection::provider.eq(BankingProvider::EnableBanking)
                 & BankingConnection::syncable_state()
                 & BankingConnection::not_synced_since(recently),
         )
         .get()
         .await?;
+    // The API-key providers work without Enable Banking's credentials.
+    let has_enable_banking = Services::current().await?.open_banking_enabled;
     let mut due = Vec::with_capacity(connections.len());
     for connection in connections {
-        if !connection.is_off_owners_plan(user).await? {
+        let provider = connection.provider;
+        let is_reachable = (provider.uses_api_key() || has_enable_banking)
+            && (provider.meters_background_access() || !connection.is_rate_limited());
+        if is_reachable && !connection.is_off_owners_plan(user).await? {
             due.push(connection);
         }
     }
@@ -398,7 +403,7 @@ async fn new_transactions(connection: &BankingConnection, since: Timestamp) -> l
         .select(["id", "account_id", "transaction_date"])
         .filter(
             Transaction::user_id.eq(connection.user_id)
-                & Transaction::source.eq(TransactionSource::EnableBanking)
+                & Transaction::source.is_in([TransactionSource::EnableBanking, TransactionSource::Wise])
                 & Transaction::created_at.ge(since)
                 & Transaction::account_id.is_in(accounts)
                 & Transaction::not_deleted(),
@@ -413,6 +418,7 @@ async fn new_transactions(connection: &BankingConnection, since: Timestamp) -> l
 #[derive(FromRow)]
 struct ConnectionRow {
     id: Uuid,
+    provider: BankingProvider,
     aspsp_name: String,
     aspsp_logo: Option<String>,
 }
@@ -497,7 +503,7 @@ impl Status {
 async fn rows_of(user: &User, asked: &[AskedBank]) -> laravel::Result<(Vec<ConnectionRow>, Vec<AccountRow>)> {
     let ids: Vec<Uuid> = asked.iter().map(|bank| bank.connection_id).collect();
     let connections = db::table("banking_connections")
-        .select(["id", "aspsp_name", "aspsp_logo"])
+        .select(["id", "provider", "aspsp_name", "aspsp_logo"])
         .filter(
             BankingConnection::id.is_in(ids.clone())
                 & BankingConnection::user_id.eq(user.id)
@@ -562,6 +568,8 @@ impl BankStatus {
             name: connection.aspsp_name.clone(),
             logo: connection.aspsp_logo.clone(),
             state,
+            brings_transactions: connection.provider.brings_transactions(),
+            user_action: connection.provider.user_action(),
             new_transactions: result.map_or(0, |result| result.new_transactions),
             accounts,
         }

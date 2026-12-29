@@ -163,6 +163,8 @@ async fn the_page_may_ask_before_or_after_its_own_load_starts_the_round(app: App
             "name": "Bank",
             "logo": "https://example.com/logo.png",
             "state": "waiting",
+            "brings_transactions": true,
+            "user_action": "reconnect",
             "new_transactions": 0,
             "accounts": [{
                 "id": account.id, "name": "Bank account", "currency": "EUR",

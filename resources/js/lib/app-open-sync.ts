@@ -1,4 +1,5 @@
 import type { SharedData } from '@/types';
+import type { BankingConnectionUserAction } from '@/types/banking';
 import { router } from '@inertiajs/react';
 import axios from 'axios';
 import { useSyncExternalStore } from 'react';
@@ -41,6 +42,10 @@ export interface SyncedBank {
     name: string;
     logo: string | null;
     state: 'waiting' | 'done' | 'no_answer' | 'needs_user';
+    /** False for a broker or an exchange, which only has balances. */
+    brings_transactions: boolean;
+    /** How the user brings it back when it needs them. */
+    user_action: BankingConnectionUserAction;
     new_transactions: number;
     accounts: SyncedAccount[];
 }
@@ -65,6 +70,27 @@ export interface SyncRound {
         newest: SyncedTransaction[];
         url: string | null;
     };
+}
+
+/**
+ * Whether a connection without transactions gave a balance: with one there is
+ * something new, though the round brought no transactions.
+ */
+export function hasFreshBalances({ banks }: SyncRound): boolean {
+    return banks.some(
+        ({ state, brings_transactions, accounts }) =>
+            state === 'done' &&
+            !brings_transactions &&
+            accounts.some(({ balance_after }) => balance_after !== null),
+    );
+}
+
+/** Whether all it takes to bring back the broken ones is to reconnect them. */
+export function onlyNeedsReconnecting({ banks }: SyncRound): boolean {
+    return banks.every(
+        ({ state, user_action }) =>
+            state !== 'needs_user' || user_action === 'reconnect',
+    );
 }
 
 interface AppOpenSync {

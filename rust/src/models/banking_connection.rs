@@ -325,8 +325,8 @@ impl BankingConnection {
 
     /// Active connections and Error ones still inside their retry budget, with an unexpired consent,
     /// plus Active Enable Banking ones whose consent ran out (the sync marks those expired), all with
-    /// an owner. An online sync reaches them in a rate-limit backoff too, which only guards the
-    /// background allowance.
+    /// an owner. One the user's visit starts may reach them in a rate-limit backoff too
+    /// ([`BankingProvider::meters_background_access`]).
     #[must_use]
     pub fn syncable_state() -> Condition {
         Self::owner_exists() & (Self::retried_with_valid_consent() | Self::consent_expired_while_active())

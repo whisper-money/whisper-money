@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256, Sha512};
 
 use super::bitpanda::write_balance;
 use super::wise::value_type;
-use super::{BankingError, TransientFailure, transport};
+use super::{BankingError, Synced, TransientFailure, transport};
 use crate::enums::BankingProvider;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
@@ -402,7 +402,7 @@ fn log_failure(response: &Response) {
 /// # Errors
 ///
 /// An account's sync failing.
-pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Value> {
+pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Synced> {
     let api_key = connection.api_token.as_ref().map(|key| key.as_str().to_owned());
     let api_secret = connection.api_secret.as_ref().map(|secret| secret.as_str().to_owned());
     let client = KrakenClient::new(api_key.unwrap_or_default(), api_secret.unwrap_or_default());
@@ -410,15 +410,19 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
     // One copy for the whole run, so an account sees the cursor the one before it stored.
     let mut connection = connection.clone();
     let accounts = connection.accounts().order_by(Account::id).get().await?;
+    let mut balances_given = Vec::new();
     for account in &accounts {
-        sync_account(&mut connection, account, &client, &mut rates, is_first_sync).await?;
+        if sync_account(&mut connection, account, &client, &mut rates, is_first_sync).await? {
+            balances_given.push(account.id);
+        }
     }
 
-    Ok(json!([]))
+    Ok(Synced::balances(balances_given))
 }
 
 /// Records today's portfolio value of an account and its net invested amount, and stores the
-/// ledger cursor on the connection. An account without an external id is left alone.
+/// ledger cursor on the connection. Returns whether it did: an account without an external id is left
+/// alone.
 ///
 /// # Errors
 ///
@@ -429,9 +433,9 @@ pub async fn sync_account(
     client: &KrakenClient,
     rates: &mut CurrencyApi,
     is_first_sync: bool,
-) -> laravel::Result<()> {
+) -> laravel::Result<bool> {
     if !loose_casts::bool(&json!(account.external_account_id)) {
-        return Ok(());
+        return Ok(false);
     }
     let currency = account.currency_code.to_uppercase();
     let ticker = client.ticker_prices().await?;
@@ -452,7 +456,7 @@ pub async fn sync_account(
         })
         .await?;
 
-    Ok(())
+    Ok(true)
 }
 
 /// Kraken's asset code without its staking or earn suffix (DOT.S, XBT.M, USD.HOLD…) or legacy

@@ -107,8 +107,8 @@ pub enum BankingSyncTrigger {
     AccountLinked,
     /// New API credentials saved for a key-based provider.
     CredentialsUpdated,
-    /// The user opened the app, so the sync sends their PSU headers and the bank counts it as an
-    /// online fetch rather than one of its four daily background ones.
+    /// The user opened the app. An Enable Banking sync sends their PSU headers, so the bank counts it as
+    /// an online fetch rather than one of its four daily background ones.
     AppOpened,
     /// `banking:sync` run by hand against specific users or connections.
     Command,
@@ -240,6 +240,20 @@ impl BankingProvider {
     #[must_use]
     pub const fn uses_api_key(self) -> bool {
         !matches!(self, Self::EnableBanking)
+    }
+
+    /// Whether the provider allows only so many fetches made without the user, and takes their PSU
+    /// headers to tell the others. Only then does a rate-limit backoff not hold for a sync the user's
+    /// visit starts: any other provider has one allowance for both.
+    #[must_use]
+    pub const fn meters_background_access(self) -> bool {
+        matches!(self, Self::EnableBanking)
+    }
+
+    /// Whether a sync brings transactions, and not only balances.
+    #[must_use]
+    pub const fn brings_transactions(self) -> bool {
+        matches!(self, Self::EnableBanking | Self::Wise)
     }
 
     /// What the user does to bring back a connection through this provider when it needs them.

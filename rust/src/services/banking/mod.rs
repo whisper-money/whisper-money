@@ -26,9 +26,30 @@ use std::borrow::Cow;
 use std::fmt;
 
 use laravel::http::client::{self, Response};
+use laravel::str::Uuid;
+use serde_json::{Value, json};
 
 use crate::locale::translate;
 use crate::support::request_exception;
+
+/// What the sync of a connection's accounts brought.
+#[derive(Debug)]
+pub struct Synced {
+    /// The run's facts for the sync log.
+    pub metadata: Value,
+    /// The accounts whose balance the provider gave, or `None` when it told nothing of any account.
+    pub balances_given: Option<Vec<Uuid>>,
+}
+
+impl Synced {
+    /// A sync of balances alone, which has nothing to tell the sync log.
+    fn balances(given: Vec<Uuid>) -> Self {
+        Self {
+            metadata: json!([]),
+            balances_given: Some(given),
+        }
+    }
+}
 
 /// Why a provider request failed. The sync job and the controllers act on the kind, never on the
 /// raw HTTP error.
