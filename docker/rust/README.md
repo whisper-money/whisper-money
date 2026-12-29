@@ -123,21 +123,8 @@ and changes nothing. When writing one:
 
 **The schedule.** During a deploy the old and the new worker run side by side until the new one is
 healthy, both with the scheduler. Each task still runs once: the first to reach it claims it
-([The schedule](../../rust/README.md#the-schedule)). One the deploy cuts off isn't run again, so before
-a merge that matters, or a redeploy by hand, keep away from:
-
-| When | What |
-| --- | --- |
-| `:00` of every hour | `budgets:generate-periods`, `savings-goals:generate-periods`, `forecast:refresh`, `email:monthly-summary` (3rd–10th of the month) |
-| 00:00, 06:00, 12:00, 18:00 UTC | `banking:sync` |
-| 04:00–05:00 Madrid | `demo:reset --press`, `--review`, `achievements:sweep`, `model:prune` |
-| 09:00–10:20 Madrid | the daily mails and reports, `banking:health --email` |
-| the 1st of the month, 00:00 UTC and 09:00–09:10 Madrid | `real-estate:apply-revaluation`, `loans:generate-balances`, the monthly reports |
-| the last day of the month, 18:00 UTC | `banking:cancel-free-enablebanking` |
-| Sunday 00:00 UTC | `banks:check-logos` |
-
-The server's clock is UTC. A good slot is `:15`–`:45` past an hour outside those rows (11:15–11:45 Madrid,
-say). To run a skipped task by hand: `docker exec -u www-data <container> whisper-money <command>`.
+([The schedule](../../rust/README.md#the-schedule)). One the deploy cuts off isn't run again; to run it by hand:
+`docker exec -u www-data <container> whisper-money <command>`.
 
 **Rolling back.** In Coolify, set the previous `rust-<commit>` as the tag of `wm-web` and
 `wm-rust-worker` and deploy both. Don't use Coolify's Rollback button: 4.0.0 deploys the configured tag
