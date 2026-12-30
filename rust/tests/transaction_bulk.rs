@@ -6,6 +6,7 @@ use app::jobs::ReassignTransactionsToBudgets;
 use app::models::{Account, AutomationRule, Category, Label, Transaction, User};
 use laravel::model::create;
 use laravel::numeric::Decimal;
+use laravel::str::uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::date;
@@ -123,6 +124,105 @@ async fn the_filters_select_the_rows_and_labels_replace_each_rows_own(app: Appli
 }
 
 #[laravel::test]
+async fn the_uncategorized_filter_changes_only_the_rows_it_matches(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let other_account = create!(Account::factory() { user_id: user.id }).await?;
+    let (food, travel) = (
+        create!(Category::factory() { user_id: user.id }).await?,
+        create!(Category::factory() { user_id: user.id }).await?,
+    );
+    let label = create!(Label::factory() { user_id: user.id }).await?;
+    let mut rows = Vec::new();
+    for (account_id, category_id, day) in [
+        (account.id, None, date(2026, 1, 15)),
+        (other_account.id, None, date(2026, 1, 15)),
+        (account.id, None, date(2026, 3, 15)),
+        (account.id, Some(food.id), date(2026, 1, 15)),
+        (account.id, Some(travel.id), date(2026, 1, 15)),
+    ] {
+        rows.push(
+            create!(Transaction::factory() {
+                user_id: user.id,
+                account_id,
+                category_id,
+                transaction_date: day,
+                notes: None,
+            })
+            .await?,
+        );
+    }
+    rows[4].sync_labels([label.id]).await?;
+
+    for (name, filters, matched) in [
+        ("alone", json!({ "category_ids": ["uncategorized"] }), vec![0, 1, 2]),
+        (
+            "with a category",
+            json!({ "category_ids": ["uncategorized", food.id] }),
+            vec![0, 1, 2, 3],
+        ),
+        (
+            "with a label",
+            json!({ "category_ids": ["uncategorized"], "label_ids": [label.id] }),
+            vec![0, 1, 2, 4],
+        ),
+        (
+            "with dates",
+            json!({ "category_ids": ["uncategorized"], "date_from": "2026-01-01", "date_to": "2026-01-31" }),
+            vec![0, 1],
+        ),
+        (
+            "with an account",
+            json!({ "category_ids": ["uncategorized"], "account_ids": [account.id] }),
+            vec![0, 2],
+        ),
+    ] {
+        app.patch("/transactions/bulk")
+            .acting_as(&user)
+            .json(json!({ "filters": filters, "notes": name }))
+            .await
+            .assert_ok()
+            .assert_json(json!({ "count": matched.len() }));
+
+        let mut changed = Vec::new();
+        for (index, row) in rows.iter().enumerate() {
+            if reloaded(row).await?.notes.as_deref() == Some(name) {
+                changed.push(index);
+            }
+        }
+        assert_eq!(changed, matched, "{name}");
+    }
+
+    // The edit that takes the rows out of the filter that selected them.
+    app.patch("/transactions/bulk")
+        .acting_as(&user)
+        .json(json!({
+            "filters": { "category_ids": ["uncategorized"], "date_to": "2026-01-31" },
+            "category_id": food.id,
+            "label_ids": [label.id],
+            "ownership_percentage": 50,
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "count": 2 }));
+
+    for edited in &rows[..2] {
+        let edited = reloaded(edited).await?;
+        assert_eq!(edited.category_id, Some(food.id));
+        assert_eq!(edited.ownership_percentage, Some("50".parse::<Decimal>()?));
+        assert_eq!(edited.label_ids().await?, [label.id]);
+    }
+    for (untouched, category_id) in [(&rows[2], None), (&rows[3], Some(food.id)), (&rows[4], Some(travel.id))] {
+        let untouched = reloaded(untouched).await?;
+        assert_eq!(untouched.category_id, category_id);
+        assert_eq!(untouched.ownership_percentage, None);
+    }
+    assert!(rows[2].label_ids().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_archived_label_stays_only_when_every_selected_row_has_it(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;
@@ -153,6 +253,7 @@ async fn ids_must_all_be_the_users_and_something_must_change(app: Application) -
     let theirs = create!(Account::factory() { user_id: stranger.id }).await?;
     let (mine, foreign) = (row(&user, &account).await?, row(&stranger, &theirs).await?);
     let category = create!(Category::factory() { user_id: user.id }).await?;
+    let foreign_category = create!(Category::factory() { user_id: stranger.id }).await?;
 
     app.patch("/transactions/bulk")
         .acting_as(&user)
@@ -170,7 +271,10 @@ async fn ids_must_all_be_the_users_and_something_must_change(app: Application) -
         .acting_as(&user)
         .json(json!({
             "transaction_ids": [],
-            "filters": { "cashflow_block": "fixed", "category_ids": ["uncategorized"] },
+            "filters": {
+                "cashflow_block": "fixed",
+                "category_ids": ["uncategorized", "none", foreign_category.id, uuid()],
+            },
             "category_id": theirs.id,
         }))
         .await
@@ -179,7 +283,9 @@ async fn ids_must_all_be_the_users_and_something_must_change(app: Application) -
             "transaction_ids",
             "filters.date_from",
             "filters.date_to",
-            "filters.category_ids.0",
+            "filters.category_ids.1",
+            "filters.category_ids.2",
+            "filters.category_ids.3",
             "category_id",
         ]);
     assert_eq!(reloaded(&mine).await?.category_id, mine.category_id);
