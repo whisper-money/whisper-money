@@ -864,6 +864,22 @@ describe('EditTransactionDialog', () => {
             );
         });
 
+        it('will not apply an unreadable share after passing through the amount', () => {
+            renderShareDialog();
+
+            fireEvent.click(screen.getByTestId('transaction-share-row'));
+            fireEvent.change(screen.getByLabelText('Percentage'), {
+                target: { value: 'abc' },
+            });
+            fireEvent.focus(screen.getByLabelText('Or the amount'));
+            fireEvent.blur(screen.getByLabelText('Or the amount'));
+
+            expect(screen.getByLabelText('Percentage')).toHaveValue('abc');
+            expect(
+                screen.getByTestId('transaction-share-apply'),
+            ).toBeDisabled();
+        });
+
         it('goes back to the form without changing the share', () => {
             renderShareDialog();
 
