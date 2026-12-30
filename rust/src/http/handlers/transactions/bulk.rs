@@ -123,9 +123,7 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
         }
     }
     if let Some(labels) = added_labels {
-        for row in &rows {
-            row.add_labels(&labels).await?;
-        }
+        Transaction::attach_missing_labels(&rows, &labels).await?;
     }
 
     ReassignTransactionsToBudgets {
