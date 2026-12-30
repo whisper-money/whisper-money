@@ -23,7 +23,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 interface ReloadOptions {
     only: string[];
     onSuccess: (page: { props: object }) => void;
-    onFinish: () => void;
     onCancelToken: (token: { cancel: () => void }) => void;
 }
 
@@ -137,10 +136,7 @@ describe('UncategorizedToast once it is up', () => {
         const options = inertia.reload.mock.lastCall?.[0] as ReloadOptions;
 
         emit('success', props);
-        act(() => {
-            options.onSuccess({ props });
-            options.onFinish();
-        });
+        act(() => options.onSuccess({ props }));
         await wait();
     }
 
@@ -204,18 +200,27 @@ describe('UncategorizedToast once it is up', () => {
         ).toBeInTheDocument();
     });
 
-    it('checks with the server before believing a page that says nothing is pending', async () => {
+    it.each([
+        ['says nothing is pending', challenges(null)],
+        ['has another count', pending(5)],
+    ])('checks with the server when a page %s', async (_, stale) => {
         await mountWithToast();
 
-        // As the offline cache may have it, from before the transactions came.
-        emit('success', { challenges: challenges(null) });
+        // As a page from the offline cache, or prefetched before an edit.
+        emit('success', { challenges: stale });
         await wait();
 
-        expect(screen.getByText('Categorize')).toBeInTheDocument();
+        expect(
+            screen.getByText('2 uncategorized transactions'),
+        ).toBeInTheDocument();
+        expect(inertia.reload).toHaveBeenCalledTimes(1);
 
-        await answer({ challenges: pending(2) });
+        await answer({ challenges: pending(1) });
 
-        expect(screen.getByText('Categorize')).toBeInTheDocument();
+        expect(
+            screen.getByText('1 uncategorized transactions'),
+        ).toBeInTheDocument();
+        expect(inertia.reload).toHaveBeenCalledTimes(1);
     });
 
     it('stays when a response brings no challenges', async () => {
@@ -239,12 +244,18 @@ describe('UncategorizedToast once it is up', () => {
 
         recordManualCategorization();
         await wait();
-        emit('navigate', { challenges: challenges(null) });
+        // The answer is lost with the page, and the next one, prefetched
+        // before the edit, agrees with the toast.
+        emit('navigate', { challenges: pending(2) });
+        emit('success', { challenges: pending(2) });
         await wait();
 
         expect(cancel).toHaveBeenCalledTimes(1);
         expect(inertia.reload).toHaveBeenCalledTimes(2);
-        expect(screen.getByText('Categorize')).toBeInTheDocument();
+
+        await answer({ challenges: challenges(null) });
+
+        expect(screen.queryByText('Categorize')).toBeNull();
     });
 
     it('asks nothing once it has been put away', async () => {

@@ -33,20 +33,24 @@ type Prompt = NonNullable<Challenges['uncategorized']>;
 
 let shown = false;
 
-/** Whether the toast is up right now; `shown` stays set once it is gone. */
-let isOpen = false;
+/** What the toast says is left while it is up; `shown` stays set once it is gone. */
+let openCount: number | null = null;
 
 let refreshTimer: number | undefined;
-let cancelRefresh: (() => void) | null = null;
+let cancelRefresh: (() => void) | undefined;
+
+/** Asked and not answered yet: leaving the page cancels the request. */
+let isAnswerOwed = false;
 
 function stopRefreshing(): void {
     window.clearTimeout(refreshTimer);
     cancelRefresh?.();
-    cancelRefresh = null;
+    cancelRefresh = undefined;
 }
 
 function close(): void {
-    isOpen = false;
+    openCount = null;
+    isAnswerOwed = false;
     stopRefreshing();
     toast.dismiss(TOAST_ID);
 }
@@ -60,16 +64,25 @@ function publish(prompt: Prompt): void {
 }
 
 /**
- * Asks the server what is left, for a toast that is up. Its answer is the only
- * one that closes the toast: the props of a page from the offline cache or from
- * history may be from before the transactions arrived.
+ * Asks the server what is left, for a toast that is up. Only its answer changes
+ * the toast: a page that was prefetched, or that comes from history or from the
+ * offline cache, may carry a count from before the last change.
  */
 function refresh(): void {
-    if (!isOpen) {
+    if (openCount === null) {
         return;
     }
 
     stopRefreshing();
+    isAnswerOwed = true;
+
+    // Nobody is waiting for it: the next change or visit asks again.
+    const giveUpQuietly = () => {
+        isAnswerOwed = false;
+
+        return false;
+    };
+
     refreshTimer = window.setTimeout(() => {
         router.reload({
             only: ['challenges'],
@@ -77,30 +90,36 @@ function refresh(): void {
                 cancelRefresh = cancel;
             },
             onSuccess: ({ props }) => {
-                cancelRefresh = null;
-
                 const { challenges } = props as unknown as SharedData;
+
+                cancelRefresh = undefined;
+                isAnswerOwed = false;
 
                 // No challenges at all (the subscription screens) says nothing
                 // about what is pending.
-                if (isOpen && challenges?.uncategorized === null) {
-                    close();
+                if (openCount === null || !challenges) {
+                    return;
                 }
+
+                if (challenges.uncategorized === null) {
+                    close();
+
+                    return;
+                }
+
+                openCount = challenges.uncategorized.count;
+                publish(challenges.uncategorized);
             },
-            // Nobody is waiting for this: the next change or visit asks again.
-            onHttpException: () => false,
-            onNetworkError: () => false,
-            onFinish: () => {
-                cancelRefresh = null;
-            },
+            onHttpException: giveUpQuietly,
+            onNetworkError: giveUpQuietly,
         });
     }, REFRESH_DELAY_MS);
 }
 
 /**
- * Keeps a toast that is up in step with the server: after every categorization,
- * and with what each response brings. `success` rather than `navigate`, which
- * a page drawn from the offline cache fires before its fresh props land.
+ * Has a toast that is up ask again after every categorization, when a response
+ * disagrees with it, and when the page changes under a request or comes from
+ * history, which brings no response.
  */
 function followPending(): () => void {
     const stops = [
@@ -108,21 +127,16 @@ function followPending(): () => void {
         router.on('success', ({ detail }) => {
             const { challenges } = detail.page.props as unknown as SharedData;
 
-            if (!isOpen || !challenges) {
-                return;
-            }
-
-            if (challenges.uncategorized) {
-                publish(challenges.uncategorized);
-            } else if (cancelRefresh === null) {
-                // Not while asking already: this may be that very answer.
+            if (
+                !isAnswerOwed &&
+                challenges &&
+                (challenges.uncategorized?.count ?? null) !== openCount
+            ) {
                 refresh();
             }
         }),
         router.on('navigate', ({ detail }) => {
-            // An answer for the page just left would be read from this one's
-            // props, and going back brings no response at all.
-            if (cancelRefresh !== null || detail.type === 'history') {
+            if (isAnswerOwed || detail.type === 'history') {
                 refresh();
             }
         }),
@@ -193,9 +207,9 @@ function show(challenges: Challenges | null | undefined): void {
     }
 
     shown = true;
-    isOpen = true;
 
     const prompt = challenges.uncategorized;
+    openCount = prompt.count;
 
     // Published a tick late, on purpose. Sonner hands a new toast straight to
     // whoever is subscribed and keeps no backlog, and `<Toaster/>` subscribes
