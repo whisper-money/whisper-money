@@ -1,6 +1,7 @@
 import {
     searchableCategories as categories,
     expectFoodListedWithSubcategories,
+    expectHighlighted,
     listedOptions,
 } from '@/lib/category-tree.fixture';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -38,6 +39,66 @@ describe('CategoryCombobox search', () => {
         search('groc');
 
         expect(listedOptions()).toEqual(['Food', 'Groceries']);
+    });
+
+    it('picks the matching subcategory on Enter, not the parent above it', async () => {
+        const { input, onValueChange } = search('groc');
+
+        await expectHighlighted('Groceries');
+        fireEvent.keyDown(input, { key: 'Enter' });
+
+        expect(onValueChange).toHaveBeenCalledWith('groceries');
+    });
+
+    it('highlights a matching category before a matching Uncategorized', async () => {
+        // "or" is in Uncategorized and in Transport.
+        search('or');
+
+        expect(listedOptions()).toEqual(['Uncategorized', 'Transport']);
+        await expectHighlighted('Transport');
+    });
+
+    it('highlights Uncategorized when no category matches', async () => {
+        const { input, onValueChange } = search('uncat');
+
+        await expectHighlighted('Uncategorized');
+        fireEvent.keyDown(input, { key: 'Enter' });
+
+        expect(onValueChange).toHaveBeenCalledWith('null');
+    });
+
+    it('moves the highlight to the first match of every new search', async () => {
+        const { input } = search('gro');
+        await expectHighlighted('Groceries');
+
+        // The same first match again, then another one.
+        typeSearch('groc');
+        await expectHighlighted('Groceries');
+        typeSearch('rest');
+        await expectHighlighted('Restaurants');
+
+        // Moving away only lasts until the search changes.
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        await expectHighlighted('Food');
+        typeSearch('res');
+        await expectHighlighted('Restaurants');
+
+        typeSearch('');
+        await expectHighlighted('Uncategorized');
+    });
+
+    it('moves with the arrows from the first match, up to its parent', async () => {
+        const { input, onValueChange } = search('groc');
+        await expectHighlighted('Groceries');
+
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        await expectHighlighted('Food');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        await expectHighlighted('Groceries');
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        fireEvent.keyDown(input, { key: 'Enter' });
+
+        expect(onValueChange).toHaveBeenCalledWith('food');
     });
 });
 
@@ -168,6 +229,25 @@ describe('CategoryCombobox as a drawer', () => {
         await waitFor(() =>
             expect(drawer).toHaveAttribute('data-state', 'closed'),
         );
+    });
+});
+
+describe('CategoryCombobox drawer search', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('picks a matching category on Enter before a matching Uncategorized', async () => {
+        const { onValueChange } = openDrawer();
+        await screen.findByRole('dialog', { name: 'Change category' });
+
+        typeSearch('or');
+        await expectHighlighted('Transport');
+        fireEvent.keyDown(screen.getByPlaceholderText('Search categories...'), {
+            key: 'Enter',
+        });
+
+        expect(onValueChange).toHaveBeenCalledWith('transport');
     });
 });
 

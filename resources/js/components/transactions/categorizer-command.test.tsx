@@ -1,5 +1,6 @@
 import {
     expectFoodListedWithSubcategories,
+    expectHighlighted,
     listedOptions,
     searchableCategories,
 } from '@/lib/category-tree.fixture';
@@ -50,6 +51,21 @@ function renderCommand(onCategorySelect = vi.fn(), searchValue = '') {
 }
 
 const searchInput = () => screen.getByPlaceholderText('Search categories...');
+
+describe('CategorizerCommand first match', () => {
+    it('assigns the matching subcategory on Enter, not its parent', async () => {
+        const onCategorySelect = vi.fn();
+        renderCommand(onCategorySelect, 'groc');
+
+        expect(listedOptions()).toEqual(['Food', 'Groceries']);
+        await expectHighlighted('Groceries');
+        fireEvent.keyDown(searchInput(), { key: 'Enter' });
+
+        expect(onCategorySelect).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 'groceries' }),
+        );
+    });
+});
 
 describe('CategorizerCommand list', () => {
     it('heads each parent with its subcategories and gathers the rest last', () => {

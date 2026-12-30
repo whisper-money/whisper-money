@@ -249,6 +249,32 @@ export function searchTree<T>(
 }
 
 /**
+ * The first item whose own label matches the search, leaving out the ancestors
+ * and descendants {@link searchTree} lists with it. None for a blank search.
+ */
+export function findFirstMatch<T>(
+    items: T[],
+    query: string,
+    { label }: Pick<TreeAccessors<T>, 'label'>,
+): T | undefined {
+    const needle = query.trim().toLowerCase();
+
+    return needle
+        ? items.find((item) => label(item).toLowerCase().includes(needle))
+        : undefined;
+}
+
+/**
+ * {@link findFirstMatch} for categories, matching on the category name.
+ */
+export function findFirstCategoryMatch<T extends Category>(
+    categories: T[],
+    query: string,
+): T | undefined {
+    return findFirstMatch(categories, query, categoryAccessors);
+}
+
+/**
  * {@link searchTree} for categories, matching on the category name.
  */
 export function searchCategoryTree<T extends Category>(

@@ -1,4 +1,4 @@
-import { listedOptions } from '@/lib/category-tree.fixture';
+import { expectHighlighted, listedOptions } from '@/lib/category-tree.fixture';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MultiSelect, type MultiSelectOption } from './multi-select';
@@ -25,6 +25,21 @@ describe('MultiSelect tree search', () => {
         expect(listedOptions()).toEqual(['Food', 'Groceries', 'Restaurants']);
 
         fireEvent.click(screen.getByText('Groceries'));
+        expect(onChange).toHaveBeenCalledWith(['groceries']);
+    });
+
+    it('toggles the matching child on Enter, not its parent', async () => {
+        const onChange = vi.fn();
+        render(
+            <MultiSelect options={options} selected={[]} onChange={onChange} />,
+        );
+
+        fireEvent.click(screen.getByRole('combobox'));
+        const input = screen.getByPlaceholderText('Search…');
+        fireEvent.change(input, { target: { value: 'groc' } });
+        await expectHighlighted('Groceries');
+        fireEvent.keyDown(input, { key: 'Enter' });
+
         expect(onChange).toHaveBeenCalledWith(['groceries']);
     });
 

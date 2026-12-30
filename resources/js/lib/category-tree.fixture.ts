@@ -1,6 +1,6 @@
 import { type Category } from '@/types/category';
 import { type UUID } from '@/types/uuid';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { expect } from 'vitest';
 
 const rows: [id: UUID, name: string, parentId: UUID | null][] = [
@@ -39,9 +39,19 @@ export function listedOptions(): (string | null)[] {
  */
 export async function expectFoodListedWithSubcategories(): Promise<void> {
     expect(listedOptions()).toEqual(['Food', 'Groceries', 'Restaurants']);
-    await waitFor(() =>
-        expect(
-            screen.getByRole('option', { selected: true }),
-        ).toHaveTextContent('Food'),
-    );
+    await expectHighlighted('Food');
+}
+
+/**
+ * The row a picker highlights, which is the one Enter picks, once cmdk settles.
+ */
+export async function expectHighlighted(label: string): Promise<void> {
+    // cmdk moves the highlight over several renders: let them all run, so a
+    // highlight that is only right for an instant fails.
+    await act(async () => {});
+    expect(
+        screen
+            .getAllByRole('option', { selected: true })
+            .map((option) => option.textContent),
+    ).toEqual([label]);
 }

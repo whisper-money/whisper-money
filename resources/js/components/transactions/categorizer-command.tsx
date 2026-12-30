@@ -10,10 +10,14 @@ import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
 import { Kbd } from '@/components/ui/kbd';
 import { type AnimationState } from '@/hooks/use-categorize-transactions';
 import {
+    NAVIGATION_KEYS,
+    useFirstMatchHighlight,
+} from '@/hooks/use-first-match-highlight';
+import {
     buildCategoryTree,
     type CategoryNode,
+    findFirstCategoryMatch,
     flattenCategoryTree,
-    getCategoryPath,
     groupCategoryTree,
     searchCategoryTree,
 } from '@/lib/category-tree';
@@ -29,9 +33,6 @@ import {
     useMemo,
     useState,
 } from 'react';
-
-/** Keys cmdk moves the highlight with. */
-const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
 
 interface CategorizerCommandProps {
     sortedCategories: Category[];
@@ -69,27 +70,38 @@ export function CategorizerCommand({
         [visibleCategories],
     );
 
+    // The groups list the loose categories last, so the first match on screen
+    // is not always the first one in the tree.
+    const highlight = useFirstMatchHighlight(
+        searchValue,
+        findFirstCategoryMatch(
+            groups.flatMap((group) => group.categories),
+            searchValue,
+        )?.id,
+    );
+
     // cmdk highlights the first row on its own, so Enter would file the
     // transaction under whatever sorts first. Nothing is highlighted until the
     // user types, moves with the arrows or points at a row, and that starts
     // over with every transaction.
-    const [highlighted, setHighlighted] = useState('');
     const [navigatedFor, setNavigatedFor] = useState<string | null>(null);
     const hasChosenRow =
         searchValue.trim() !== '' ||
         (currentTransaction != null && navigatedFor === currentTransaction.id);
     const markNavigated = () => setNavigatedFor(currentTransaction?.id ?? null);
     const handleKeyDown = (event: KeyboardEvent) => {
+        highlight.onKeyDown(event);
         if (NAVIGATION_KEYS.has(event.key) && !hasChosenRow) {
             // Runs before cmdk moves: drop the row it picked on its own, so
             // the first ArrowDown lands on the first row, not the second.
-            setHighlighted('');
+            highlight.onValueChange('');
             markNavigated();
         }
     };
     // The list moves under a resting cursor as it animates in, which fires
     // pointermove too: only a pointer that really moved points at a row.
     const handlePointerMove = (event: PointerEvent) => {
+        highlight.onPointerMove(event);
         if (event.movementX !== 0 || event.movementY !== 0) {
             markNavigated();
         }
@@ -127,8 +139,8 @@ export function CategorizerCommand({
             <Command
                 className="rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
                 shouldFilter={false}
-                value={hasChosenRow ? highlighted : ''}
-                onValueChange={setHighlighted}
+                value={hasChosenRow ? highlight.value : ''}
+                onValueChange={highlight.onValueChange}
                 onKeyDown={handleKeyDown}
             >
                 <CommandInput
@@ -162,10 +174,7 @@ export function CategorizerCommand({
                                     key={category.id}
                                     category={category}
                                     indent={group.parent ? category.depth : 0}
-                                    value={getCategoryPath(
-                                        category.id,
-                                        sortedCategories,
-                                    )}
+                                    value={category.id}
                                     onSelect={() => onCategorySelect(category)}
                                     disabled={
                                         animationState !== 'idle' || disabled
