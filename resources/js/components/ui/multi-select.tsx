@@ -116,7 +116,11 @@ export function MultiSelect({
                         query={search}
                         firstMatch={
                             isTree
-                                ? findFirstMatch(options, search, optionAccessors)?.value
+                                ? findFirstMatch(
+                                      options,
+                                      search,
+                                      optionAccessors,
+                                  )?.value
                                 : undefined
                         }
                     >

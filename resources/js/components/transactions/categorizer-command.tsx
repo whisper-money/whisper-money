@@ -1,6 +1,5 @@
 import { CategoryIcon } from '@/components/shared/category-combobox';
 import {
-    Command,
     CommandGroup,
     CommandInput,
     CommandItem,
@@ -8,11 +7,11 @@ import {
 } from '@/components/ui/command';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
 import { Kbd } from '@/components/ui/kbd';
-import { type AnimationState } from '@/hooks/use-categorize-transactions';
 import {
     NAVIGATION_KEYS,
-    useFirstMatchHighlight,
-} from '@/hooks/use-first-match-highlight';
+    TreeSearchCommand,
+} from '@/components/ui/tree-search-command';
+import { type AnimationState } from '@/hooks/use-categorize-transactions';
 import {
     buildCategoryTree,
     type CategoryNode,
@@ -72,36 +71,32 @@ export function CategorizerCommand({
 
     // The groups list the loose categories last, so the first match on screen
     // is not always the first one in the tree.
-    const highlight = useFirstMatchHighlight(
+    const firstMatch = findFirstCategoryMatch(
+        groups.flatMap((group) => group.categories),
         searchValue,
-        findFirstCategoryMatch(
-            groups.flatMap((group) => group.categories),
-            searchValue,
-        )?.id,
-    );
+    )?.id;
 
     // cmdk highlights the first row on its own, so Enter would file the
     // transaction under whatever sorts first. Nothing is highlighted until the
     // user types, moves with the arrows or points at a row, and that starts
     // over with every transaction.
+    const [highlighted, setHighlighted] = useState('');
     const [navigatedFor, setNavigatedFor] = useState<string | null>(null);
     const hasChosenRow =
         searchValue.trim() !== '' ||
         (currentTransaction != null && navigatedFor === currentTransaction.id);
     const markNavigated = () => setNavigatedFor(currentTransaction?.id ?? null);
     const handleKeyDown = (event: KeyboardEvent) => {
-        highlight.onKeyDown(event);
         if (NAVIGATION_KEYS.has(event.key) && !hasChosenRow) {
             // Runs before cmdk moves: drop the row it picked on its own, so
             // the first ArrowDown lands on the first row, not the second.
-            highlight.onValueChange('');
+            setHighlighted('');
             markNavigated();
         }
     };
     // The list moves under a resting cursor as it animates in, which fires
     // pointermove too: only a pointer that really moved points at a row.
     const handlePointerMove = (event: PointerEvent) => {
-        highlight.onPointerMove(event);
         if (event.movementX !== 0 || event.movementY !== 0) {
             markNavigated();
         }
@@ -136,11 +131,12 @@ export function CategorizerCommand({
                     <Kbd>⏎</Kbd>
                 </p>
             </div>
-            <Command
+            <TreeSearchCommand
+                query={searchValue}
+                firstMatch={firstMatch}
                 className="rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
-                shouldFilter={false}
-                value={hasChosenRow ? highlight.value : ''}
-                onValueChange={highlight.onValueChange}
+                value={hasChosenRow ? highlighted : ''}
+                onValueChange={setHighlighted}
                 onKeyDown={handleKeyDown}
             >
                 <CommandInput
@@ -184,7 +180,7 @@ export function CategorizerCommand({
                         </CommandGroup>
                     ))}
                 </CommandList>
-            </Command>
+            </TreeSearchCommand>
 
             <style>{`
                 @keyframes categorizer-command-enter {

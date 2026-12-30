@@ -25,6 +25,13 @@ function search(query: string) {
     return { input, onValueChange };
 }
 
+/** The row a screen reader announces while the focus stays on the search. */
+function announcedRow(input: HTMLElement) {
+    const id = input.getAttribute('aria-activedescendant');
+
+    return id && document.getElementById(id)?.textContent;
+}
+
 describe('CategoryCombobox search', () => {
     it('lists the subcategories of a matching parent and picks the parent on Enter', async () => {
         const { input, onValueChange } = search('food');
@@ -90,10 +97,15 @@ describe('CategoryCombobox search', () => {
     it('moves with the arrows from the first match, up to its parent', async () => {
         const { input, onValueChange } = search('groc');
         await expectHighlighted('Groceries');
+        expect(announcedRow(input)).toBe('Groceries');
 
         fireEvent.keyDown(input, { key: 'ArrowUp' });
         await expectHighlighted('Food');
+        expect(announcedRow(input)).toBe('Food');
         fireEvent.keyDown(input, { key: 'ArrowDown' });
+        await expectHighlighted('Groceries');
+        // cmdk starts over even when only a space is added.
+        typeSearch('groc ');
         await expectHighlighted('Groceries');
         fireEvent.keyDown(input, { key: 'ArrowUp' });
         fireEvent.keyDown(input, { key: 'Enter' });

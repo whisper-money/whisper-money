@@ -204,6 +204,9 @@ function collectDescendants(id: UUID, childrenOf: Map<UUID, UUID[]>): UUID[] {
     return result;
 }
 
+const labelMatches = (label: string, needle: string) =>
+    label.toLowerCase().includes(needle);
+
 /**
  * Tree-aware search over items already in display order. An item stays visible
  * when its label matches, when it is an ancestor of a match (so a matching
@@ -227,7 +230,7 @@ export function searchTree<T>(
     const { parentOf, childrenOf } = indexTree(items, accessors);
     const visible = new Set<UUID>();
     for (const item of items) {
-        if (!accessors.label(item).toLowerCase().includes(needle)) {
+        if (!labelMatches(accessors.label(item), needle)) {
             continue;
         }
         const id = accessors.id(item);
@@ -260,7 +263,7 @@ export function findFirstMatch<T>(
     const needle = query.trim().toLowerCase();
 
     return needle
-        ? items.find((item) => label(item).toLowerCase().includes(needle))
+        ? items.find((item) => labelMatches(label(item), needle))
         : undefined;
 }
 

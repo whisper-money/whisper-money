@@ -205,7 +205,7 @@ export function CategoryCombobox({
         >
             {header}
             <TreeSearchCommand
-                query={query}
+                query={filterValue}
                 firstMatch={findFirstCategoryMatch(orderedNodes, query)?.id}
             >
                 <CommandInput

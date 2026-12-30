@@ -65,6 +65,14 @@ describe('CategorizerCommand first match', () => {
             expect.objectContaining({ id: 'groceries' }),
         );
     });
+
+    it('moves with the arrows from the match', async () => {
+        renderCommand(vi.fn(), 'groc');
+        await expectHighlighted('Groceries');
+
+        fireEvent.keyDown(searchInput(), { key: 'ArrowUp' });
+        await expectHighlighted('Food');
+    });
 });
 
 describe('CategorizerCommand list', () => {
