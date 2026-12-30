@@ -33,6 +33,8 @@ import { useId, useState } from 'react';
 export interface TransactionShareFormState {
     text: string;
     percentage: number | null;
+    /** Whether it differs from the share it opened with; unreadable text does. */
+    isChanged: boolean;
     setText: (text: string) => void;
     setPercentage: (percentage: number) => void;
     /** Picks the share that makes `part` of `total` (minor units) yours. */
@@ -49,11 +51,14 @@ export function useTransactionShareForm(
     const locale = useLocale();
     const asText = (percentage: number) =>
         sharePercentageText(percentage, locale);
-    const [text, setText] = useState(() => asText(initialPercentage));
+    const [initialText] = useState(() => asText(initialPercentage));
+    const [text, setText] = useState(initialText);
+    const percentage = parseSharePercentage(text);
 
     return {
         text,
-        percentage: parseSharePercentage(text),
+        percentage,
+        isChanged: percentage !== parseSharePercentage(initialText),
         setText,
         setPercentage: (percentage) => setText(asText(percentage)),
         setAmount: (part, total) =>

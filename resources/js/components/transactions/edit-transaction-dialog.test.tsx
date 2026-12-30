@@ -870,6 +870,7 @@ describe('EditTransactionDialog', () => {
             fireEvent.click(screen.getByTestId('transaction-share-row'));
             fireEvent.click(screen.getByRole('button', { name: '25%' }));
             fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
 
             expect(
                 screen.getByTestId('transaction-share-row'),

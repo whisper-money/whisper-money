@@ -25,7 +25,7 @@ interface TransactionSharePanelProps {
     /** The share picked, null to follow the account's again. */
     onApply: (percentage: number | null) => void;
     onBack: () => void;
-    /** Tells whether the view holds a share that was picked but not applied. */
+    /** Tells whether the view holds a share picked or typed but not applied. */
     onPickedChange: (hasUnappliedPick: boolean) => void;
 }
 
@@ -44,15 +44,12 @@ export function TransactionSharePanel({
 }: TransactionSharePanelProps) {
     const locale = useLocale();
     const form = useTransactionShareForm(percentage ?? accountShare);
-    const hasUnappliedPick =
-        form.percentage !== null &&
-        form.percentage !== (percentage ?? accountShare);
 
     useEffect(() => {
-        onPickedChange(hasUnappliedPick);
+        onPickedChange(form.isChanged);
 
         return () => onPickedChange(false);
-    }, [hasUnappliedPick, onPickedChange]);
+    }, [form.isChanged, onPickedChange]);
 
     return (
         <form
