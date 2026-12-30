@@ -1,8 +1,8 @@
 import { type Challenges } from '@/types';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { Toaster } from 'sonner';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
  * The prompt that asks a reader to categorize the month.
@@ -20,8 +20,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * arrive.
  */
 
+interface ReloadOptions {
+    only: string[];
+    onSuccess: (page: { props: object }) => void;
+    onFinish: () => void;
+    onCancelToken: (token: { cancel: () => void }) => void;
+}
+
+const inertia = vi.hoisted(() => ({
+    listeners: new Map<string, Set<(event: unknown) => void>>(),
+    reload: vi.fn(),
+}));
+
 vi.mock('@inertiajs/react', () => ({
-    router: { on: () => () => {} },
+    router: {
+        on: (name: string, listener: (event: unknown) => void) => {
+            const listeners = inertia.listeners.get(name) ?? new Set();
+            inertia.listeners.set(name, listeners.add(listener));
+
+            return () => listeners.delete(listener);
+        },
+        reload: inertia.reload,
+    },
     Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }));
 
@@ -49,11 +69,13 @@ async function mountShell(props: Challenges | null) {
     );
 }
 
-describe('UncategorizedToast', () => {
-    beforeEach(() => {
-        vi.resetModules();
-    });
+beforeEach(() => {
+    vi.resetModules();
+    inertia.listeners.clear();
+    inertia.reload.mockReset();
+});
 
+describe('UncategorizedToast', () => {
     it('reaches the toaster even though it is mounted before it', async () => {
         await mountShell(
             challenges({
@@ -86,6 +108,153 @@ describe('UncategorizedToast', () => {
         // Give the publish the same tick it would have had.
         await Promise.resolve();
 
+        expect(screen.queryByText('Categorize')).toBeNull();
+    });
+});
+
+describe('UncategorizedToast once it is up', () => {
+    const pending = (count: number) => challenges({ count, medal: null });
+
+    function emit(name: 'success' | 'navigate', props: object, type = 'visit') {
+        act(() => {
+            inertia.listeners
+                .get(name)
+                ?.forEach((listener) =>
+                    listener({ detail: { page: { props }, type } }),
+                );
+        });
+    }
+
+    /** In steps: sonner sets some of its timers from the render before. */
+    async function wait() {
+        for (let step = 0; step < 5; step++) {
+            await act(() => vi.advanceTimersByTimeAsync(300));
+        }
+    }
+
+    /** The server's answer to the last reload, in the order Inertia reports it. */
+    async function answer(props: object) {
+        const options = inertia.reload.mock.lastCall?.[0] as ReloadOptions;
+
+        emit('success', props);
+        act(() => {
+            options.onSuccess({ props });
+            options.onFinish();
+        });
+        await wait();
+    }
+
+    async function mountWithToast(count = 2) {
+        await mountShell(pending(count));
+        await wait();
+        expect(
+            screen.getByText(`${count} uncategorized transactions`),
+        ).toBeInTheDocument();
+
+        // The modules the freshly imported toast listens through.
+        return import('@/lib/manual-categorization');
+    }
+
+    const cancel = vi.fn();
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        cancel.mockReset();
+        inertia.reload.mockImplementation((options: ReloadOptions) =>
+            options.onCancelToken({ cancel }),
+        );
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('goes away for the session once the server has nothing pending', async () => {
+        const { recordManualCategorization } = await mountWithToast();
+
+        recordManualCategorization();
+        await wait();
+        await answer({ challenges: challenges(null) });
+
+        expect(screen.queryByText('Categorize')).toBeNull();
+
+        emit('navigate', { challenges: pending(3) });
+        await wait();
+
+        expect(screen.queryByText('Categorize')).toBeNull();
+        expect(inertia.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks once for a run of edits and shows what is left', async () => {
+        const { announceCategorized, recordManualCategorization } =
+            await mountWithToast(5);
+
+        recordManualCategorization();
+        recordManualCategorization();
+        announceCategorized();
+        await wait();
+
+        expect(inertia.reload).toHaveBeenCalledTimes(1);
+        expect(inertia.reload.mock.lastCall?.[0].only).toEqual(['challenges']);
+
+        await answer({ challenges: pending(2) });
+
+        expect(
+            screen.getByText('2 uncategorized transactions'),
+        ).toBeInTheDocument();
+    });
+
+    it('checks with the server before believing a page that says nothing is pending', async () => {
+        await mountWithToast();
+
+        // As the offline cache may have it, from before the transactions came.
+        emit('success', { challenges: challenges(null) });
+        await wait();
+
+        expect(screen.getByText('Categorize')).toBeInTheDocument();
+
+        await answer({ challenges: pending(2) });
+
+        expect(screen.getByText('Categorize')).toBeInTheDocument();
+    });
+
+    it('stays when a response brings no challenges', async () => {
+        const { recordManualCategorization } = await mountWithToast();
+
+        emit('success', {});
+        emit('success', { challenges: null });
+        await wait();
+
+        expect(inertia.reload).not.toHaveBeenCalled();
+
+        recordManualCategorization();
+        await wait();
+        await answer({ challenges: null });
+
+        expect(screen.getByText('Categorize')).toBeInTheDocument();
+    });
+
+    it('asks again when the page changes before the answer', async () => {
+        const { recordManualCategorization } = await mountWithToast();
+
+        recordManualCategorization();
+        await wait();
+        emit('navigate', { challenges: challenges(null) });
+        await wait();
+
+        expect(cancel).toHaveBeenCalledTimes(1);
+        expect(inertia.reload).toHaveBeenCalledTimes(2);
+        expect(screen.getByText('Categorize')).toBeInTheDocument();
+    });
+
+    it('asks nothing once it has been put away', async () => {
+        const { recordManualCategorization } = await mountWithToast();
+
+        act(() => screen.getByText('Not now').click());
+        recordManualCategorization();
+        await wait();
+
+        expect(inertia.reload).not.toHaveBeenCalled();
         expect(screen.queryByText('Categorize')).toBeNull();
     });
 });

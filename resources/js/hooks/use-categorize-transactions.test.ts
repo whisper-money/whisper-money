@@ -1,4 +1,8 @@
 import { useCategorizeTransactions } from '@/hooks/use-categorize-transactions';
+import {
+    onCategorized,
+    onManualCategorization,
+} from '@/lib/manual-categorization';
 import { transactionSyncService } from '@/services/transaction-sync';
 import type { Category } from '@/types/category';
 import type { Transaction } from '@/types/transaction';
@@ -77,6 +81,22 @@ describe('useCategorizeTransactions animation', () => {
         advance(1);
         expect(seen()).toEqual(['idle', 1]);
         expect(result.current.lastSelectedCategory).toBeNull();
+    });
+
+    it('announces the category without counting it towards the second offer', async () => {
+        const announced = vi.fn();
+        const counted = vi.fn();
+        const stops = [
+            onCategorized(announced),
+            onManualCategorization(counted),
+        ];
+        const { result } = setup();
+
+        await act(() => result.current.handleCategorySelect(CATEGORY));
+        stops.forEach((stop) => stop());
+
+        expect(announced).toHaveBeenCalledTimes(1);
+        expect(counted).not.toHaveBeenCalled();
     });
 
     it('skips and goes back: exiting, entering at 300, idle at 600', () => {

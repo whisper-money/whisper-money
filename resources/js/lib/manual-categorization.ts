@@ -12,6 +12,7 @@ const COUNT_KEY = 'manual-categorizations';
 /** Whose count it is: a tab that changes account starts from zero. */
 const OWNER_KEY = 'manual-categorizations-owner';
 const EVENT_NAME = 'manual-categorization';
+const CATEGORIZED_EVENT_NAME = 'transactions-categorized';
 
 /**
  * The count for a browser that blocks storage, so it still adds up for as
@@ -75,6 +76,22 @@ export function recordManualCategorization(count = 1): void {
     writeSession(COUNT_KEY, String(total));
 
     window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: total }));
+    announceCategorized();
+}
+
+/**
+ * Says that transactions just got a category, without counting them: for the
+ * one-by-one flow, which must not bring the second offer closer.
+ */
+export function announceCategorized(): void {
+    window.dispatchEvent(new Event(CATEGORIZED_EVENT_NAME));
+}
+
+/** Calls `listener` whenever transactions get a category, counted or not. */
+export function onCategorized(listener: () => void): () => void {
+    window.addEventListener(CATEGORIZED_EVENT_NAME, listener);
+
+    return () => window.removeEventListener(CATEGORIZED_EVENT_NAME, listener);
 }
 
 /**
