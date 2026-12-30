@@ -1,10 +1,4 @@
 import { listenAsThePage } from '@/hooks/back-closes-test-page';
-import { transactionSyncService } from '@/services/transaction-sync';
-import { type ServerTransaction } from '@/types/transaction';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SplitTransactionDialog } from './split-transaction-dialog';
 import {
     clickButton,
     DIALOG_WAYS_OUT,
@@ -13,7 +7,13 @@ import {
     type,
     warning,
     type WayOut,
-} from './ways-out-test-helpers';
+} from '@/hooks/ways-out-test-helpers';
+import { transactionSyncService } from '@/services/transaction-sync';
+import { type ServerTransaction } from '@/types/transaction';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SplitTransactionDialog } from './split-transaction-dialog';
 
 vi.mock('@/contexts/privacy-mode-context', () => ({
     usePrivacyMode: () => ({ isPrivacyModeEnabled: false }),

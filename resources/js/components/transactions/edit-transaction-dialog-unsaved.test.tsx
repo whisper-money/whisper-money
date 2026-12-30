@@ -1,4 +1,13 @@
 import { listenAsThePage } from '@/hooks/back-closes-test-page';
+import {
+    clickButton,
+    DIALOG_WAYS_OUT,
+    goBack,
+    pressEscape,
+    type,
+    warning,
+    type WayOut,
+} from '@/hooks/ways-out-test-helpers';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Account } from '@/types/account';
 import { type ServerTransaction } from '@/types/transaction';
@@ -12,15 +21,6 @@ import {
 import { useState, type ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditTransactionDialog } from './edit-transaction-dialog';
-import {
-    clickButton,
-    DIALOG_WAYS_OUT,
-    goBack,
-    pressEscape,
-    type,
-    warning,
-    type WayOut,
-} from './ways-out-test-helpers';
 
 // The real Dialog and AlertDialog: how they close is what is tested here.
 

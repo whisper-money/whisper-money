@@ -1,12 +1,5 @@
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
 import { listenAsThePage } from '@/hooks/back-closes-test-page';
-import { transactionSyncService } from '@/services/transaction-sync';
-import { type Account } from '@/types/account';
-import { type ServerTransaction } from '@/types/transaction';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TransactionShareDialog } from './transaction-share-dialog';
 import {
     clickButton,
     DIALOG_WAYS_OUT,
@@ -15,7 +8,14 @@ import {
     type,
     warning,
     type WayOut,
-} from './ways-out-test-helpers';
+} from '@/hooks/ways-out-test-helpers';
+import { transactionSyncService } from '@/services/transaction-sync';
+import { type Account } from '@/types/account';
+import { type ServerTransaction } from '@/types/transaction';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TransactionShareDialog } from './transaction-share-dialog';
 
 vi.mock('@/hooks/use-locale', () => ({
     useLocale: () => 'en-US',
