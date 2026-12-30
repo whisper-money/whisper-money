@@ -175,6 +175,56 @@ describe('TransactionShareDialog', () => {
         expect(screen.getByText('Enter a share from 0 to 100.')).toBeTruthy();
     });
 
+    it.each(['abc', '150', ''])(
+        'keeps "%s" unreadable after passing through the amount',
+        (text) => {
+            renderDialog();
+
+            fireEvent.change(percentageField(), { target: { value: text } });
+            fireEvent.focus(amountField());
+            fireEvent.keyDown(amountField(), { key: 'Enter' });
+            fireEvent.blur(amountField());
+
+            expect(percentageField()).toHaveValue(text);
+            expect(
+                screen.getByText('Enter a share from 0 to 100.'),
+            ).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+        },
+    );
+
+    it.each([
+        ['30', '35.71'],
+        ['0', '0'],
+    ])(
+        'takes a typed amount of %s over an unreadable share',
+        (amount, percentage) => {
+            renderDialog();
+
+            fireEvent.change(percentageField(), { target: { value: 'abc' } });
+            fireEvent.focus(amountField());
+            fireEvent.change(amountField(), { target: { value: amount } });
+            fireEvent.blur(amountField());
+
+            expect(percentageField()).toHaveValue(percentage);
+            expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+        },
+    );
+
+    it('saves a typed 0 %', async () => {
+        renderDialog();
+
+        fireEvent.change(percentageField(), { target: { value: '0' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await waitFor(() =>
+            expect(transactionSyncService.update).toHaveBeenCalledWith(
+                'txn-1',
+                { ownership_percentage: 0 },
+            ),
+        );
+    });
+
     it('has nothing to hand back while the row already follows its account', () => {
         renderDialog();
 

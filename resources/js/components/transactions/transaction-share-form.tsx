@@ -143,13 +143,15 @@ export function TransactionShareForm({
                         currencyCode={currencyCode}
                         disabled={disabled}
                         commitOnChange
-                        onChange={(part) => {
+                        onChange={(part, isEmpty) => {
                             // Leaving the field reports its amount too, and
                             // that one, rounded to the cent, would read back
                             // as another share: 5.01 of 10.01 is 50.05 %.
+                            // Over an unreadable share the field is empty, and
+                            // leaving it that way isn't a 0.
                             if (
                                 part !== Math.abs(mine) ||
-                                form.percentage === null
+                                (form.percentage === null && !isEmpty)
                             ) {
                                 form.setAmount(part, total);
                             }
