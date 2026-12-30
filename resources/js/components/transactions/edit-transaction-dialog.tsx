@@ -44,6 +44,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useDiscardWarning } from '@/hooks/use-discard-warning';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { ownsBalanceUpdates } from '@/hooks/use-owns-balance-updates';
@@ -347,10 +348,12 @@ export function EditTransactionDialog({
     const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
     const [notes, setNotes] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const discard = useDiscardWarning({ isSaving: isSubmitting });
     const share = useTransactionShareDraft({
         transaction: mode === 'edit' ? transaction : null,
         accounts,
         open,
+        leave: discard.leave,
     });
     const [updateAccountBalance, setUpdateAccountBalance] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -420,48 +423,18 @@ export function EditTransactionDialog({
 
     const hasUnsavedChanges = formValues !== filledValues || share.isDirty;
 
-    const contentRef = useRef<HTMLDivElement>(null);
-    const focusAfterWarning = useRef<HTMLElement | null>(null);
-    // What to do once the user agrees to lose the changes; null while the
-    // warning is closed.
-    const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
-
     /**
      * Every way out but a save: closes the dialog and then runs `next`, asking
      * first when there are changes to lose.
      */
     function leave(next?: () => void) {
-        // A save on its way can't be discarded any more, and if it fails the
-        // form has to be here to try again.
-        if (isSubmitting) {
-            return;
-        }
-
-        // The browser's back, on the warning.
-        if (pendingLeave) {
-            setPendingLeave(null);
-
-            return;
-        }
-
-        const close = () => {
-            onOpenChange(false);
-            next?.();
-        };
-
-        if (!hasUnsavedChanges) {
-            close();
-
-            return;
-        }
-
-        const focused = document.activeElement;
-        focusAfterWarning.current =
-            focused instanceof HTMLElement &&
-            contentRef.current?.contains(focused)
-                ? focused
-                : contentRef.current;
-        setPendingLeave(() => close);
+        discard.leave({
+            hasChanges: hasUnsavedChanges,
+            proceed: () => {
+                onOpenChange(false);
+                next?.();
+            },
+        });
     }
 
     // A duplicate is a new transaction, and an archived label can't be
@@ -1721,7 +1694,7 @@ export function EditTransactionDialog({
     return (
         <Dialog open={open} onOpenChange={(isOpen) => !isOpen && leave()}>
             <DialogContent
-                ref={contentRef}
+                ref={discard.contentRef}
                 className={cn(
                     'focus:outline-none sm:max-w-[525px]',
                     // The form's sticky footer carries the bottom padding, so
@@ -1975,16 +1948,8 @@ export function EditTransactionDialog({
                 )}
             </DialogContent>
             <DiscardChangesDialog
-                open={open && pendingLeave !== null}
-                // Over the share view, back would reach the view's entry first.
-                closesOnBack={share.isViewOpen}
-                onKeepEditing={() => setPendingLeave(null)}
-                onDiscard={() => {
-                    focusAfterWarning.current = null;
-                    setPendingLeave(null);
-                    pendingLeave?.();
-                }}
-                onRestoreFocus={() => focusAfterWarning.current?.focus()}
+                {...discard.warning}
+                open={open && discard.warning.open}
             />
         </Dialog>
     );

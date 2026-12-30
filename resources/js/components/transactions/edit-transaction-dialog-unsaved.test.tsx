@@ -1,4 +1,13 @@
 import { listenAsThePage } from '@/hooks/back-closes-test-page';
+import {
+    clickButton,
+    DIALOG_WAYS_OUT,
+    goBack,
+    pressEscape,
+    type,
+    warning,
+    type WayOut,
+} from '@/hooks/ways-out-test-helpers';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Account } from '@/types/account';
 import { type ServerTransaction } from '@/types/transaction';
@@ -117,43 +126,9 @@ function Harness(props: Partial<ComponentProps<typeof EditTransactionDialog>>) {
 const createProps = { mode: 'create', transaction: null } as const;
 
 const description = () => screen.getByLabelText('Description');
-const warning = () => screen.queryByRole('alertdialog');
 
-function type(field: HTMLElement, value: string) {
-    fireEvent.change(field, { target: { value } });
-}
-
-function pressEscape() {
-    fireEvent.keyDown(document.activeElement ?? document.body, {
-        key: 'Escape',
-    });
-}
-
-async function goBack() {
-    await act(async () => {
-        window.history.back();
-        // Past the wait after which a dialog that stayed open gets its history
-        // entry back.
-        await new Promise((resolve) => setTimeout(resolve, 200));
-    });
-}
-
-const WAYS_OUT: [string, () => void | Promise<void>, (() => void)?][] = [
-    ['Esc', pressEscape],
-    ['the X', () => void fireEvent.click(screen.getByText('Close'))],
-    [
-        'a click outside',
-        async () => {
-            // Radix listens for it a task after opening.
-            await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-            const overlay = document.querySelector(
-                '[data-slot="dialog-overlay"]',
-            )!;
-            fireEvent.pointerDown(overlay, { button: 0 });
-            fireEvent.click(overlay);
-        },
-    ],
-    ["the browser's back", goBack],
+const WAYS_OUT: [...WayOut, expectNext?: () => void][] = [
+    ...DIALOG_WAYS_OUT,
     [
         'Split',
         () => void fireEvent.click(screen.getByTestId('split-transaction')),
@@ -356,9 +331,17 @@ describe('leaving the transaction dialog', () => {
     });
 
     describe('with my share', () => {
-        function pickShare() {
+        /** A view that closed takes its history entry out a moment later. */
+        const historySettled = () =>
+            act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+        function openShare() {
             fireEvent.click(screen.getByTestId('transaction-share-row'));
-            fireEvent.click(screen.getByRole('button', { name: '25%' }));
+        }
+
+        function pickShare() {
+            openShare();
+            clickButton('25%');
         }
 
         it('asks before losing an applied share', () => {
@@ -385,14 +368,108 @@ describe('leaving the transaction dialog', () => {
             );
         });
 
-        it('still steps back to the form with Esc', () => {
+        it('asks when closing would lose a share that reads as nothing', () => {
+            render(<Harness />);
+            openShare();
+            type(screen.getByLabelText('Percentage'), '120');
+            fireEvent.click(screen.getByText('Close'));
+
+            expect(warning()).not.toBeNull();
+        });
+
+        describe.each<WayOut>([
+            ['Esc', pressEscape],
+            ['Back', () => clickButton('Back')],
+            ["the browser's back", goBack],
+        ])('returning to the form with %s', (_name, wayBack) => {
+            const onForm = () => screen.queryByTestId('submit-transaction');
+
+            it('does it at once with nothing picked', async () => {
+                render(<Harness />);
+                type(description(), 'Rent');
+                openShare();
+                await wayBack();
+
+                expect(warning()).toBeNull();
+                expect(onForm()).toBeVisible();
+                expect(description()).toHaveValue('Rent');
+                expect(onClose).not.toHaveBeenCalled();
+            });
+
+            it('asks over a share picked, and drops only that one', async () => {
+                render(<Harness />);
+                type(description(), 'Rent');
+                pickShare();
+                fireEvent.click(screen.getByTestId('transaction-share-apply'));
+                await historySettled();
+                openShare();
+                clickButton('33%');
+                await wayBack();
+
+                expect(warning()).not.toBeNull();
+                expect(onForm()).toBeNull();
+
+                clickButton('Discard');
+
+                expect(warning()).toBeNull();
+                expect(onForm()).toBeVisible();
+                expect(description()).toHaveValue('Rent');
+                expect(
+                    screen.getByTestId('transaction-share-row'),
+                ).toHaveTextContent('25%');
+                expect(onClose).not.toHaveBeenCalled();
+                await waitFor(() =>
+                    expect(screen.getByRole('dialog')).toHaveFocus(),
+                );
+
+                // The dialog's own entry is still there for the next back.
+                await historySettled();
+                await goBack();
+                expect(warning()).not.toBeNull();
+                expect(pageListener).not.toHaveBeenCalled();
+            });
+
+            it('asks over a share that reads as nothing', async () => {
+                render(<Harness />);
+                openShare();
+                type(screen.getByLabelText('Percentage'), '');
+                await wayBack();
+
+                expect(warning()).not.toBeNull();
+            });
+        });
+
+        it('keeps the share picked with back on the warning, as often as it takes', async () => {
             render(<Harness />);
             pickShare();
-            pressEscape();
 
+            for (let round = 0; round < 2; round++) {
+                await goBack();
+                expect(warning()).not.toBeNull();
+                await goBack();
+                expect(warning()).toBeNull();
+            }
+
+            expect(screen.getByRole('button', { name: '25%' })).toHaveAttribute(
+                'aria-pressed',
+                'true',
+            );
+            expect(pageListener).not.toHaveBeenCalled();
+        });
+
+        it("does not ask on Apply or Use the account's", () => {
+            render(<Harness />);
+            pickShare();
+            fireEvent.click(screen.getByTestId('transaction-share-apply'));
             expect(warning()).toBeNull();
-            expect(onClose).not.toHaveBeenCalled();
-            expect(screen.getByTestId('submit-transaction')).toBeVisible();
+
+            openShare();
+            clickButton('33%');
+            clickButton("Use the account's (50%)");
+            expect(warning()).toBeNull();
+            expect(
+                screen.getByTestId('transaction-share-row'),
+            ).toHaveTextContent('50%');
         });
     });
 });

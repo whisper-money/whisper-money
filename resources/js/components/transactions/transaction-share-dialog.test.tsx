@@ -1,8 +1,19 @@
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
+import { listenAsThePage } from '@/hooks/back-closes-test-page';
+import {
+    clickButton,
+    DIALOG_WAYS_OUT,
+    goBack,
+    pressEscape,
+    type,
+    warning,
+    type WayOut,
+} from '@/hooks/ways-out-test-helpers';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Account } from '@/types/account';
 import { type ServerTransaction } from '@/types/transaction';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TransactionShareDialog } from './transaction-share-dialog';
 
@@ -43,16 +54,25 @@ function renderDialog(row: ServerTransaction = transaction()) {
     const onSaved = vi.fn();
     const onOpenChange = vi.fn();
 
-    render(
-        <PrivacyModeProvider>
-            <TransactionShareDialog
-                transaction={row}
-                accounts={[account]}
-                onOpenChange={onOpenChange}
-                onSaved={onSaved}
-            />
-        </PrivacyModeProvider>,
-    );
+    function Harness() {
+        const [open, setOpen] = useState(true);
+
+        return (
+            <PrivacyModeProvider>
+                <TransactionShareDialog
+                    transaction={open ? row : null}
+                    accounts={[account]}
+                    onOpenChange={(next) => {
+                        onOpenChange(next);
+                        setOpen(next);
+                    }}
+                    onSaved={onSaved}
+                />
+            </PrivacyModeProvider>
+        );
+    }
+
+    render(<Harness />);
 
     return { onSaved, onOpenChange };
 }
@@ -165,5 +185,117 @@ describe('TransactionShareDialog', () => {
                 }) as HTMLButtonElement
             ).disabled,
         ).toBe(true);
+    });
+});
+
+describe('leaving the share dialog', () => {
+    const pageListener = listenAsThePage();
+
+    beforeEach(() => {
+        vi.mocked(transactionSyncService.update).mockReset();
+        vi.mocked(transactionSyncService.update).mockResolvedValue({} as never);
+    });
+
+    describe.each<WayOut>([
+        ...DIALOG_WAYS_OUT,
+        ['Cancel', () => clickButton('Cancel')],
+    ])('with %s', (_name, wayOut) => {
+        it('closes at once when nothing changed', async () => {
+            const { onOpenChange } = renderDialog();
+            await wayOut();
+
+            expect(warning()).toBeNull();
+            expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+        });
+
+        it('asks before losing a share, and discards it when told to', async () => {
+            const { onOpenChange } = renderDialog();
+            clickButton('25%');
+            await wayOut();
+
+            expect(warning()).toHaveTextContent('Discard changes?');
+            expect(onOpenChange).not.toHaveBeenCalled();
+
+            clickButton('Discard');
+
+            expect(warning()).toBeNull();
+            expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+    });
+
+    it('keeps the share and the focus with back on the warning', async () => {
+        const { onOpenChange } = renderDialog();
+        percentageField().focus();
+        type(percentageField(), '25');
+        await goBack();
+        expect(warning()).not.toBeNull();
+        await goBack();
+
+        expect(warning()).toBeNull();
+        expect(percentageField()).toHaveValue('25');
+        await waitFor(() => expect(percentageField()).toHaveFocus());
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('counts text that reads as no share, but not one put back', () => {
+        const { onOpenChange } = renderDialog();
+        type(percentageField(), '');
+        pressEscape();
+        expect(warning()).not.toBeNull();
+        pressEscape();
+
+        type(percentageField(), '100');
+        pressEscape();
+        expect(warning()).toBeNull();
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    it('does not count passing through the amount without typing', () => {
+        const { onOpenChange } = renderDialog(
+            transaction({ amount: -1001, ownership_percentage: 50 }),
+        );
+        fireEvent.focus(amountField());
+        fireEvent.blur(amountField());
+
+        expect(percentageField()).toHaveValue('50');
+        pressEscape();
+        expect(warning()).toBeNull();
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    it('stays open while saving, and asks again once the save failed', async () => {
+        let failSave: () => void = () => {};
+        vi.mocked(transactionSyncService.update).mockReturnValue(
+            new Promise((_resolve, reject) => {
+                failSave = () => reject(new Error('offline'));
+            }),
+        );
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { onOpenChange } = renderDialog();
+        clickButton('25%');
+        clickButton('Save');
+        pressEscape();
+
+        expect(warning()).toBeNull();
+        expect(onOpenChange).not.toHaveBeenCalled();
+
+        failSave();
+        await waitFor(() => expect(percentageField()).toBeEnabled());
+        expect(percentageField()).toHaveValue('25');
+        pressEscape();
+        expect(warning()).not.toBeNull();
+    });
+
+    it('does not ask after saving', async () => {
+        const { onOpenChange } = renderDialog();
+        clickButton('25%');
+        clickButton('Save');
+
+        await waitFor(() =>
+            expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false),
+        );
+        expect(warning()).toBeNull();
     });
 });

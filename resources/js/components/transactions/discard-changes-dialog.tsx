@@ -12,32 +12,22 @@ import { __ } from '@/utils/i18n';
 
 interface DiscardChangesDialogProps {
     open: boolean;
-    /**
-     * Whether the browser's back is this warning's own to handle. Off when the
-     * dialog below takes it: back may be what opened the warning, and the
-     * dialog then gets its history entry back after the warning would have
-     * pushed one, so the entries would sit in the wrong order.
-     */
-    closesOnBack: boolean;
     onKeepEditing: () => void;
     onDiscard: () => void;
     /** Puts the focus back in the form once the warning is gone. */
     onRestoreFocus: () => void;
 }
 
-/** Asks before a dialog closes over changes that were not saved. */
+/** The question `useDiscardWarning` asks. */
 export function DiscardChangesDialog({
     open,
-    closesOnBack,
     onKeepEditing,
     onDiscard,
     onRestoreFocus,
 }: DiscardChangesDialogProps) {
     return (
-        <AlertDialog
-            open={open}
-            onOpenChange={closesOnBack ? onKeepEditing : undefined}
-        >
+        // No `onOpenChange`, so no history entry: see `useDiscardWarning`.
+        <AlertDialog open={open}>
             <AlertDialogContent
                 onEscapeKeyDown={onKeepEditing}
                 onCloseAutoFocus={(event) => {

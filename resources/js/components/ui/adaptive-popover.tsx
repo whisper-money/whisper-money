@@ -13,7 +13,10 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ShortcutLayerContext } from '@/hooks/use-shortcut';
+import { ROOT_LAYER } from '@/lib/shortcut-registry';
 import { cn } from '@/lib/utils';
 import { __ } from '@/utils/i18n';
 import { X } from 'lucide-react';
@@ -23,6 +26,7 @@ import {
     type ReactNode,
     type RefObject,
     type TouchEvent,
+    useContext,
     useEffect,
     useRef,
     useSyncExternalStore,
@@ -171,6 +175,13 @@ export function PopoverOrDrawer({
     initialFocus,
 }: PopoverOrDrawerProps) {
     const keyboardHandoff = useKeyboardHandoff(initialFocus);
+
+    // Inside a dialog, back closes the popover before the dialog under it. A
+    // drawer already does, and on the page itself back still leaves the page.
+    const isInsideModal = useContext(ShortcutLayerContext) !== ROOT_LAYER;
+    useBackCloses(open && !asDrawer && isInsideModal, () =>
+        onOpenChange(false),
+    );
 
     if (asDrawer && drawerLayout === 'picker') {
         return (
