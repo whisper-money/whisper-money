@@ -4,6 +4,7 @@ import { LabelCombobox } from '@/components/shared/label-combobox';
 import { Shortcut } from '@/components/shortcuts/shortcut';
 import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { CategorySelect } from '@/components/transactions/category-select';
+import { DiscardChangesDialog } from '@/components/transactions/discard-changes-dialog';
 import { TransactionRowDropdownMenuContent } from '@/components/transactions/transaction-row-dropdown-menu';
 import {
     TransactionSharePanel,
@@ -260,18 +261,22 @@ function useConvertedAmount(
             amount: String(amountInMinorUnits),
         });
 
-        fetchJson<{ amount: number | null }>(`/api/exchange-rate?${params}`)
-            .then((json) => {
-                if (!cancelled) {
-                    setConverted(json.amount);
-                }
-            })
-            .catch(() => {
-                // Offline or a rate we could not reach: the original alone.
-            });
+        // The amount changes with every keystroke: ask once it settles.
+        const timer = setTimeout(() => {
+            fetchJson<{ amount: number | null }>(`/api/exchange-rate?${params}`)
+                .then((json) => {
+                    if (!cancelled) {
+                        setConverted(json.amount);
+                    }
+                })
+                .catch(() => {
+                    // Offline or a rate we could not reach: the original alone.
+                });
+        }, 300);
 
         return () => {
             cancelled = true;
+            clearTimeout(timer);
         };
     }, [amountInMinorUnits, from, to, date]);
 
@@ -393,6 +398,72 @@ export function EditTransactionDialog({
     const signedAmount =
         transactionType === 'income' ? unsignedAmount : -unsignedAmount;
 
+    // Everything Save sends, to tell whether closing would lose any of it. The
+    // balance choice is left out: it is remembered the moment it is made.
+    const formValues = JSON.stringify([
+        transactionDate,
+        description.trim(),
+        unsignedAmount,
+        transactionType,
+        currencyCode,
+        accountId,
+        categoryId,
+        [...selectedLabelIds].sort(),
+        notes.trim(),
+    ]);
+    // What the form was filled with, null until the render that shows it.
+    const [filledValues, setFilledValues] = useState<string | null>(null);
+
+    if (filledValues === null) {
+        setFilledValues(formValues);
+    }
+
+    const hasUnsavedChanges = formValues !== filledValues || share.isDirty;
+
+    const contentRef = useRef<HTMLDivElement>(null);
+    const focusAfterWarning = useRef<HTMLElement | null>(null);
+    // What to do once the user agrees to lose the changes; null while the
+    // warning is closed.
+    const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+
+    /**
+     * Every way out but a save: closes the dialog and then runs `next`, asking
+     * first when there are changes to lose.
+     */
+    function leave(next?: () => void) {
+        // A save on its way can't be discarded any more, and closes the dialog
+        // itself when it lands.
+        if (isSubmitting) {
+            return;
+        }
+
+        // The browser's back, on the warning.
+        if (pendingLeave) {
+            setPendingLeave(null);
+
+            return;
+        }
+
+        const close = () => {
+            onOpenChange(false);
+            next?.();
+        };
+
+        if (!hasUnsavedChanges) {
+            close();
+
+            return;
+        }
+
+        const focused = document.activeElement;
+        focusAfterWarning.current =
+            focused instanceof HTMLElement &&
+            contentRef.current?.contains(focused)
+                ? focused
+                : contentRef.current;
+        setPendingLeave(() => close);
+    }
+
     // A duplicate is a new transaction, and an archived label can't be
     // assigned anew, so the copy leaves those behind. An effect event, so new
     // labels arriving don't re-run the effect below and reset the form.
@@ -462,6 +533,8 @@ export function EditTransactionDialog({
             isDuplicate.current = !!duplicateFrom;
             defaultCategoryId.current = duplicateFrom?.category_id || 'null';
         }
+
+        setFilledValues(null);
     }, [
         mode,
         transaction,
@@ -805,6 +878,7 @@ export function EditTransactionDialog({
                     // The prose is about this transaction, not the next one;
                     // the category is a bucket a batch tends to share.
                     setNotes('');
+                    setFilledValues(null);
                     setFocusAmountAfterSave(true);
                 } else {
                     onOpenChange(false);
@@ -1143,10 +1217,7 @@ export function EditTransactionDialog({
                 variant="ghost"
                 size="sm"
                 className={INLINE_ACTION_CLASS}
-                onClick={() => {
-                    onOpenChange(false);
-                    onSplit(transaction);
-                }}
+                onClick={() => leave(() => onSplit(transaction))}
                 disabled={isSubmitting}
                 data-testid="split-transaction"
             >
@@ -1162,10 +1233,7 @@ export function EditTransactionDialog({
                   .filter((action) => action.id !== 'edit')
                   .map((action) => ({
                       ...action,
-                      onSelect: () => {
-                          onOpenChange(false);
-                          action.onSelect();
-                      },
+                      onSelect: () => leave(action.onSelect),
                   }))
             : [];
 
@@ -1651,8 +1719,9 @@ export function EditTransactionDialog({
     );
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={(isOpen) => !isOpen && leave()}>
             <DialogContent
+                ref={contentRef}
                 className={cn(
                     'focus:outline-none sm:max-w-[525px]',
                     // The form's sticky footer carries the bottom padding, so
@@ -1687,6 +1756,7 @@ export function EditTransactionDialog({
                         accountShare={share.accountShare}
                         accountName={accountName}
                         onApply={share.apply}
+                        onPickedChange={share.setHasUnappliedPick}
                         onBack={share.closeView}
                     />
                 ) : (
@@ -1776,6 +1846,9 @@ export function EditTransactionDialog({
                                                         id="amount"
                                                         ref={amountInputRef}
                                                         value={unsignedAmount}
+                                                        // Esc closes without a blur, and
+                                                        // what was typed counts.
+                                                        commitOnChange
                                                         // A typed minus sign still parses negative even
                                                         // without allowNegative; the toggle owns the sign.
                                                         onChange={(cents) =>
@@ -1901,6 +1974,18 @@ export function EditTransactionDialog({
                     </>
                 )}
             </DialogContent>
+            <DiscardChangesDialog
+                open={open && pendingLeave !== null}
+                // Over the share view, back would reach the view's entry first.
+                closesOnBack={share.isViewOpen}
+                onKeepEditing={() => setPendingLeave(null)}
+                onDiscard={() => {
+                    focusAfterWarning.current = null;
+                    setPendingLeave(null);
+                    pendingLeave?.();
+                }}
+                onRestoreFocus={() => focusAfterWarning.current?.focus()}
+            />
         </Dialog>
     );
 }
