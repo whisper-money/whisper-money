@@ -415,6 +415,37 @@ describe('layers', () => {
     });
 });
 
+describe('onModalOpenChange', () => {
+    it('tells the first modal opening and the last one closing', () => {
+        const { registry } = makeRegistry();
+        const listener = vi.fn();
+        const stop = registry.onModalOpenChange(listener);
+
+        registry.activateLayer('panel', { parent: ROOT_LAYER, modal: false });
+        expect(registry.isModalOpen()).toBe(false);
+
+        const closeOuter = registry.activateLayer('outer', {
+            parent: ROOT_LAYER,
+            modal: true,
+        });
+        const closeInner = registry.activateLayer('inner', {
+            parent: 'outer',
+            modal: true,
+        });
+        closeInner();
+        expect(registry.isModalOpen()).toBe(true);
+        expect(listener.mock.calls).toEqual([[true]]);
+
+        closeOuter();
+        expect(registry.isModalOpen()).toBe(false);
+        expect(listener.mock.calls).toEqual([[true], [false]]);
+
+        stop();
+        registry.activateLayer('outer', { parent: ROOT_LAYER, modal: true });
+        expect(listener).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe('collisions', () => {
     it('warns when two live shortcuts on one layer answer the same keys', () => {
         const { registry, warn } = makeRegistry();

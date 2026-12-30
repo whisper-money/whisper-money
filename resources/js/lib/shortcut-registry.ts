@@ -102,6 +102,35 @@ export function createShortcutRegistry({
     let stack: ActiveLayer[] = [{ id: ROOT_LAYER, parent: null, modal: true }];
     let entries: Entry[] = [];
     let listening = false;
+    let modalListeners: ((open: boolean) => void)[] = [];
+
+    /** Whether a modal is open: false from the moment the last one starts closing. */
+    function isModalOpen(): boolean {
+        return stack.some((layer) => layer.id !== ROOT_LAYER && layer.modal);
+    }
+
+    /** Runs `listener` when the first modal opens and when the last one closes. */
+    function onModalOpenChange(listener: (open: boolean) => void): () => void {
+        modalListeners = [...modalListeners, listener];
+
+        return () => {
+            modalListeners = modalListeners.filter(
+                (candidate) => candidate !== listener,
+            );
+        };
+    }
+
+    function setStack(next: ActiveLayer[]): void {
+        const wasOpen = isModalOpen();
+
+        stack = next;
+
+        const open = isModalOpen();
+
+        if (open !== wasOpen) {
+            modalListeners.forEach((listener) => listener(open));
+        }
+    }
 
     function isDescendant(layer: ActiveLayer, ancestorId: string): boolean {
         let parent = layer.parent;
@@ -135,10 +164,10 @@ export function createShortcutRegistry({
         );
         const at = firstDescendant === -1 ? rest.length : firstDescendant;
 
-        stack = [...rest.slice(0, at), layer, ...rest.slice(at)];
+        setStack([...rest.slice(0, at), layer, ...rest.slice(at)]);
 
         return () => {
-            stack = stack.filter((candidate) => candidate !== layer);
+            setStack(stack.filter((candidate) => candidate !== layer));
         };
     }
 
@@ -245,7 +274,13 @@ export function createShortcutRegistry({
         }
     }
 
-    return { activateLayer, register, handleKeyDown };
+    return {
+        activateLayer,
+        register,
+        handleKeyDown,
+        isModalOpen,
+        onModalOpenChange,
+    };
 }
 
 export type ShortcutRegistry = ReturnType<typeof createShortcutRegistry>;
