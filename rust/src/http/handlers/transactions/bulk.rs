@@ -17,7 +17,7 @@ use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{CategoryProvenance, Label, Transaction, User};
 use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::budget_transactions::BudgetTransactions;
-use crate::services::transaction_filters::{Checker, Source, TransactionFilters};
+use crate::services::transaction_filters::{Checker, Source, TransactionFilters, UNCATEGORIZED};
 
 /// What the request accepted: which rows, and what to write on them.
 struct BulkUpdate {
@@ -233,7 +233,7 @@ impl BulkUpdate {
     }
 
     /// The `filters.*` rules. Unlike the page's query string, lists must be arrays and categories
-    /// must be UUIDs of the user's (so no `uncategorized`).
+    /// must be UUIDs of the user's, or `uncategorized`.
     async fn check_filters(
         check: &mut Checker<'_>,
         filters: &Map<String, Value>,
@@ -252,19 +252,26 @@ impl BulkUpdate {
         let amount_min = check.number("filters.amount_min", field("amount_min"));
         let amount_max = check.number("filters.amount_max", field("amount_max"));
 
+        let mut wants_uncategorized = false;
+        let categories = check.list("filters.category_ids", field("category_ids"), |check, field, item| {
+            if item == UNCATEGORIZED {
+                wants_uncategorized = true;
+                return None;
+            }
+            keyed_uuid(check, field, item)
+        });
         let category_ids = owned_uuids(
             check,
-            "filters.category_ids",
-            field("category_ids"),
+            categories,
             "categories",
             user,
             "One or more filter categories do not exist or do not belong to you.",
         )
         .await?;
+        let labels = check.list("filters.label_ids", field("label_ids"), keyed_uuid);
         let label_ids = owned_uuids(
             check,
-            "filters.label_ids",
-            field("label_ids"),
+            labels,
             "labels",
             user,
             "One or more filter labels do not exist or do not belong to you.",
@@ -280,10 +287,7 @@ impl BulkUpdate {
                     .collect()
             })
             .unwrap_or_default();
-        let account_ids = uuids(check, "filters.account_ids", field("account_ids"))
-            .into_iter()
-            .map(|(_, id)| id)
-            .collect();
+        let account_ids = check.list("filters.account_ids", field("account_ids"), Checker::uuid);
         for name in ["search", "search_text"] {
             check.string(&format!("filters.{name}"), field(name), None);
         }
@@ -294,7 +298,11 @@ impl BulkUpdate {
             date_to,
             amount_min,
             amount_max,
-            category_ids: category_ids.iter().map(Uuid::to_string).collect(),
+            category_ids: category_ids
+                .iter()
+                .map(Uuid::to_string)
+                .chain(wants_uncategorized.then(|| UNCATEGORIZED.to_owned()))
+                .collect(),
             category_types,
             account_ids,
             label_ids,
@@ -332,32 +340,24 @@ fn is_filled(value: &Value) -> bool {
     }
 }
 
-/// `nullable|array` of `string|uuid` items, with their positions.
-fn uuids(check: &mut Checker<'_>, field: &str, value: Option<&Value>) -> Vec<(usize, Uuid)> {
-    check
-        .array(field, value)
-        .unwrap_or_default()
-        .into_iter()
-        .enumerate()
-        .filter_map(|(index, item)| Some((index, check.uuid(&format!("{field}.{index}"), item)?)))
-        .collect()
+/// The `string|uuid` rule of a list's item, with the field its errors are keyed by.
+fn keyed_uuid(check: &mut Checker<'_>, field: &str, item: &Value) -> Option<(String, Uuid)> {
+    Some((field.to_owned(), check.uuid(field, item)?))
 }
 
-/// [`uuids`] that must also be rows of the user's in `table`, each refused with `message`.
+/// The ids, which must be rows of the user's in `table`, each refused with `message`.
 async fn owned_uuids(
     check: &mut Checker<'_>,
-    field: &str,
-    value: Option<&Value>,
+    ids: Vec<(String, Uuid)>,
     table: &str,
     user: &User,
     message: &str,
 ) -> laravel::Result<Vec<Uuid>> {
-    let ids = uuids(check, field, value);
     let wanted: Vec<Uuid> = ids.iter().map(|(_, id)| *id).collect();
     let owned = owned_ids(table, user, &wanted).await?;
-    for (index, id) in &ids {
+    for (field, id) in &ids {
         if !owned.contains(id) {
-            check.fail(&format!("{field}.{index}"), message.to_owned());
+            check.fail(field, message.to_owned());
         }
     }
 

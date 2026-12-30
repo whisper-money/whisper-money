@@ -14,7 +14,7 @@ use crate::http::handlers::{private, translate};
 use crate::models::{Account, Label, Transaction, User};
 use crate::services::category_spending::{CategoryTree, Shown};
 use crate::services::transaction_currency::{converted_amounts, live_account};
-use crate::services::transaction_filters::{ListQuery, TransactionFilters};
+use crate::services::transaction_filters::{ListQuery, TransactionFilters, UNCATEGORIZED};
 use crate::support::strings;
 
 /// Up to this many days apart, the chart has a bucket a day; beyond, a bucket a month.
@@ -110,7 +110,7 @@ fn drill_parent_id(filters: &TransactionFilters) -> Option<Uuid> {
     let [id] = filters
         .category_ids
         .iter()
-        .filter(|id| *id != "uncategorized")
+        .filter(|id| *id != UNCATEGORIZED)
         .collect::<Vec<_>>()[..]
     else {
         return None;

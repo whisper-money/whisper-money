@@ -154,8 +154,15 @@ async fn the_re_evaluation_job_applies_rules_to_the_filtered_transactions(app: A
     let books = books().await?;
     let inside = transaction(&books, "Grocery Store", -5000).await?;
     let outside = transaction(&books, "Grocery Supermarket", -3000).await?;
+    let categorized = transaction(&books, "Grocery Market", -2000).await?;
+    let own_category = create!(Category::factory() { user_id: books.user.id }).await?;
     Transaction::query()
-        .filter(Transaction::id.eq(inside.id))
+        .filter(Transaction::id.eq(categorized.id))
+        .update()
+        .category_id(Some(own_category.id))
+        .await?;
+    Transaction::query()
+        .filter(Transaction::id.is_in(vec![inside.id, categorized.id]))
         .update()
         .transaction_date(laravel::time::civil::date(2024, 6, 15))
         .await?;
@@ -172,7 +179,11 @@ async fn the_re_evaluation_job_applies_rules_to_the_filtered_transactions(app: A
     )
     .await?;
 
-    let filters = json!({ "date_from": "2024-01-01", "date_to": "2024-12-31" });
+    let filters = json!({
+        "category_ids": ["uncategorized"],
+        "date_from": "2024-01-01",
+        "date_to": "2024-12-31",
+    });
     app.job(ReEvaluateTransactionRulesJob {
         user: books.user.clone(),
         job_id: "job-3".to_owned(),
@@ -184,6 +195,7 @@ async fn the_re_evaluation_job_applies_rules_to_the_filtered_transactions(app: A
 
     assert_eq!(fresh(&inside).await?.category_id, Some(books.category.id));
     assert_eq!(fresh(&outside).await?.category_id, None);
+    assert_eq!(fresh(&categorized).await?.category_id, Some(own_category.id));
     let progress = progress(&books.user, "job-3").await;
     assert_eq!(
         (progress.status, progress.processed, progress.updated),
@@ -201,7 +213,7 @@ async fn bulk_re_evaluation_starts_with_a_pending_progress(app: Application) -> 
     let response = app
         .post("/transactions/re-evaluate-rules")
         .acting_as(&books.user)
-        .json(json!({}))
+        .json(json!({ "filters": { "category_ids": ["uncategorized"] } }))
         .await;
     response.assert_status(202);
 
