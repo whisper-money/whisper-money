@@ -148,7 +148,7 @@ export function TransactionShareForm({
                             // that one, rounded to the cent, would read back
                             // as another share: 5.01 of 10.01 is 50.05 %.
                             // Over an unreadable share the field is empty, and
-                            // only a typed 0 means 0 %.
+                            // leaving it that way isn't a 0.
                             if (
                                 part !== Math.abs(mine) ||
                                 (form.percentage === null && !isEmpty)
