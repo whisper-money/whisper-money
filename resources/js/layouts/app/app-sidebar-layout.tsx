@@ -23,7 +23,7 @@ export default function AppSidebarLayout({
             {/* overflow-x-clip, not hidden: hidden makes <main> a scroll container that never scrolls, and a sticky child (the forecast's simulation bar) then never sticks; min-w-0 keeps the width hidden used to give it. */}
             <AppContent
                 variant="sidebar"
-                className="pt-safe min-w-0 overflow-x-clip pb-[calc(90px+var(--notice-room))] md:pb-(--notice-room)"
+                className="pt-safe min-w-0 overflow-x-clip pb-[90px] md:pb-0"
             >
                 <AppSidebarHeader
                     breadcrumbs={breadcrumbs}
@@ -34,7 +34,7 @@ export default function AppSidebarLayout({
                 <BankConnectionIssueBanner />
                 <TrialEndingBanner />
                 <div
-                    className="mx-auto flex w-full max-w-page flex-1 flex-col"
+                    className="mx-auto flex w-full max-w-page flex-1 flex-col pb-(--notice-room)"
                     data-testid="page-content"
                 >
                     {children}
