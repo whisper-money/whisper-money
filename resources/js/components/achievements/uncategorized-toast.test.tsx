@@ -1,7 +1,7 @@
 import { type Challenges } from '@/types';
 import { act, render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
-import { Toaster } from 'sonner';
+import { toast, Toaster } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -267,5 +267,97 @@ describe('UncategorizedToast once it is up', () => {
 
         expect(inertia.reload).not.toHaveBeenCalled();
         expect(screen.queryByText('Categorize')).toBeNull();
+    });
+});
+
+describe('UncategorizedToast and modals', () => {
+    beforeEach(() => vi.useFakeTimers());
+
+    afterEach(() => {
+        toast.dismiss();
+        vi.useRealTimers();
+    });
+
+    async function wait() {
+        for (let step = 0; step < 5; step++) {
+            await act(() => vi.advanceTimersByTimeAsync(300));
+        }
+    }
+
+    /** The shell with a dialog, and a second one nested in it. */
+    async function mountWithDialogs() {
+        const { UncategorizedToast } = await import('./uncategorized-toast');
+        const { Dialog, DialogContent, DialogTitle } =
+            await import('@/components/ui/dialog');
+        const initial = challenges({ count: 3, medal: null });
+
+        const shell = (open: 'none' | 'outer' | 'nested') => (
+            <>
+                <Dialog open={open !== 'none'} onOpenChange={() => {}}>
+                    <DialogContent aria-describedby={undefined}>
+                        <DialogTitle>Edit</DialogTitle>
+                        <Dialog
+                            open={open === 'nested'}
+                            onOpenChange={() => {}}
+                        >
+                            <DialogContent aria-describedby={undefined}>
+                                <DialogTitle>Nested</DialogTitle>
+                            </DialogContent>
+                        </Dialog>
+                    </DialogContent>
+                </Dialog>
+                <UncategorizedToast initialChallenges={initial} />
+                <Toaster />
+            </>
+        );
+
+        return shell;
+    }
+
+    /** Its whole slot: an empty one would still take focus. */
+    const slot = () =>
+        screen
+            .queryByText('3 uncategorized transactions')
+            ?.closest('[data-sonner-toast]') ?? null;
+
+    it('hides until the last modal closes, and other toasts do not', async () => {
+        const axios = (await import('axios')).default;
+        const shell = await mountWithDialogs();
+        const { rerender } = render(shell('none'));
+        await wait();
+        expect(slot()).toBeVisible();
+
+        rerender(shell('outer'));
+        await wait();
+        expect(slot()).not.toBeVisible();
+
+        act(() => void toast.success('Saved'));
+        await wait();
+        expect(screen.getByText('Saved')).toBeVisible();
+
+        rerender(shell('nested'));
+        await wait();
+        rerender(shell('outer'));
+        await wait();
+        expect(slot()).not.toBeVisible();
+
+        rerender(shell('none'));
+        // Not over the dialog while it animates out.
+        await act(() => vi.advanceTimersByTimeAsync(300));
+        expect(slot()).not.toBeVisible();
+        await wait();
+        expect(slot()).toBeVisible();
+        expect(axios.post).not.toHaveBeenCalled();
+    });
+
+    it('waits for the modal to close when raised under one', async () => {
+        const shell = await mountWithDialogs();
+        const { rerender } = render(shell('outer'));
+        await wait();
+        expect(slot()).toBeNull();
+
+        rerender(shell('none'));
+        await wait();
+        expect(slot()).toBeVisible();
     });
 });

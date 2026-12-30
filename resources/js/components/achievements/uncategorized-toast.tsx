@@ -3,6 +3,7 @@ import { monthsLabel } from '@/components/achievements/achievement-figure';
 import { useChallengesToast } from '@/components/achievements/use-challenges-toast';
 import { categorizeHref } from '@/lib/categorize-href';
 import { onCategorized } from '@/lib/manual-categorization';
+import { shortcutRegistry } from '@/lib/shortcut-registry';
 import { snooze } from '@/routes/achievements/uncategorized';
 import { type Challenges, type SharedData } from '@/types';
 import { __ } from '@/utils/i18n';
@@ -23,18 +24,30 @@ import { toast } from 'sonner';
  *
  * One per session. It is fired from the shell rather than from a page, so
  * without the guard every navigation would stack another copy of the same ask.
+ *
+ * Never over an open modal: it would cover the dialog's own buttons with a link
+ * that leaves the page. It waits there, which is not an answer.
  */
 const TOAST_ID = 'uncategorized-transactions';
 
 /** Long enough to answer a run of quick edits with one request. */
 const REFRESH_DELAY_MS = 400;
 
+/**
+ * How long after the last modal starts closing the prompt comes back: past the
+ * slowest close animation (vaul's 500ms), so it neither covers a dialog on its
+ * way out nor lands under the second tap of a double tap on "Save".
+ */
+const RETURN_DELAY_MS = 500;
+
 type Prompt = NonNullable<Challenges['uncategorized']>;
 
 let shown = false;
 
-/** What the toast says is left while it is up; `shown` stays set once it is gone. */
-let openCount: number | null = null;
+/** What the toast says while it is up; `shown` stays set once it is gone. */
+let current: Prompt | null = null;
+
+let returnTimer: number | undefined;
 
 let refreshTimer: number | undefined;
 let cancelRefresh: (() => void) | undefined;
@@ -49,18 +62,46 @@ function stopRefreshing(): void {
 }
 
 function close(): void {
-    openCount = null;
+    current = null;
     isAnswerOwed = false;
     stopRefreshing();
     toast.dismiss(TOAST_ID);
 }
 
-function publish(prompt: Prompt): void {
+/**
+ * Puts the current prompt on screen, or updates it there. Under a modal it is
+ * hidden in place rather than dismissed: raised again, it would land in front
+ * of the toast that tells how the save went.
+ */
+function publish(): void {
+    if (current === null) {
+        return;
+    }
+
+    const prompt = current;
+    const isCovered = shortcutRegistry.isModalOpen();
+
+    if (isCovered && !toast.getToasts().some(({ id }) => id === TOAST_ID)) {
+        return;
+    }
+
     toast.custom(() => <UncategorizedToastBody prompt={prompt} />, {
         id: TOAST_ID,
         duration: Infinity,
         dismissible: false,
+        // On sonner's own element, which takes focus even when it is empty.
+        style: isCovered ? { display: 'none' } : undefined,
     });
+}
+
+function followModals(isOpen: boolean): void {
+    window.clearTimeout(returnTimer);
+
+    if (isOpen) {
+        publish();
+    } else {
+        returnTimer = window.setTimeout(publish, RETURN_DELAY_MS);
+    }
 }
 
 /**
@@ -69,7 +110,7 @@ function publish(prompt: Prompt): void {
  * offline cache, may carry a count from before the last change.
  */
 function refresh(): void {
-    if (openCount === null) {
+    if (current === null) {
         return;
     }
 
@@ -97,7 +138,7 @@ function refresh(): void {
 
                 // No challenges at all (the subscription screens) says nothing
                 // about what is pending.
-                if (openCount === null || !challenges) {
+                if (current === null || !challenges) {
                     return;
                 }
 
@@ -107,8 +148,8 @@ function refresh(): void {
                     return;
                 }
 
-                openCount = challenges.uncategorized.count;
-                publish(challenges.uncategorized);
+                current = challenges.uncategorized;
+                publish();
             },
             onHttpException: giveUpQuietly,
             onNetworkError: giveUpQuietly,
@@ -119,18 +160,19 @@ function refresh(): void {
 /**
  * Has a toast that is up ask again after every categorization, when a response
  * disagrees with it, and when the page changes under a request or comes from
- * history, which brings no response.
+ * history, which brings no response. Also keeps it out of the way of modals.
  */
 function followPending(): () => void {
     const stops = [
         onCategorized(refresh),
+        shortcutRegistry.onModalOpenChange(followModals),
         router.on('success', ({ detail }) => {
             const { challenges } = detail.page.props as unknown as SharedData;
 
             if (
                 !isAnswerOwed &&
                 challenges &&
-                (challenges.uncategorized?.count ?? null) !== openCount
+                challenges.uncategorized?.count !== current?.count
             ) {
                 refresh();
             }
@@ -208,8 +250,7 @@ function show(challenges: Challenges | null | undefined): void {
 
     shown = true;
 
-    const prompt = challenges.uncategorized;
-    openCount = prompt.count;
+    current = challenges.uncategorized;
 
     // Published a tick late, on purpose. Sonner hands a new toast straight to
     // whoever is subscribed and keeps no backlog, and `<Toaster/>` subscribes
@@ -219,7 +260,7 @@ function show(challenges: Challenges | null | undefined): void {
     // order the components appear, which would make this work or not depending
     // on where in `app.tsx` this one sits; a microtask runs after the whole
     // flush instead, so the position stops mattering.
-    queueMicrotask(() => publish(prompt));
+    queueMicrotask(publish);
 }
 
 /**
