@@ -1,7 +1,7 @@
 import { type Challenges } from '@/types';
 import { act, render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
-import { toast, Toaster } from 'sonner';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -59,11 +59,12 @@ function challenges(uncategorized: Challenges['uncategorized']): Challenges {
  */
 async function mountShell(props: Challenges | null) {
     const { UncategorizedToast } = await import('./uncategorized-toast');
+    const { AppToaster } = await import('@/components/app-toaster');
 
     return render(
         <>
             <UncategorizedToast initialChallenges={props} />
-            <Toaster />
+            <AppToaster />
         </>,
     );
 }
@@ -287,6 +288,7 @@ describe('UncategorizedToast and modals', () => {
     /** The shell with a dialog, and a second one nested in it. */
     async function mountWithDialogs() {
         const { UncategorizedToast } = await import('./uncategorized-toast');
+        const { AppToaster } = await import('@/components/app-toaster');
         const { Dialog, DialogContent, DialogTitle } =
             await import('@/components/ui/dialog');
         const initial = challenges({ count: 3, medal: null });
@@ -307,7 +309,7 @@ describe('UncategorizedToast and modals', () => {
                     </DialogContent>
                 </Dialog>
                 <UncategorizedToast initialChallenges={initial} />
-                <Toaster />
+                <AppToaster />
             </>
         );
 
@@ -374,21 +376,27 @@ describe('UncategorizedToast and modals', () => {
         expect(slot()).toBeVisible();
     });
 
-    it('leaves the front of the stack to an older toast', async () => {
+    it('does not come back with the count from before the save', async () => {
         const shell = await mountWithDialogs();
-        toast.loading('Applying rules…');
+        const { recordManualCategorization } =
+            await import('@/lib/manual-categorization');
         const { rerender } = render(shell('none'));
         await wait();
-        const older = () =>
-            screen.getByText('Applying rules…').closest('[data-sonner-toast]');
-        expect(older()).toHaveAttribute('data-front', 'false');
-
         rerender(shell('outer'));
         await wait();
-        expect(slot()).toBeNull();
-        expect(older()).toHaveAttribute('data-front', 'true');
 
+        // As the edit dialog does: it closes as it reports the category.
+        recordManualCategorization();
         rerender(shell('none'));
+        await wait();
+        expect(slot()).not.toBeVisible();
+
+        const options = inertia.reload.mock.lastCall?.[0] as ReloadOptions;
+        act(() =>
+            options.onSuccess({
+                props: { challenges: challenges({ count: 3, medal: null }) },
+            }),
+        );
         await wait();
         expect(slot()).toBeVisible();
     });
@@ -397,7 +405,7 @@ describe('UncategorizedToast and modals', () => {
         const shell = await mountWithDialogs();
         const { rerender } = render(shell('outer'));
         await wait();
-        expect(slot()).toBeNull();
+        expect(slot()).not.toBeVisible();
 
         rerender(shell('none'));
         await wait();

@@ -11,7 +11,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('sonner', () => ({
     Toaster: (props: Record<string, unknown>) => (
         <div
-            data-testid="toaster"
+            data-testid={props.id ? 'notice-toaster' : 'toaster'}
             data-position={String(props.position)}
             data-mobile-offset={JSON.stringify(props.mobileOffset)}
         />
@@ -44,6 +44,8 @@ describe('AppToaster', () => {
         const toaster = renderAt('/dashboard');
 
         expect(toaster.dataset.position).toBe('undefined');
-        expect(toaster.dataset.mobileOffset).toBe('{"bottom":"110px"}');
+        expect(toaster.dataset.mobileOffset).toBe(
+            '{"bottom":"calc(110px + var(--notice-room))"}',
+        );
     });
 });

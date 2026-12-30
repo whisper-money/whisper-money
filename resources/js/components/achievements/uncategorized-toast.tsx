@@ -1,6 +1,7 @@
 import { MedalProgress } from '@/components/achievements/achievement-cell';
 import { monthsLabel } from '@/components/achievements/achievement-figure';
 import { useChallengesToast } from '@/components/achievements/use-challenges-toast';
+import { NOTICE_TOASTER_ID } from '@/components/app-toaster';
 import { categorizeHref } from '@/lib/categorize-href';
 import { onCategorized } from '@/lib/manual-categorization';
 import { shortcutRegistry } from '@/lib/shortcut-registry';
@@ -47,6 +48,9 @@ let shown = false;
 /** What the toast says while it is up; `shown` stays set once it is gone. */
 let current: Prompt | null = null;
 
+/** From a modal opening until the prompt is back from under it. */
+let isCovered = false;
+
 /** Set from the last modal starting to close until the prompt may come back. */
 let returnTimer: number | undefined;
 
@@ -71,9 +75,8 @@ function close(): void {
 
 /**
  * Puts the current prompt on screen, or updates it there. Under a modal it is
- * hidden in place rather than dismissed: raised again, it would land in front
- * of the toast that tells how the save went. Except in front of an older toast,
- * which sonner blanks for as long as anything is before it, hidden or not.
+ * hidden rather than dismissed: it keeps following what is pending, and the page
+ * behind keeps the room it had at its end, and so its scroll.
  */
 function publish(): void {
     if (current === null) {
@@ -81,45 +84,49 @@ function publish(): void {
     }
 
     const prompt = current;
-    const isCovered =
-        shortcutRegistry.isModalOpen() || returnTimer !== undefined;
+    const isModalOpen = shortcutRegistry.isModalOpen();
 
-    if (isCovered) {
-        // Oldest first.
-        const ids = toast.getToasts().map(({ id }) => id);
-
-        if (!ids.includes(TOAST_ID)) {
-            return;
-        }
-
-        if (ids.length > 1 && ids.at(-1) === TOAST_ID) {
-            toast.dismiss(TOAST_ID);
-
-            return;
-        }
-    }
+    // The other toasts take the room back while the modal is open, and leave it
+    // as soon as it starts closing: the one that tells how the save went then
+    // rests in one place, instead of sliding from under a finger.
+    document.documentElement.toggleAttribute(
+        'data-notice-under-modal',
+        isModalOpen,
+    );
 
     toast.custom(() => <UncategorizedToastBody prompt={prompt} />, {
         id: TOAST_ID,
+        toasterId: NOTICE_TOASTER_ID,
         duration: Infinity,
         dismissible: false,
         // On sonner's own element, which takes focus even when it is empty.
-        style: isCovered ? { display: 'none' } : undefined,
+        style: isCovered || isModalOpen ? { display: 'none' } : undefined,
     });
+}
+
+/**
+ * Publishes, and brings the prompt back from under a modal once that is out of
+ * the way and no answer is owed: back earlier, it would show the count from
+ * before the save, or show up only to go away.
+ */
+function settle(): void {
+    if (returnTimer === undefined && !isAnswerOwed) {
+        isCovered = false;
+    }
+
+    publish();
 }
 
 function followModals(isOpen: boolean): void {
     window.clearTimeout(returnTimer);
-    returnTimer = undefined;
-
-    if (isOpen) {
-        publish();
-    } else {
-        returnTimer = window.setTimeout(() => {
-            returnTimer = undefined;
-            publish();
-        }, RETURN_DELAY_MS);
-    }
+    returnTimer = isOpen
+        ? undefined
+        : window.setTimeout(() => {
+              returnTimer = undefined;
+              settle();
+          }, RETURN_DELAY_MS);
+    isCovered = true;
+    publish();
 }
 
 /**
@@ -138,6 +145,7 @@ function refresh(): void {
     // Nobody is waiting for it: the next change or visit asks again.
     const giveUpQuietly = () => {
         isAnswerOwed = false;
+        settle();
 
         return false;
     };
@@ -157,6 +165,8 @@ function refresh(): void {
                 // No challenges at all (the subscription screens) says nothing
                 // about what is pending.
                 if (current === null || !challenges) {
+                    settle();
+
                     return;
                 }
 
@@ -167,7 +177,7 @@ function refresh(): void {
                 }
 
                 current = challenges.uncategorized;
-                publish();
+                settle();
             },
             onHttpException: giveUpQuietly,
             onNetworkError: giveUpQuietly,
@@ -205,11 +215,41 @@ function followPending(): () => void {
     return () => stops.forEach((stop) => stop());
 }
 
+/** The gap sonner leaves between two toasts. */
+const TOAST_GAP_PX = 14;
+
+/**
+ * Says how much room the notice takes, for the other toasts to stack above it
+ * (`app-toaster.tsx`) and the page to scroll clear of it
+ * (`app-sidebar-layout.tsx`). Hidden, it keeps the last one: losing it would
+ * move the scroll of the page behind a dialog.
+ */
+function publishRoom(notice: HTMLDivElement): () => void {
+    const { style } = document.documentElement;
+    const observer = new ResizeObserver(() => {
+        if (notice.offsetHeight > 0) {
+            style.setProperty(
+                '--notice-room',
+                `${notice.offsetHeight + TOAST_GAP_PX}px`,
+            );
+        }
+    });
+    observer.observe(notice);
+
+    return () => {
+        observer.disconnect();
+        style.removeProperty('--notice-room');
+    };
+}
+
 function UncategorizedToastBody({ prompt }: { prompt: Prompt }) {
     const progress = prompt.medal?.progress ?? null;
 
     return (
-        <div className="flex w-full gap-3 rounded-lg border bg-popover p-3.5 text-popover-foreground shadow-lg">
+        <div
+            ref={publishRoom}
+            className="flex w-full gap-3 rounded-lg border bg-popover p-3.5 text-popover-foreground shadow-lg"
+        >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
                 <TagsIcon className="size-[17px]" />
             </span>
