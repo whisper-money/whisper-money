@@ -1599,8 +1599,9 @@ export function EditTransactionDialog({
             </CollapsibleTrigger>
             <CollapsibleContent
                 ref={sourceDetailsRef}
-                // Clear of the sticky footer when scrolled into view.
-                className="scroll-mb-20 space-y-2 pt-2"
+                // Clear of the sticky footer when scrolled into view; from sm
+                // up the dialog's scroll padding does it.
+                className="scroll-mb-20 space-y-2 pt-2 sm:scroll-mb-0"
             >
                 <SettingsGroup>
                     {detailRows.map((row) => (
@@ -1654,9 +1655,11 @@ export function EditTransactionDialog({
             <DialogContent
                 className={cn(
                     'focus:outline-none sm:max-w-[525px]',
-                    // The form's sticky footer carries the bottom padding on
-                    // a phone, so the last field scrolls clear of it.
-                    !share.isViewOpen && 'max-sm:pb-0',
+                    // The form's sticky footer carries the bottom padding, so
+                    // nothing shows below it while the form scrolls. The scroll
+                    // padding brings a control reached with Tab clear of it
+                    // (of a textarea, at least the line being typed).
+                    !share.isViewOpen && 'pb-0 sm:scroll-pb-20',
                 )}
                 // On a bank or imported row the first tabbable element is the
                 // description, and focusing it would open the phone's keyboard
@@ -1833,13 +1836,13 @@ export function EditTransactionDialog({
                                 {mode === 'create' && moreOptionsTrigger}
                             </div>
 
-                            {/* Stuck to the bottom on a phone, so Save is in
-                                reach without scrolling the whole form; the
+                            {/* Stuck to the bottom, so Save is in reach
+                                without scrolling the whole form; the
                                 -mx-6 bleed undoes DialogContent's p-6 so it
                                 spans the dialog's edges. The dialog's X, Esc
                                 and tapping outside close it, so there is no
                                 Cancel; Delete lives in the More actions menu. */}
-                            <DialogFooter className="sticky bottom-0 -mx-6 border-t bg-background px-6 pt-3 pb-4 sm:static sm:m-0 sm:border-0 sm:p-0">
+                            <DialogFooter className="sticky bottom-0 -mx-6 border-t bg-background px-6 pt-3 pb-4 sm:z-10">
                                 {mode === 'create' && (
                                     <Button
                                         type="button"
