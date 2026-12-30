@@ -14,7 +14,7 @@ import { formatSharePercentage } from '@/lib/transaction-share';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 interface TransactionSharePanelProps {
     transaction: ServerTransaction;
@@ -45,7 +45,8 @@ export function TransactionSharePanel({
     const locale = useLocale();
     const form = useTransactionShareForm(percentage ?? accountShare);
 
-    useEffect(() => {
+    // Before paint: Esc right after a pick already has to know about it.
+    useLayoutEffect(() => {
         onPickedChange(form.isChanged);
 
         return () => onPickedChange(false);
