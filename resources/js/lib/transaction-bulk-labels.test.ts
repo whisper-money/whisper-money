@@ -59,7 +59,7 @@ describe('applyBulkLabels', () => {
         expect(updated.labels).toEqual([]);
     });
 
-    it('replaces the existing labels instead of merging them', () => {
+    it('adds the labels to the ones a row has, without repeating any', () => {
         const labelled = transaction({
             label_ids: [work.id],
             labels: [work],
@@ -68,12 +68,12 @@ describe('applyBulkLabels', () => {
         const [updated] = applyBulkLabels(
             [labelled],
             [labelled.id],
-            [travel.id],
+            [work.id, travel.id],
             allLabels,
         );
 
-        expect(updated.label_ids).toEqual([travel.id]);
-        expect(updated.labels).toEqual([travel]);
+        expect(updated.label_ids).toEqual([work.id, travel.id]);
+        expect(updated.labels).toEqual([work, travel]);
     });
 
     it('leaves unselected transactions untouched', () => {

@@ -6,7 +6,7 @@ use app::jobs::ReassignTransactionsToBudgets;
 use app::models::{Account, AutomationRule, Category, Label, Transaction, User};
 use laravel::model::create;
 use laravel::numeric::Decimal;
-use laravel::str::uuid;
+use laravel::str::{Uuid, uuid};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::date;
@@ -21,6 +21,13 @@ async fn row(user: &User, account: &Account) -> laravel::Result<Transaction> {
         notes: Some("Old notes".to_owned()),
     })
     .await
+}
+
+/// Labels are read back in no set order.
+fn sorted(ids: impl Into<Vec<Uuid>>) -> Vec<Uuid> {
+    let mut ids = ids.into();
+    ids.sort();
+    ids
 }
 
 async fn reloaded(transaction: &Transaction) -> laravel::Result<Transaction> {
@@ -241,6 +248,82 @@ async fn an_archived_label_stays_only_when_every_selected_row_has_it(app: Applic
         .json(json!({ "transaction_ids": [with.id], "label_ids": [archived.id] }))
         .await
         .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn added_labels_join_the_ones_each_row_carries(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = User::factory().onboarded().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let (own, added, second) = (
+        create!(Label::factory() { user_id: user.id }).await?,
+        create!(Label::factory() { user_id: user.id }).await?,
+        create!(Label::factory() { user_id: user.id }).await?,
+    );
+    let archived = create!(Label::factory().archived() { user_id: user.id }).await?;
+    let mut rows = Vec::new();
+    for carried in [vec![own.id], vec![archived.id], vec![added.id], vec![]] {
+        let row = row(&user, &account).await?;
+        row.sync_labels(carried).await?;
+        rows.push(row);
+    }
+    let ids: Vec<_> = rows.iter().map(|row| row.id).collect();
+
+    app.patch("/transactions/bulk")
+        .acting_as(&user)
+        .json(json!({ "transaction_ids": ids, "add_label_ids": [added.id, added.id] }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "count": 4 }));
+    assert_eq!(sorted(rows[0].label_ids().await?), sorted([own.id, added.id]));
+    assert_eq!(sorted(rows[1].label_ids().await?), sorted([archived.id, added.id]));
+    assert_eq!(sorted(rows[2].label_ids().await?), sorted([added.id]));
+    assert_eq!(sorted(rows[3].label_ids().await?), sorted([added.id]));
+    queue.assert_pushed_where::<ReassignTransactionsToBudgets>(|job| job.transaction_ids.len() == 4);
+
+    app.patch("/transactions/bulk")
+        .acting_as(&user)
+        .json(json!({ "filters": {}, "add_label_ids": [second.id] }))
+        .await
+        .assert_ok();
+    assert_eq!(
+        sorted(rows[0].label_ids().await?),
+        sorted([own.id, added.id, second.id])
+    );
+    assert_eq!(
+        sorted(rows[1].label_ids().await?),
+        sorted([archived.id, added.id, second.id])
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn added_labels_are_checked_and_never_sent_with_a_replacement(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let stranger = User::factory().onboarded().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let own = create!(Label::factory() { user_id: user.id }).await?;
+    let foreign = create!(Label::factory() { user_id: stranger.id }).await?;
+    let archived = create!(Label::factory().archived() { user_id: user.id }).await?;
+    let row = row(&user, &account).await?;
+    row.sync_labels([own.id]).await?;
+
+    app.patch("/transactions/bulk")
+        .acting_as(&user)
+        .json(json!({ "transaction_ids": [row.id], "add_label_ids": [foreign.id, archived.id, "nope"] }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["add_label_ids.0", "add_label_ids.1", "add_label_ids.2"]);
+    app.patch("/transactions/bulk")
+        .acting_as(&user)
+        .json(json!({ "transaction_ids": [row.id], "label_ids": [], "add_label_ids": [own.id] }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["add_label_ids"]);
+    assert_eq!(row.label_ids().await?, [own.id]);
 
     Ok(())
 }
