@@ -1,4 +1,5 @@
 import {
+    attachLabel,
     config,
     count,
     createAutomationRule,
@@ -161,6 +162,10 @@ test('categorizes every uncategorized row and empties the filtered list', async 
 test('adds a label to the selection and clears it from the rows without a reload', async ({
     page,
 }) => {
+    await attachLabel(
+        await fixture.movementNamed('Coffee subscription'),
+        fixture.commute,
+    );
     await page.goto('/transactions');
 
     await see(page, 'Weekly groceries market');
@@ -186,10 +191,16 @@ test('adds a label to the selection and clears it from the rows without a reload
     await expect(
         page.locator('tr:has-text("Coffee subscription")').getByText('Holiday'),
     ).toBeVisible();
+    await expect(
+        page.locator('tr:has-text("Coffee subscription")').getByText('Commute'),
+    ).toBeVisible();
 
     expect(
         await labelsOf(await fixture.movementNamed('Weekly groceries market')),
     ).toHaveLength(1);
+    expect(
+        await labelsOf(await fixture.movementNamed('Coffee subscription')),
+    ).toHaveLength(2);
 
     // A successful bulk change clears the selection, so removing the label
     // starts by ticking the same two rows again.

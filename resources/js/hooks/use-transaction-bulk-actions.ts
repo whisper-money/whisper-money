@@ -245,7 +245,8 @@ export function useTransactionBulkActions({
     async function applyBulkEdit(
         changes:
             | { category_id: number | null }
-            | { label_ids: string[] }
+            | { label_ids: [] }
+            | { add_label_ids: string[] }
             | { ownership_percentage: number | null }
             | { notes: string | null },
         applyLocally: (previous: ServerTransaction[]) => ServerTransaction[],
@@ -354,9 +355,12 @@ export function useTransactionBulkActions({
         }
     }
 
+    /** Adds the labels to the ones each row has; none removes them all. */
     async function handleBulkLabelsChange(labelIds: string[]) {
         await applyBulkEdit(
-            { label_ids: labelIds },
+            labelIds.length === 0
+                ? { label_ids: [] }
+                : { add_label_ids: labelIds },
             (previous) =>
                 applyBulkLabels(previous, selectedIds, labelIds, labels),
             {

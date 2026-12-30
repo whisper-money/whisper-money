@@ -240,7 +240,7 @@ describe('useTransactionBulkActions', () => {
 
         expect(patch).toHaveBeenCalledWith('/transactions/bulk', {
             filters: { search: 'coffee' },
-            label_ids: ['label'],
+            add_label_ids: ['label'],
         });
         expect(sync.updateMany).not.toHaveBeenCalled();
         expect(onServerChanged).toHaveBeenCalledOnce();
@@ -353,6 +353,32 @@ describe('useTransactionBulkActions', () => {
         });
         expect(result.current.rows.map((row) => row.id)).toEqual(['b']);
         expect(onBalanceUpdated).not.toHaveBeenCalled();
+    });
+
+    describe('labels', () => {
+        it('adds labels to the ticked rows, and removes them all when given none', async () => {
+            const { result } = renderBulk(
+                [transaction('a', { label_ids: ['own'] })],
+                ['a'],
+            );
+
+            await act(() =>
+                result.current.bulk.barProps.onLabelsChange(['new']),
+            );
+
+            expect(sync.updateMany).toHaveBeenLastCalledWith(['a'], {
+                add_label_ids: ['new'],
+            });
+            expect(result.current.rows[0].label_ids).toEqual(['own', 'new']);
+
+            act(() => result.current.setRowSelection({ a: true }));
+            await act(() => result.current.bulk.barProps.onLabelsChange([]));
+
+            expect(sync.updateMany).toHaveBeenLastCalledWith(['a'], {
+                label_ids: [],
+            });
+            expect(result.current.rows[0].label_ids).toEqual([]);
+        });
     });
 
     describe('my share', () => {

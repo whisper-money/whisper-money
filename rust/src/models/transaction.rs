@@ -338,6 +338,39 @@ impl Transaction {
         Ok(())
     }
 
+    /// Links the labels it lacks and leaves the rest as they are, archived and deleted ones included.
+    /// Unlike [`Self::attach_labels`], a link that already exists is skipped by the database, so two
+    /// requests adding the same label at once don't collide.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a link can't be written.
+    pub async fn add_labels(&self, label_ids: &[Uuid]) -> laravel::Result<()> {
+        if label_ids.is_empty() {
+            return Ok(());
+        }
+        let now = laravel::now().timestamp();
+        // Rising ids, as in `attach_labels`.
+        let mut ids: Vec<Uuid> = label_ids.iter().map(|_| laravel::str::uuid7()).collect();
+        ids.sort();
+        let links: Vec<_> = label_ids
+            .iter()
+            .zip(ids)
+            .map(|(label_id, id)| {
+                db::values! {
+                    id: id,
+                    label_id: *label_id,
+                    transaction_id: self.id,
+                    created_at: now,
+                    updated_at: now,
+                }
+            })
+            .collect();
+        db::table("label_transaction").insert_or_ignore(links).await?;
+
+        Ok(())
+    }
+
     /// Makes `label_ids` the transaction's only labels: links every one it lacks and drops every
     /// other link, a deleted label's included.
     ///
