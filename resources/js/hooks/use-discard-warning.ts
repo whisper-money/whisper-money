@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-interface Leave {
+export interface Leave {
     /** Whether leaving loses anything; without it, `proceed` runs at once. */
     hasChanges: boolean;
     proceed: () => void;

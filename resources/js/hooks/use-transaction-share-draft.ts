@@ -1,5 +1,5 @@
 import { useBackCloses } from '@/hooks/use-back-closes';
-import { type useDiscardWarning } from '@/hooks/use-discard-warning';
+import { type Leave } from '@/hooks/use-discard-warning';
 import {
     accountSharePercentage,
     withSharePercentage,
@@ -44,7 +44,7 @@ export function useTransactionShareDraft({
     accounts: Account[];
     open: boolean;
     /** The dialog's own (`useDiscardWarning`), as it shows one warning. */
-    leave: ReturnType<typeof useDiscardWarning>['leave'];
+    leave: (way: Leave) => void;
 }): TransactionShareDraft {
     const saved = transaction?.ownership_percentage ?? null;
     const [percentage, setPercentage] = useState<number | null>(saved);

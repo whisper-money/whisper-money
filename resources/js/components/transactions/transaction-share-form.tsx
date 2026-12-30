@@ -143,7 +143,17 @@ export function TransactionShareForm({
                         currencyCode={currencyCode}
                         disabled={disabled}
                         commitOnChange
-                        onChange={(part) => form.setAmount(part, total)}
+                        onChange={(part) => {
+                            // Leaving the field reports its amount too, and
+                            // that one, rounded to the cent, would read back
+                            // as another share: 5.01 of 10.01 is 50.05 %.
+                            if (
+                                part !== Math.abs(mine) ||
+                                form.percentage === null
+                            ) {
+                                form.setAmount(part, total);
+                            }
+                        }}
                     />
                 </div>
             </div>

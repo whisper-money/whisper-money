@@ -252,6 +252,19 @@ describe('leaving the share dialog', () => {
         expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     });
 
+    it('does not count passing through the amount without typing', () => {
+        const { onOpenChange } = renderDialog(
+            transaction({ amount: -1001, ownership_percentage: 50 }),
+        );
+        fireEvent.focus(amountField());
+        fireEvent.blur(amountField());
+
+        expect(percentageField()).toHaveValue('50');
+        pressEscape();
+        expect(warning()).toBeNull();
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
     it('stays open while saving, and asks again once the save failed', async () => {
         let failSave: () => void = () => {};
         vi.mocked(transactionSyncService.update).mockReturnValue(
