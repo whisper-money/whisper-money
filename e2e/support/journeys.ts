@@ -241,8 +241,14 @@ export async function fakeCardBrowser(): Promise<void> {
     });
 }
 
-/** Deletes the cards this test's summaries and medals left in the storage folder. */
+/**
+ * Deletes the cards this test's summaries and medals left in the storage folder. The server draws a
+ * card while it answers the page's request for the picture, so those have to finish first: one still
+ * running would write into the folder while it is deleted, or bring it back.
+ */
 export async function forgetStoredCards(): Promise<void> {
+    await requestsSettled();
+
     const storage = join(ROOT, 'storage/app');
     const folders = [
         ...(await rows('monthly_summaries')).map(({ id }) =>
