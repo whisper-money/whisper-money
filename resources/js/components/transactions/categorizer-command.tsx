@@ -1,6 +1,5 @@
 import { CategoryIcon } from '@/components/shared/category-combobox';
 import {
-    Command,
     CommandGroup,
     CommandInput,
     CommandItem,
@@ -8,12 +7,16 @@ import {
 } from '@/components/ui/command';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
 import { Kbd } from '@/components/ui/kbd';
+import {
+    NAVIGATION_KEYS,
+    TreeSearchCommand,
+} from '@/components/ui/tree-search-command';
 import { type AnimationState } from '@/hooks/use-categorize-transactions';
 import {
     buildCategoryTree,
     type CategoryNode,
+    findFirstCategoryMatch,
     flattenCategoryTree,
-    getCategoryPath,
     groupCategoryTree,
     searchCategoryTree,
 } from '@/lib/category-tree';
@@ -29,9 +32,6 @@ import {
     useMemo,
     useState,
 } from 'react';
-
-/** Keys cmdk moves the highlight with. */
-const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
 
 interface CategorizerCommandProps {
     sortedCategories: Category[];
@@ -68,6 +68,13 @@ export function CategorizerCommand({
         () => groupCategoryTree(visibleCategories),
         [visibleCategories],
     );
+
+    // The groups list the loose categories last, so the first match on screen
+    // is not always the first one in the tree.
+    const firstMatch = findFirstCategoryMatch(
+        groups.flatMap((group) => group.categories),
+        searchValue,
+    )?.id;
 
     // cmdk highlights the first row on its own, so Enter would file the
     // transaction under whatever sorts first. Nothing is highlighted until the
@@ -124,9 +131,10 @@ export function CategorizerCommand({
                     <Kbd>⏎</Kbd>
                 </p>
             </div>
-            <Command
+            <TreeSearchCommand
+                query={searchValue}
+                firstMatch={firstMatch}
                 className="rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
-                shouldFilter={false}
                 value={hasChosenRow ? highlighted : ''}
                 onValueChange={setHighlighted}
                 onKeyDown={handleKeyDown}
@@ -162,10 +170,7 @@ export function CategorizerCommand({
                                     key={category.id}
                                     category={category}
                                     indent={group.parent ? category.depth : 0}
-                                    value={getCategoryPath(
-                                        category.id,
-                                        sortedCategories,
-                                    )}
+                                    value={category.id}
                                     onSelect={() => onCategorySelect(category)}
                                     disabled={
                                         animationState !== 'idle' || disabled
@@ -175,7 +180,7 @@ export function CategorizerCommand({
                         </CommandGroup>
                     ))}
                 </CommandList>
-            </Command>
+            </TreeSearchCommand>
 
             <style>{`
                 @keyframes categorizer-command-enter {

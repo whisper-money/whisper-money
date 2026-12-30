@@ -13,10 +13,12 @@ import {
     CommandItem,
     CommandList,
 } from '@/components/ui/command';
+import { TreeSearchCommand } from '@/components/ui/tree-search-command';
 import {
     buildCategoryTree,
     type CategoryNode,
     categorySelectionState,
+    findFirstCategoryMatch,
     flattenCategoryTree,
     searchCategoryTree,
     toggleCategorySelection,
@@ -118,7 +120,10 @@ export function CategoryFacetList({
     }
 
     return (
-        <Command shouldFilter={false}>
+        <TreeSearchCommand
+            query={search}
+            firstMatch={findFirstCategoryMatch(categoryTree, search)?.id}
+        >
             <CommandInput
                 placeholder={__('Search categories...')}
                 value={search}
@@ -134,6 +139,7 @@ export function CategoryFacetList({
                 )}
                 {showUncategorizedRow && (
                     <CommandItem
+                        value={UNCATEGORIZED_CATEGORY_ID}
                         onSelect={() => toggle(UNCATEGORIZED_CATEGORY_ID)}
                     >
                         <Checkbox
@@ -191,7 +197,7 @@ export function CategoryFacetList({
                     );
                 })}
             </CommandList>
-        </Command>
+        </TreeSearchCommand>
     );
 }
 
