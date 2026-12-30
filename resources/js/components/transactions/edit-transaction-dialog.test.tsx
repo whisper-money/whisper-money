@@ -283,6 +283,16 @@ describe('EditTransactionDialog', () => {
         expect(header).toHaveValue(longDescription);
         expect(header.className).not.toContain('truncate');
         expect(screen.getAllByText(longDescription)).toHaveLength(1);
+
+        // What makes it as tall as its text is a hidden copy of the current
+        // value, which nothing but the layout may notice.
+        const copy = header.nextElementSibling;
+        expect(copy).toHaveAttribute('aria-hidden', 'true');
+        expect(copy).toHaveAttribute('data-value', longDescription);
+
+        fireEvent.change(header, { target: { value: 'Rent\nJune' } });
+        expect(header).toHaveValue('Rent June');
+        expect(copy).toHaveAttribute('data-value', 'Rent June');
     });
 
     const checkingAccount = {
