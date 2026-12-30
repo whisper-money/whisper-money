@@ -96,7 +96,6 @@ import {
 import {
     useEffect,
     useEffectEvent,
-    useLayoutEffect,
     useRef,
     useState,
     type ReactNode,
@@ -172,6 +171,11 @@ function SettingsGroup({ children }: { children: ReactNode }) {
         </Card>
     );
 }
+
+// Everything that decides where the title's text wraps and how tall it is, shared
+// by the textarea and the hidden copy that sizes it.
+const TITLE_TEXT_CLASS =
+    'px-2 py-1 text-lg leading-snug font-semibold break-words md:text-lg';
 
 /** A small text action sitting under a field: More options, Split, the details. */
 const INLINE_ACTION_CLASS = '-ml-2 w-fit px-2 text-muted-foreground';
@@ -327,7 +331,6 @@ export function EditTransactionDialog({
     const amountInputRef = useRef<HTMLInputElement>(null);
     const formRef = useRef<HTMLFormElement>(null);
     const notesRef = useRef<HTMLTextAreaElement>(null);
-    const titleRef = useRef<HTMLTextAreaElement>(null);
     const sourceDetailsRef = useRef<HTMLDivElement>(null);
     const saveShortcut = useShortcutHint('transaction-dialog.save');
     const addNoteShortcut = useShortcutHint('transaction-dialog.add-note');
@@ -468,18 +471,6 @@ export function EditTransactionDialog({
         userCurrencyCode,
         duplicateFrom,
     ]);
-
-    // The title textarea grows with the description so a long bank concept
-    // shows whole; measured here rather than with CSS field-sizing, which
-    // Firefox lacks. It remounts when the share view closes.
-    useLayoutEffect(() => {
-        const textarea = titleRef.current;
-
-        if (textarea) {
-            textarea.style.height = 'auto';
-            textarea.style.height = `${textarea.scrollHeight}px`;
-        }
-    }, [description, open, share.isViewOpen]);
 
     useEffect(() => {
         if (!focusAmountAfterSave || isSubmitting) {
@@ -1200,38 +1191,54 @@ export function EditTransactionDialog({
             <FormLabel htmlFor="description" className="sr-only">
                 {__('Description')}
             </FormLabel>
-            <Textarea
-                id="description"
-                ref={titleRef}
-                rows={1}
-                value={description}
-                onChange={(e) =>
-                    setDescription(e.target.value.replace(/\s*\n\s*/g, ' '))
-                }
-                onKeyDown={(e) => {
-                    // ⌘/Ctrl+Enter is the save shortcut's, and an Enter that
-                    // confirms an IME composition is the keyboard's.
-                    if (
-                        e.key !== 'Enter' ||
-                        e.metaKey ||
-                        e.ctrlKey ||
-                        e.nativeEvent.isComposing
-                    ) {
-                        return;
+            {/* The textarea shares its grid cell with a hidden copy of its text, so
+                the browser keeps it as tall as the text at any width or font;
+                CSS field-sizing would do, but Firefox lacks it. The copy ends in
+                a space so that an empty one is still a line tall. */}
+            <div className="-mx-2 grid grid-cols-1 *:col-start-1 *:row-start-1">
+                <Textarea
+                    id="description"
+                    rows={1}
+                    value={description}
+                    onChange={(e) =>
+                        setDescription(e.target.value.replace(/\s*\n\s*/g, ' '))
                     }
+                    onKeyDown={(e) => {
+                        // ⌘/Ctrl+Enter is the save shortcut's, and an Enter that
+                        // confirms an IME composition is the keyboard's.
+                        if (
+                            e.key !== 'Enter' ||
+                            e.metaKey ||
+                            e.ctrlKey ||
+                            e.nativeEvent.isComposing
+                        ) {
+                            return;
+                        }
 
-                    e.preventDefault();
+                        e.preventDefault();
 
-                    if (!e.shiftKey) {
-                        formRef.current?.requestSubmit();
-                    }
-                }}
-                placeholder={__('Transaction description')}
-                disabled={isSubmitting}
-                required
-                data-testid="transaction-header-description"
-                className="-mx-2 min-h-0 w-[calc(100%+1rem)] resize-none border-dashed border-transparent border-b-input bg-transparent px-2 py-1 text-lg leading-snug font-semibold break-words shadow-none hover:border-solid hover:border-input focus-visible:border-solid md:text-lg"
-            />
+                        if (!e.shiftKey) {
+                            formRef.current?.requestSubmit();
+                        }
+                    }}
+                    placeholder={__('Transaction description')}
+                    disabled={isSubmitting}
+                    required
+                    data-testid="transaction-header-description"
+                    className={cn(
+                        TITLE_TEXT_CLASS,
+                        'min-h-0 resize-none border-dashed border-transparent border-b-input bg-transparent shadow-none hover:border-solid hover:border-input focus-visible:border-solid',
+                    )}
+                />
+                <div
+                    aria-hidden
+                    data-value={description}
+                    className={cn(
+                        TITLE_TEXT_CLASS,
+                        "invisible border whitespace-pre-wrap after:content-[attr(data-value)_'_']",
+                    )}
+                />
+            </div>
         </div>
     );
 
