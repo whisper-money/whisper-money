@@ -47,6 +47,7 @@ let shown = false;
 /** What the toast says while it is up; `shown` stays set once it is gone. */
 let current: Prompt | null = null;
 
+/** Set from the last modal starting to close until the prompt may come back. */
 let returnTimer: number | undefined;
 
 let refreshTimer: number | undefined;
@@ -71,7 +72,8 @@ function close(): void {
 /**
  * Puts the current prompt on screen, or updates it there. Under a modal it is
  * hidden in place rather than dismissed: raised again, it would land in front
- * of the toast that tells how the save went.
+ * of the toast that tells how the save went. Except in front of an older toast,
+ * which sonner blanks for as long as anything is before it, hidden or not.
  */
 function publish(): void {
     if (current === null) {
@@ -79,10 +81,22 @@ function publish(): void {
     }
 
     const prompt = current;
-    const isCovered = shortcutRegistry.isModalOpen();
+    const isCovered =
+        shortcutRegistry.isModalOpen() || returnTimer !== undefined;
 
-    if (isCovered && !toast.getToasts().some(({ id }) => id === TOAST_ID)) {
-        return;
+    if (isCovered) {
+        // Oldest first.
+        const ids = toast.getToasts().map(({ id }) => id);
+
+        if (!ids.includes(TOAST_ID)) {
+            return;
+        }
+
+        if (ids.length > 1 && ids.at(-1) === TOAST_ID) {
+            toast.dismiss(TOAST_ID);
+
+            return;
+        }
     }
 
     toast.custom(() => <UncategorizedToastBody prompt={prompt} />, {
@@ -96,11 +110,15 @@ function publish(): void {
 
 function followModals(isOpen: boolean): void {
     window.clearTimeout(returnTimer);
+    returnTimer = undefined;
 
     if (isOpen) {
         publish();
     } else {
-        returnTimer = window.setTimeout(publish, RETURN_DELAY_MS);
+        returnTimer = window.setTimeout(() => {
+            returnTimer = undefined;
+            publish();
+        }, RETURN_DELAY_MS);
     }
 }
 

@@ -350,6 +350,49 @@ describe('UncategorizedToast and modals', () => {
         expect(axios.post).not.toHaveBeenCalled();
     });
 
+    it('stays hidden when the server answers while the modal animates out', async () => {
+        const shell = await mountWithDialogs();
+        const { recordManualCategorization } =
+            await import('@/lib/manual-categorization');
+        const { rerender } = render(shell('none'));
+        await wait();
+        rerender(shell('outer'));
+        recordManualCategorization();
+        await wait();
+
+        rerender(shell('none'));
+        const options = inertia.reload.mock.lastCall?.[0] as ReloadOptions;
+        act(() =>
+            options.onSuccess({
+                props: { challenges: challenges({ count: 3, medal: null }) },
+            }),
+        );
+        await act(() => vi.advanceTimersByTimeAsync(300));
+        expect(slot()).not.toBeVisible();
+
+        await wait();
+        expect(slot()).toBeVisible();
+    });
+
+    it('leaves the front of the stack to an older toast', async () => {
+        const shell = await mountWithDialogs();
+        toast.loading('Applying rules…');
+        const { rerender } = render(shell('none'));
+        await wait();
+        const older = () =>
+            screen.getByText('Applying rules…').closest('[data-sonner-toast]');
+        expect(older()).toHaveAttribute('data-front', 'false');
+
+        rerender(shell('outer'));
+        await wait();
+        expect(slot()).toBeNull();
+        expect(older()).toHaveAttribute('data-front', 'true');
+
+        rerender(shell('none'));
+        await wait();
+        expect(slot()).toBeVisible();
+    });
+
     it('waits for the modal to close when raised under one', async () => {
         const shell = await mountWithDialogs();
         const { rerender } = render(shell('outer'));
