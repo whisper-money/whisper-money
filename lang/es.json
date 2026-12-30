@@ -4931,6 +4931,9 @@
 
     "Simulation not saved": "Simulación sin guardar",
     "Discard": "Descartar",
+    "Discard changes?": "¿Descartar los cambios?",
+    "You have changes you haven't saved.": "Tienes cambios sin guardar.",
+    "Keep editing": "Seguir editando",
     "Keep it in my plan": "Guardar en mi plan",
     "in :month": "en :month",
     "from :month": "desde :month",

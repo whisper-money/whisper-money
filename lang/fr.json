@@ -3633,6 +3633,9 @@
 
     "Simulation not saved": "Simulation non enregistrée",
     "Discard": "Abandonner",
+    "Discard changes?": "Abandonner les modifications ?",
+    "You have changes you haven't saved.": "Vous avez des modifications non enregistrées.",
+    "Keep editing": "Continuer la modification",
     "Keep it in my plan": "Garder dans mon plan",
     "in :month": "en :month",
     "from :month": "à partir de :month",

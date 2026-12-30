@@ -22,6 +22,9 @@ export interface TransactionShareDraft {
     closeView: () => void;
     /** Takes the share picked in the view and goes back to the form. */
     apply: (percentage: number | null) => void;
+    /** Whether closing would lose a share, applied or only picked in the view. */
+    isDirty: boolean;
+    setHasUnappliedPick: (hasUnappliedPick: boolean) => void;
     /** What Save sends: the share, only when it changed. */
     changes: () => { ownership_percentage?: number | null };
     /** The saved row with its share, as the update response leaves it out. */
@@ -41,6 +44,7 @@ export function useTransactionShareDraft({
     const saved = transaction?.ownership_percentage ?? null;
     const [percentage, setPercentage] = useState<number | null>(saved);
     const [isViewOpen, setIsViewOpen] = useState(false);
+    const [hasUnappliedPick, setHasUnappliedPick] = useState(false);
 
     // Every opening starts from the row as saved, on the form.
     const editedTransactionId = open && transaction ? transaction.id : null;
@@ -74,6 +78,8 @@ export function useTransactionShareDraft({
             setPercentage(picked);
             setIsViewOpen(false);
         },
+        isDirty: changed || hasUnappliedPick,
+        setHasUnappliedPick,
         changes: () => (changed ? { ownership_percentage: percentage } : {}),
         applyTo: (row) =>
             changed ? withSharePercentage(row, percentage, accountShare) : row,
