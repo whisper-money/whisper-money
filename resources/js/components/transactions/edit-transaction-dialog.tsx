@@ -431,8 +431,8 @@ export function EditTransactionDialog({
      * first when there are changes to lose.
      */
     function leave(next?: () => void) {
-        // A save on its way can't be discarded any more, and closes the dialog
-        // itself when it lands.
+        // A save on its way can't be discarded any more, and if it fails the
+        // form has to be here to try again.
         if (isSubmitting) {
             return;
         }
