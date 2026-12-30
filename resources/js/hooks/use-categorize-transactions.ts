@@ -1,5 +1,6 @@
 import type { AutomateCategorizationCandidate } from '@/components/automation-rules/automate-categorization-dialog';
 import { showAutomatizeToast } from '@/lib/automatize-toast';
+import { announceCategorized } from '@/lib/manual-categorization';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Account, type Bank } from '@/types/account';
 import { type Category } from '@/types/category';
@@ -218,6 +219,7 @@ export function useCategorizeTransactions({
                     category_id: category.id,
                 });
 
+                announceCategorized();
                 updateCategoryUsageOrder(category.id);
                 setCategoryUsageOrder(getCategoryUsageOrder());
                 setCategorizedCount((prev) => prev + 1);
