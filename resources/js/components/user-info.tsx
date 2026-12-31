@@ -32,6 +32,29 @@ export const tailwindColorClasses = [
 ];
 /* eslint-enable no-restricted-syntax */
 
+/** The user's face, drawn from the name. */
+export function UserAvatar({
+    name,
+    size = 32,
+}: {
+    name: string;
+    /** In pixels. */
+    size?: number;
+}) {
+    return (
+        <Avatar style={{ width: size, height: size }}>
+            <Facehash
+                name={name}
+                size={size}
+                colorClasses={tailwindColorClasses}
+                intensity3d="dramatic"
+                className="rounded-full"
+                enableBlink
+            />
+        </Avatar>
+    );
+}
+
 export function UserInfo({
     user,
     showEmail = false,
@@ -43,16 +66,7 @@ export function UserInfo({
 }) {
     return (
         <>
-            <Avatar>
-                <Facehash
-                    name={user.name}
-                    size={32}
-                    colorClasses={tailwindColorClasses}
-                    intensity3d="dramatic"
-                    className="rounded-full"
-                    enableBlink
-                />
-            </Avatar>
+            <UserAvatar name={user.name} />
 
             <div
                 className={cn([
