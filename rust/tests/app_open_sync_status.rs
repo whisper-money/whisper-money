@@ -767,7 +767,7 @@ async fn what_a_scheduled_sync_brought_is_shown_until_seen(app: Application) -> 
     let newer = status_seen(&app, &user, &news["result_at"]).await;
     assert!(newer["result_at"].as_str() > news["result_at"].as_str());
     assert_eq!(newer["transactions"]["count"], 1);
-    assert_eq!(change(&newer, "Alpha"), json!([2, 10_000, 9_800]));
+    assert_eq!(change(&newer, "Alpha"), json!([0, 10_000, 9_800]));
     assert_eq!(status(&app, &user).await["transactions"]["count"], 3);
     // Not a time: as nothing.
     assert_eq!(
@@ -830,6 +830,8 @@ async fn a_partial_round_counts_the_news_of_the_banks_it_did_not_ask(app: Applic
         (&json!("running"), &Value::Null)
     );
     assert_eq!(running["banks"].as_array().map(Vec::len), Some(1));
+    assert_eq!(change(&running, "Recent")[0], 2);
+    assert_eq!(running["transactions"]["count"], 0);
     sync(&app, queued(&queue, 1).await.remove(0), "20", 1).await;
 
     let finished = status(&app, &user).await;

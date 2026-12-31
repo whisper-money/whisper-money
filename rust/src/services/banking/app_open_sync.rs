@@ -144,7 +144,8 @@ pub struct Status {
     /// When the latest result there is to see ended: the round, or a scheduled sync of `others` that
     /// brought transactions. The app sends it back as `seen_until` once the user has seen it.
     result_at: Option<Timestamp>,
-    /// Those of `banks` and `others` the user hasn't seen, or all once they have seen everything.
+    /// Those of `banks` and `others` the user hasn't seen, or all once they have seen everything. Only
+    /// those of `banks` while the round runs.
     transactions: NewTransactions,
 }
 
@@ -169,7 +170,8 @@ struct OtherBank {
     name: String,
     logo: Option<String>,
     updated_at: Option<Timestamp>,
-    /// Those its last sync brought, when it was a scheduled one.
+    /// Those its last sync brought, when it was a scheduled one: none if the user has seen them and there
+    /// is something newer, as in `transactions`.
     new_transactions: usize,
     accounts: Vec<AccountStatus>,
 }
@@ -604,7 +606,7 @@ impl Status {
     pub async fn of(user: &User, seen_until: Option<Timestamp>) -> laravel::Result<Self> {
         let (mut status, mut results) = match Round::of(user.id).await? {
             Some(round) => Self::of_round(user, &round).await?,
-            None => (Self::none(), Vec::new()),
+            None => (Self::none(), BTreeMap::new()),
         };
         if !user.is_restricted_shared_account(&Accounts::current().await?) {
             let (others, scheduled) = OtherBank::all_but(&status.banks, user).await?;
@@ -613,20 +615,32 @@ impl Status {
         }
 
         if status.state != RoundState::Running {
-            let news = results.iter().filter(|result| result.new_transactions > 0);
+            let news = results.values().filter(|result| result.new_transactions > 0);
             status.result_at = news.map(|result| result.finished_at).chain(status.result_at).max();
         }
         let is_seen = |at: Timestamp| seen_until.is_some_and(|seen_until| at <= seen_until);
         if !status.result_at.is_some_and(is_seen) {
-            results.retain(|result| !is_seen(result.finished_at));
+            results.retain(|_, result| !is_seen(result.finished_at));
+            // Each bank's count is of the same ones as the total.
+            let count = |id: &Uuid| results.get(id).map_or(0, |result| result.new_transactions);
+            for bank in &mut status.banks {
+                bank.new_transactions = count(&bank.id);
+            }
+            for bank in &mut status.others {
+                bank.new_transactions = count(&bank.id);
+            }
         }
-        status.transactions = NewTransactions::of(user, &results).await?;
+        if status.state == RoundState::Running {
+            // Beside the banks being asked, those of another would look like theirs.
+            results.retain(|id, _| status.banks.iter().any(|bank| bank.id == *id));
+        }
+        status.transactions = NewTransactions::of(user, results.values()).await?;
 
         Ok(status)
     }
 
     /// The round, but for its transactions, and the results of its banks.
-    async fn of_round(user: &User, round: &Round) -> laravel::Result<(Self, Vec<BankResult>)> {
+    async fn of_round(user: &User, round: &Round) -> laravel::Result<(Self, BTreeMap<Uuid, BankResult>)> {
         let is_overdue = laravel::now().timestamp() >= round.deadline();
         let asked = &round.banks;
         let results: Vec<Option<BankResult>> =
@@ -646,7 +660,7 @@ impl Status {
             })
             .collect();
         if banks.is_empty() {
-            return Ok((Self::none(), Vec::new()));
+            return Ok((Self::none(), BTreeMap::new()));
         }
 
         let answered: Option<Vec<Timestamp>> = banks
@@ -699,7 +713,12 @@ impl Status {
             ..Self::none()
         };
 
-        Ok((status, banks.into_iter().filter_map(|(_, _, result)| result).collect()))
+        let results = banks
+            .into_iter()
+            .filter_map(|(connection, _, result)| Some((connection.id, result?)))
+            .collect();
+
+        Ok((status, results))
     }
 
     fn none() -> Self {
@@ -778,7 +797,7 @@ impl BankStatus {
 impl OtherBank {
     /// Those that have synced and don't need their user, who is told about the broken ones elsewhere.
     /// With what the last sync of each brought, for those it is known of.
-    async fn all_but(asked: &[BankStatus], user: &User) -> laravel::Result<(Vec<Self>, Vec<BankResult>)> {
+    async fn all_but(asked: &[BankStatus], user: &User) -> laravel::Result<(Vec<Self>, BTreeMap<Uuid, BankResult>)> {
         let needing_user = db::table("banking_connections")
             .select(["id"])
             .filter(BankingConnection::user_id.eq(user.id) & BankingConnection::requiring_user_action());
@@ -790,7 +809,7 @@ impl OtherBank {
         )
         .await?;
         if connections.is_empty() {
-            return Ok((Vec::new(), Vec::new()));
+            return Ok((Vec::new(), BTreeMap::new()));
         }
 
         let ids: Vec<Uuid> = connections.iter().map(|connection| connection.id).collect();
@@ -815,10 +834,12 @@ impl OtherBank {
             })
             .collect();
 
-        Ok((
-            others,
-            scheduled.into_values().map(|scheduled| scheduled.result).collect(),
-        ))
+        let results = scheduled
+            .into_iter()
+            .map(|(id, scheduled)| (id, scheduled.result))
+            .collect();
+
+        Ok((others, results))
     }
 }
 
@@ -852,8 +873,8 @@ impl AccountStatus {
 }
 
 impl NewTransactions {
-    async fn of(user: &User, results: &[BankResult]) -> laravel::Result<Self> {
-        let results: Vec<&BankResult> = results.iter().filter(|result| result.new_transactions > 0).collect();
+    async fn of<'a>(user: &User, results: impl Iterator<Item = &'a BankResult>) -> laravel::Result<Self> {
+        let results: Vec<&BankResult> = results.filter(|result| result.new_transactions > 0).collect();
         if results.is_empty() {
             return Ok(Self::default());
         }

@@ -436,9 +436,7 @@ it('reads like a result without a round when a scheduled sync brought news', () 
     fireEvent.click(chip());
     expect(sync.markSyncViewed).toHaveBeenCalled();
     const panel = document.querySelector('section')!;
-    expect(panel).toHaveTextContent(
-        /^7 new transactionsUpdated 12 minutes agoThe latest 1Groceries/,
-    );
+    expect(panel).toHaveTextContent(/^7 new transactionsThe latest 1Groceries/);
     expect(panel).toHaveTextContent(
         'Bank account 1 · 7 new · Updated 12 minutes ago€50.00-€10.00',
     );
@@ -453,7 +451,10 @@ it('reads like a result without a round when a scheduled sync brought news', () 
     const seen = show([], 7, { state: 'none', isViewed: true, others });
     expect(chip()).toHaveTextContent('Updated 12 minutes ago');
     fireEvent.click(chip());
-    expect(chip()).toHaveTextContent('7 new');
+    expect(chip()).toHaveTextContent('Updated 12 minutes ago');
+    expect(document.querySelector('section')).toHaveTextContent(
+        /^Updated 12 minutes agoThe latest 1Groceries/,
+    );
     seen.unmount();
 
     device.isMobile = true;

@@ -45,7 +45,11 @@ export function updatedText(time: string, now: number): string {
         : __('Updated just now');
 }
 
-export function panelTitle(round: SyncRound, now: number): string {
+export function panelTitle(
+    round: SyncRound,
+    now: number,
+    isSeen: boolean,
+): string {
     const { state, banks, transactions } = round;
     const { count } = transactions;
 
@@ -55,14 +59,15 @@ export function panelTitle(round: SyncRound, now: number): string {
             : __('Updating your accounts');
     }
 
-    if (count > 0) {
+    if (count > 0 && !isSeen) {
         return count === 1
             ? __('1 new transaction')
             : __(':count new transactions', { count });
     }
 
-    // No bank was asked: how old it is, and no claim that it is the latest.
-    if (state === 'none') {
+    // No bank was asked, or what they brought was seen: how old it is, and no
+    // claim that it is the latest.
+    if (state === 'none' || count > 0) {
         return updatedText(lastUpdate(round), now);
     }
 
@@ -297,10 +302,12 @@ function BankRow({
 export function AppOpenSyncPanel({
     round,
     now,
+    isSeen,
     onNavigate,
 }: {
     round: SyncRound;
     now: number;
+    isSeen: boolean;
     onNavigate: () => void;
 }) {
     const { count, newest, url } = round.transactions;
@@ -310,13 +317,11 @@ export function AppOpenSyncPanel({
         <div className="flex flex-col md:max-h-(--radix-popover-content-available-height) md:overflow-y-auto">
             <div className="flex flex-col gap-0.5 px-4 pt-3.5 pb-3">
                 <span className="text-sm leading-[18px] font-semibold">
-                    {panelTitle(round, now)}
+                    {panelTitle(round, now, isSeen)}
                 </span>
-                {(round.state !== 'none' || count > 0) && (
+                {round.state !== 'none' && (
                     <span className="text-xs leading-4 text-pretty text-muted-foreground">
-                        {round.state === 'none'
-                            ? updatedText(lastUpdate(round), now)
-                            : panelSummary(round)}
+                        {panelSummary(round)}
                     </span>
                 )}
             </div>

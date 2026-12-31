@@ -183,13 +183,12 @@ function RoundChip({ round }: { round: SyncRound }) {
     const isMobile = useIsMobile();
     const now = useNow();
     const [open, setOpen] = useState(false);
+    const [wasViewed, setWasViewed] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const isRunning = round.state === 'running';
     const { count } = round.transactions;
-    // Opening it brings the result back, but for "all up to date" when no bank
-    // was asked.
-    const isQuiet =
-        isViewed && (!open || (round.state === 'none' && count === 0));
+    // It stays loud until closed the first time, and is no news the next.
+    const isQuiet = isViewed && (!open || wasViewed);
     const result = isRunning ? progressText(round) : resultText(round);
     const full =
         isQuiet && isUpdated(round)
@@ -244,8 +243,13 @@ function RoundChip({ round }: { round: SyncRound }) {
             </span>
             <AdaptivePopover
                 open={open}
-                onOpenChange={setOpen}
-                title={panelTitle(round, now)}
+                onOpenChange={(isOpening) => {
+                    if (isOpening) {
+                        setWasViewed(isViewed);
+                    }
+                    setOpen(isOpening);
+                }}
+                title={panelTitle(round, now, wasViewed)}
                 trigger={
                     <button
                         type="button"
@@ -317,6 +321,7 @@ function RoundChip({ round }: { round: SyncRound }) {
                 <AppOpenSyncPanel
                     round={round}
                     now={now}
+                    isSeen={wasViewed}
                     onNavigate={() => setOpen(false)}
                 />
             </AdaptivePopover>
