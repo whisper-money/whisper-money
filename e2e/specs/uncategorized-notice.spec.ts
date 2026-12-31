@@ -109,3 +109,20 @@ test('is out of the way of the full-screen flows, and back after them', async ({
     await page.locator('header a').first().click();
     await expect(notice(page)).toBeVisible();
 });
+
+test('stays centered above the tab bar at every width that shows it', async ({
+    page,
+}) => {
+    const tabBar = page.locator('[data-test="mobile-nav"]');
+
+    // Resized live, as unfolding a phone does. Sonner's own mobile styles end
+    // at 600px, and the tab bar at 768px.
+    for (const width of [600, 601, 767, 390]) {
+        await page.setViewportSize({ width, height: 700 });
+        await expect(tabBar).toBeVisible();
+        await expectAbove(notice(page), tabBar);
+
+        const { x, width: noticeWidth } = (await notice(page).boundingBox())!;
+        expect(Math.abs(x + noticeWidth / 2 - width / 2)).toBeLessThan(1);
+    }
+});

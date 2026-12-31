@@ -303,6 +303,32 @@ body:not(:has([data-slot='sidebar-wrapper'])) [data-sonner-toaster],
     --notice-room: 0px;
 }
 
+/*
+ * Where the toasts rest (components/app-toaster.tsx): the corner, or centered
+ * above the tab bar for as long as that shows (`md:hidden`).
+ */
+[data-sonner-toaster] {
+    --toast-bottom: 24px;
+    --toast-right: 24px;
+}
+
+@variant max-md {
+    [data-sonner-toaster] {
+        --toast-bottom: 110px;
+        --toast-right: calc(50% - var(--width) / 2);
+    }
+
+    /* Unlike the tab bar, the selection bar sits above the safe area. */
+    body:has([data-test='mobile-bulk-actions-bar']) [data-sonner-toaster] {
+        --toast-bottom: calc(110px + var(--safe-area-bottom));
+    }
+
+    /* A custom toast is as wide as its text, and so off center. */
+    [data-sonner-toast] {
+        width: 100%;
+    }
+}
+
 /* The other toasts slide when the notice comes or goes under them. */
 @media (prefers-reduced-motion: no-preference) {
     [data-sonner-toaster][data-y-position='bottom'] {
