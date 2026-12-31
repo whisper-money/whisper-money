@@ -489,6 +489,7 @@ fn converter_code(asset: &str) -> &str {
     match asset {
         "XBT" => "BTC",
         "XDG" => "DOGE",
+        "NANO" => "XNO",
         other => other,
     }
 }

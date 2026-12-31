@@ -281,6 +281,32 @@ async fn prices_a_deposit_the_rate_provider_cannot_value_on_its_date_at_todays_k
 }
 
 #[laravel::test]
+async fn prices_a_nano_deposit_at_its_date_under_the_rate_providers_xno_code(_app: Application) -> laravel::Result<()> {
+    let (connection, account) = kraken_account().await?;
+    // 2026-12-28 10:00 UTC.
+    #[allow(clippy::cast_precision_loss)]
+    let deposited_at = (NEW_YEAR + 361 * 86_400 + 10 * 3_600) as f64;
+    let _kraken = with_rates(
+        fake_kraken(
+            json!({ "NANO": "100" }),
+            &[("NANOEUR", "0.3")],
+            json!({ "L1": ledger_entry("NANO", "100", deposited_at, "deposit") }),
+            json!({}),
+        ),
+        &[("XNO:2026-12-28", 0.2)],
+    );
+
+    sync(&connection, &account, true).await?;
+
+    // Worth 100 * 0.3 today on Kraken, 100 * 0.2 the day it was deposited.
+    let balance = only_balance(&account).await?;
+    assert_eq!(balance.balance, 3_000);
+    assert_eq!(balance.invested_amount, Some(2_000));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_staking_move_booked_as_withdrawal_plus_a_staked_deposit_cancels_out(
     _app: Application,
 ) -> laravel::Result<()> {
