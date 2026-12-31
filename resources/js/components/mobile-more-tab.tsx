@@ -23,11 +23,11 @@ export const MOBILE_TAB_LABEL_CLASS =
     'text-[11px] leading-none font-medium whitespace-nowrap text-primary';
 
 /**
- * The bar's last tab, the user's avatar with a label: it opens the user menu's sheet, which holds
- * what the four tabs leave out (Budgets, Connections, and Accounts when
- * Forecast took its place), the Organize pages, settings, profile and plan.
- * It is the phone's only way into that menu. A dot says a connection inside
- * needs the user.
+ * The bar's last tab, the user's avatar with a label: it opens the user
+ * menu's sheet, which holds what the four tabs leave out (Budgets,
+ * Connections, and Accounts when Forecast took its place), the Organize pages,
+ * settings, profile and plan. It is the phone's only way into that menu. A dot
+ * says a connection inside needs the user.
  */
 export function MobileMoreTab({
     label,
