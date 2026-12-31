@@ -874,7 +874,7 @@ async fn only_the_last_sync_is_told_and_only_if_it_was_a_scheduled_update(app: A
 
     // Superseded: the connection isn't left synced by it.
     let (superseded, _) = connection(&user, "Superseded", "EUR").await?;
-    app_open_sync::start_scheduled(&superseded).await;
+    app_open_sync::start_scheduled(&superseded, laravel::now().timestamp()).await;
     app_open_sync::record_scheduled(&superseded, &Answer::Served(Vec::new())).await;
     assert!(!cache::has(&format!("banking:scheduled-sync:result:{}", superseded.id)).await?);
 
@@ -922,7 +922,7 @@ async fn a_finished_round_shows_the_scheduled_sync_that_came_after(app: Applicat
     let queue = queue::fake();
     let user = user().await?;
     let (alpha, account) = connection(&user, "Alpha", "EUR").await?;
-    connection(&user, "Beta", "EUR").await?;
+    let (beta, _) = connection(&user, "Beta", "EUR").await?;
     with_balance(&account, 10_000).await?;
     status(&app, &user).await;
     for job in queued(&queue, 2).await {
@@ -947,6 +947,13 @@ async fn a_finished_round_shows_the_scheduled_sync_that_came_after(app: Applicat
     let unseen = status_seen(&app, &user, &round["result_at"]).await;
     assert_eq!(unseen["transactions"]["count"], 2);
 
+    // One more without news leaves nothing new to see.
+    let beta = beta.fresh().await?.expect("Beta");
+    sync(&app, scheduled(&beta), "90", 0).await;
+    let quiet = status(&app, &user).await;
+    assert_eq!(quiet["result_at"], reopened["result_at"]);
+    assert_eq!(change(&quiet, "Beta")[0], 0);
+
     Ok(())
 }
 
@@ -962,7 +969,7 @@ async fn a_retry_tells_what_the_first_attempt_wrote_too(app: Application) -> lar
         let (connection, account) = connection(&user, name, "EUR").await?;
         with_balance(&account, 1_000).await?;
         if is_started {
-            app_open_sync::start_scheduled(&connection).await;
+            app_open_sync::start_scheduled(&connection, laravel::now().timestamp()).await;
         }
         create!(Transaction::factory() {
             user_id: user.id, account_id: account.id, source: TransactionSource::EnableBanking,
@@ -984,6 +991,35 @@ async fn a_retry_tells_what_the_first_attempt_wrote_too(app: Application) -> lar
 
         assert_eq!(change(&status(&app, &user).await, name), expected, "{name}");
     }
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_bank_that_gives_a_round_nothing_keeps_the_news_of_its_last_sync(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = user().await?;
+    let (connection, _) = connection(&user, "Bank", "EUR").await?;
+    sync(&app, scheduled(&connection), "10", 2).await;
+    app.travel(20.minutes());
+    status(&app, &user).await;
+    {
+        let _bank = bank(&connection, refusal(503), refusal(503));
+        app.job(queued(&queue, 1).await.remove(0)).await.assert_succeeded();
+    }
+
+    let finished = status(&app, &user).await;
+    assert_eq!(finished["banks"][0]["state"], "no_answer");
+    assert_eq!(finished["banks"][0]["new_transactions"], 2);
+    assert_eq!(finished["transactions"]["count"], 2);
+
+    cache::put(
+        &format!("banking:scheduled-sync:result:{}", connection.id),
+        json!({ "from": "another version" }),
+        1.hours(),
+    )
+    .await?;
+    assert_eq!(status(&app, &user).await["transactions"]["count"], 0);
 
     Ok(())
 }

@@ -257,7 +257,11 @@ pub async fn queue(connections: &[BankingConnection], psu_headers: &PsuHeaders) 
 }
 
 fn this_second() -> Timestamp {
-    Timestamp::from_second(laravel::now().timestamp().as_second()).expect("now is a time")
+    whole_seconds(laravel::now().timestamp())
+}
+
+fn whole_seconds(time: Timestamp) -> Timestamp {
+    Timestamp::from_second(time.as_second()).expect("a time without its fraction is one")
 }
 
 impl Round {
@@ -378,12 +382,12 @@ async fn try_record(connection: &BankingConnection, answer: &Answer) -> laravel:
     Ok(())
 }
 
-/// Notes how a scheduled sync of `connection` finds it, on its first attempt. It never fails, as
-/// [`record`].
-pub async fn start_scheduled(connection: &BankingConnection) {
+/// Notes how a scheduled sync of `connection` that starts at `started_at` finds it, on its first attempt.
+/// It never fails, as [`record`].
+pub async fn start_scheduled(connection: &BankingConnection, started_at: Timestamp) {
     let noted = async {
         let start = ScheduledStart {
-            started_at: this_second(),
+            started_at: whole_seconds(started_at),
             balances: balances_of(connection.user_id, &[connection.id]).await?,
         };
 
@@ -430,14 +434,15 @@ impl ScheduledSync {
         if connections.is_empty() {
             return Ok(BTreeMap::new());
         }
-        let stored: Vec<Option<Self>> =
+        // One that can't be read, from another version, is only one less to show.
+        let stored: Vec<Option<Value>> =
             cache::many(connections.iter().map(|connection| scheduled_key(connection.id))).await?;
 
         Ok(connections
             .iter()
             .zip(stored)
             .filter_map(|(connection, scheduled)| {
-                let scheduled = scheduled?;
+                let scheduled: Self = serde_json::from_value(scheduled?).ok()?;
                 // The column rounds to whole seconds.
                 let gap = connection.last_synced_at?.as_second() - scheduled.synced_at.as_second();
 
@@ -609,7 +614,7 @@ impl Status {
 
         if status.state != RoundState::Running {
             let news = results.iter().filter(|result| result.new_transactions > 0);
-            status.result_at = news.map(|result| result.finished_at).chain(status.finished_at).max();
+            status.result_at = news.map(|result| result.finished_at).chain(status.result_at).max();
         }
         let is_seen = |at: Timestamp| seen_until.is_some_and(|seen_until| at <= seen_until);
         if !status.result_at.is_some_and(is_seen) {
@@ -652,18 +657,25 @@ impl Status {
             Some(finished) => finished.into_iter().max(),
             None => is_overdue.then(|| round.deadline()),
         };
+        // One without news, after it, is nothing more to see.
+        let result_at = finished_at;
         // The round outlives its result: a scheduled sync may have come after it.
         if finished_at.is_some() {
             let mut scheduled = ScheduledSync::latest_of(&connections).await?;
             for (connection, balances, result) in &mut banks {
+                let Some(latest) = scheduled.remove(&connection.id) else {
+                    continue;
+                };
                 let since = result.as_ref().map_or(round.started_at, |result| result.finished_at);
-                if let Some(newer) = scheduled
-                    .remove(&connection.id)
-                    .filter(|scheduled| scheduled.result.finished_at > since)
+                let state = result.as_ref().map_or(BankState::NoAnswer, |result| result.state);
+                if latest.result.finished_at >= since {
+                    finished_at = finished_at.max(Some(latest.result.finished_at));
+                    *balances = latest.balances;
+                    *result = Some(latest.result);
+                } else if state != BankState::Done && result.as_ref().is_none_or(|result| result.new_transactions == 0)
                 {
-                    finished_at = finished_at.max(Some(newer.result.finished_at));
-                    *balances = newer.balances;
-                    *result = Some(newer.result);
+                    // It gave the round nothing: what that sync brought is still its latest news.
+                    *result = Some(BankResult { state, ..latest.result });
                 }
             }
         }
@@ -677,6 +689,7 @@ impl Status {
             id: Some(round.id),
             started_at: Some(round.started_at),
             finished_at,
+            result_at,
             banks: banks
                 .iter()
                 .map(|(connection, before, result)| {

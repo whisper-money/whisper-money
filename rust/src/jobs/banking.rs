@@ -414,7 +414,7 @@ impl SyncRun {
         // What an import brings isn't news.
         let is_scheduled_update = self.trigger == BankingSyncTrigger::Scheduled && !is_first_sync;
         if is_scheduled_update && self.attempt == 1 {
-            app_open_sync::start_scheduled(&self.connection).await;
+            app_open_sync::start_scheduled(&self.connection, synced_at).await;
         }
         let synced = match self.connection.provider {
             BankingProvider::Wise => wise::sync(&self.connection, is_first_sync).await,
