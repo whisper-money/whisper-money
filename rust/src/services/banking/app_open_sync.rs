@@ -4,6 +4,9 @@
 //! The round is the cooldown: claiming its key both starts it and publishes it with its banks, so
 //! nobody finds one claimed but not yet announced. From then on nobody rewrites it: each bank's result
 //! has a key of its own, however many workers finish at once.
+//!
+//! What a scheduled sync brought is kept too, for the connections a round doesn't ask because that sync
+//! was just before it.
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -37,6 +40,9 @@ const DEADLINE_SECONDS: i64 = 120;
 
 /// How many of its newest transactions a round shows.
 const NEWEST_SHOWN: usize = 4;
+
+/// How long what a scheduled sync brought is news.
+const SCHEDULED_HOURS: i64 = 24;
 
 /// A user's round, as its cache key holds it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -98,6 +104,24 @@ struct BankResult {
     days: Option<(Date, Date)>,
 }
 
+/// A connection as a scheduled sync found it, kept for its retry: a first attempt may have written part
+/// of what the bank gave.
+#[derive(Debug, Serialize, Deserialize)]
+struct ScheduledStart {
+    started_at: Timestamp,
+    balances: Balances,
+}
+
+/// What a connection's latest scheduled sync changed.
+#[derive(Debug, Serialize, Deserialize)]
+struct ScheduledSync {
+    /// The `last_synced_at` it left: another one means that a later sync came after.
+    synced_at: Timestamp,
+    /// Each account's balance before the sync.
+    balances: Balances,
+    result: BankResult,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum RoundState {
@@ -117,6 +141,10 @@ pub struct Status {
     /// The user's other working connections, which the round didn't ask, or all when there is none.
     /// Apart from `banks`: a page from before they were sent counts every one of those as asked.
     others: Vec<OtherBank>,
+    /// When the latest result there is to see ended: the round, or a scheduled sync of `others` that
+    /// brought transactions. The app sends it back as `seen_until` once the user has seen it.
+    result_at: Option<Timestamp>,
+    /// Those of `banks` and `others` the user hasn't seen, or all once they have seen everything.
     transactions: NewTransactions,
 }
 
@@ -141,6 +169,8 @@ struct OtherBank {
     name: String,
     logo: Option<String>,
     updated_at: Option<Timestamp>,
+    /// Those its last sync brought, when it was a scheduled one.
+    new_transactions: usize,
     accounts: Vec<AccountStatus>,
 }
 
@@ -149,7 +179,7 @@ struct AccountStatus {
     id: Uuid,
     name: String,
     currency: String,
-    /// Unknown for a connection the round didn't ask.
+    /// Unknown for a connection the round didn't ask, unless its last sync was a scheduled one.
     balance_before: Option<i64>,
     balance_after: Option<i64>,
 }
@@ -260,6 +290,14 @@ fn result_key(connection_id: Uuid) -> String {
     format!("banking:app-open-sync:result:{connection_id}")
 }
 
+fn scheduled_start_key(connection_id: Uuid) -> String {
+    format!("banking:scheduled-sync:start:{connection_id}")
+}
+
+fn scheduled_key(connection_id: Uuid) -> String {
+    format!("banking:scheduled-sync:result:{connection_id}")
+}
+
 /// The user's connections meeting `condition` that still sync, by name.
 async fn active_connections(user: &User, condition: Condition) -> laravel::Result<Vec<ConnectionRow>> {
     let connections = connection_rows(user, BankingConnection::syncable_state() & condition).await?;
@@ -338,6 +376,88 @@ async fn try_record(connection: &BankingConnection, answer: &Answer) -> laravel:
     }
 
     Ok(())
+}
+
+/// Notes how a scheduled sync of `connection` finds it, on its first attempt. It never fails, as
+/// [`record`].
+pub async fn start_scheduled(connection: &BankingConnection) {
+    let noted = async {
+        let start = ScheduledStart {
+            started_at: this_second(),
+            balances: balances_of(connection.user_id, &[connection.id]).await?,
+        };
+
+        cache::put(&scheduled_start_key(connection.id), &start, 30.minutes()).await
+    };
+    if let Err(error) = noted.await {
+        tracing::warn!(%error, connection_id = %connection.id, "The start of a scheduled sync was not noted");
+    }
+}
+
+/// Keeps what a scheduled sync of `connection` changed, if its bank answered. It never fails, as
+/// [`record`].
+pub async fn record_scheduled(connection: &BankingConnection, answer: &Answer) {
+    if let Err(error) = try_record_scheduled(connection, answer).await {
+        tracing::warn!(%error, connection_id = %connection.id, "The result of a scheduled sync was not recorded");
+    }
+}
+
+async fn try_record_scheduled(connection: &BankingConnection, answer: &Answer) -> laravel::Result<()> {
+    // Without a start, a worker from before this was recorded made the first attempt.
+    let Some(start) = cache::pull::<ScheduledStart>(&scheduled_start_key(connection.id)).await? else {
+        return Ok(());
+    };
+    // A superseded run leaves the connection as it was: nothing of it is the latest sync.
+    let Some(synced_at) = connection.last_synced_at.filter(|at| *at >= start.started_at) else {
+        return Ok(());
+    };
+    if !matches!(answer, Answer::Served(_)) {
+        return Ok(());
+    }
+
+    let scheduled = ScheduledSync {
+        synced_at,
+        balances: start.balances,
+        result: BankResult::of(connection, answer, start.started_at).await?,
+    };
+
+    cache::put(&scheduled_key(connection.id), &scheduled, SCHEDULED_HOURS.hours()).await
+}
+
+impl ScheduledSync {
+    /// Of these connections, what those whose last sync was a scheduled one got from it.
+    async fn latest_of(connections: &[ConnectionRow]) -> laravel::Result<BTreeMap<Uuid, Self>> {
+        if connections.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let stored: Vec<Option<Self>> =
+            cache::many(connections.iter().map(|connection| scheduled_key(connection.id))).await?;
+
+        Ok(connections
+            .iter()
+            .zip(stored)
+            .filter_map(|(connection, scheduled)| {
+                let scheduled = scheduled?;
+                // The column rounds to whole seconds.
+                let gap = connection.last_synced_at?.as_second() - scheduled.synced_at.as_second();
+
+                (gap.abs() <= 1).then_some((connection.id, scheduled))
+            })
+            .collect())
+    }
+
+    /// The balances before it that `current` can be compared with: of the accounts still at the balance
+    /// it left them, and not one the user has changed since.
+    fn balances_before(&self, current: &Balances) -> Balances {
+        self.balances
+            .iter()
+            .filter(|(id, _)| {
+                let left = self.result.balances.get(id);
+                left.is_some() && left == current.get(id)
+            })
+            .map(|(id, balance)| (*id, balance.clone()))
+            .collect()
+    }
 }
 
 impl BankResult {
@@ -426,8 +546,8 @@ struct NewRow {
     transaction_date: Date,
 }
 
-/// What the bank sent since the round started, newest first. Only the round's own sync can have
-/// brought it: a connection syncs once at a time, and wasn't synced in the minutes before.
+/// What the bank sent since the sync started, newest first. Only that sync can have brought it: a
+/// connection syncs once at a time, and wasn't synced in the minutes before.
 async fn new_transactions(connection: &BankingConnection, since: Timestamp) -> laravel::Result<Vec<NewRow>> {
     let Some(source) = connection.provider.transaction_source() else {
         return Ok(Vec::new());
@@ -470,24 +590,38 @@ struct AccountRow {
 }
 
 impl Status {
-    /// The user's round, and their connections it didn't ask.
+    /// The user's round, and their connections it didn't ask. `seen_until` is the `result_at` of the
+    /// latest answer the user has seen the result of.
     ///
     /// # Errors
     ///
     /// Fails when the config, the cache or the user's rows can't be read.
-    pub async fn of(user: &User) -> laravel::Result<Self> {
-        let mut status = match Round::of(user.id).await? {
+    pub async fn of(user: &User, seen_until: Option<Timestamp>) -> laravel::Result<Self> {
+        let (mut status, mut results) = match Round::of(user.id).await? {
             Some(round) => Self::of_round(user, &round).await?,
-            None => Self::none(),
+            None => (Self::none(), Vec::new()),
         };
         if !user.is_restricted_shared_account(&Accounts::current().await?) {
-            status.others = OtherBank::all_but(&status.banks, user).await?;
+            let (others, scheduled) = OtherBank::all_but(&status.banks, user).await?;
+            status.others = others;
+            results.extend(scheduled);
         }
+
+        if status.state != RoundState::Running {
+            let news = results.iter().filter(|result| result.new_transactions > 0);
+            status.result_at = news.map(|result| result.finished_at).chain(status.finished_at).max();
+        }
+        let is_seen = |at: Timestamp| seen_until.is_some_and(|seen_until| at <= seen_until);
+        if !status.result_at.is_some_and(is_seen) {
+            results.retain(|result| !is_seen(result.finished_at));
+        }
+        status.transactions = NewTransactions::of(user, &results).await?;
 
         Ok(status)
     }
 
-    async fn of_round(user: &User, round: &Round) -> laravel::Result<Self> {
+    /// The round, but for its transactions, and the results of its banks.
+    async fn of_round(user: &User, round: &Round) -> laravel::Result<(Self, Vec<BankResult>)> {
         let is_overdue = laravel::now().timestamp() >= round.deadline();
         let asked = &round.banks;
         let results: Vec<Option<BankResult>> =
@@ -496,30 +630,45 @@ impl Status {
         let connections = connection_rows(user, BankingConnection::id.is_in(ids.clone())).await?;
         let accounts = account_rows(user, ids).await?;
         // By name, and without those the user deleted meanwhile.
-        let banks: Vec<(&ConnectionRow, &AskedBank, Option<&BankResult>)> = connections
+        let mut banks: Vec<(&ConnectionRow, Balances, Option<BankResult>)> = connections
             .iter()
             .filter_map(|connection| {
                 let (bank, result) = asked
                     .iter()
                     .zip(&results)
                     .find(|(bank, _)| bank.connection_id == connection.id)?;
-                Some((connection, bank, result.as_ref()))
+                Some((connection, bank.balances.clone(), result.clone()))
             })
             .collect();
         if banks.is_empty() {
-            return Ok(Self::none());
+            return Ok((Self::none(), Vec::new()));
         }
 
         let answered: Option<Vec<Timestamp>> = banks
             .iter()
-            .map(|(_, _, result)| result.map(|result| result.finished_at))
+            .map(|(_, _, result)| result.as_ref().map(|result| result.finished_at))
             .collect();
-        let finished_at = match answered {
+        let mut finished_at = match answered {
             Some(finished) => finished.into_iter().max(),
             None => is_overdue.then(|| round.deadline()),
         };
+        // The round outlives its result: a scheduled sync may have come after it.
+        if finished_at.is_some() {
+            let mut scheduled = ScheduledSync::latest_of(&connections).await?;
+            for (connection, balances, result) in &mut banks {
+                let since = result.as_ref().map_or(round.started_at, |result| result.finished_at);
+                if let Some(newer) = scheduled
+                    .remove(&connection.id)
+                    .filter(|scheduled| scheduled.result.finished_at > since)
+                {
+                    finished_at = finished_at.max(Some(newer.result.finished_at));
+                    *balances = newer.balances;
+                    *result = Some(newer.result);
+                }
+            }
+        }
 
-        Ok(Self {
+        let status = Self {
             state: if finished_at.is_some() {
                 RoundState::Finished
             } else {
@@ -530,11 +679,14 @@ impl Status {
             finished_at,
             banks: banks
                 .iter()
-                .map(|(connection, asked, result)| BankStatus::of(connection, asked, *result, &accounts, is_overdue))
+                .map(|(connection, before, result)| {
+                    BankStatus::of(connection, before, result.as_ref(), &accounts, is_overdue)
+                })
                 .collect(),
-            others: Vec::new(),
-            transactions: NewTransactions::of(user, banks.iter().filter_map(|(_, _, result)| *result)).await?,
-        })
+            ..Self::none()
+        };
+
+        Ok((status, banks.into_iter().filter_map(|(_, _, result)| result).collect()))
     }
 
     fn none() -> Self {
@@ -545,6 +697,7 @@ impl Status {
             finished_at: None,
             banks: Vec::new(),
             others: Vec::new(),
+            result_at: None,
             transactions: NewTransactions::default(),
         }
     }
@@ -578,7 +731,7 @@ async fn account_rows(user: &User, connection_ids: Vec<Uuid>) -> laravel::Result
 impl BankStatus {
     fn of(
         connection: &ConnectionRow,
-        asked: &AskedBank,
+        before: &Balances,
         result: Option<&BankResult>,
         accounts: &[AccountRow],
         is_overdue: bool,
@@ -592,7 +745,7 @@ impl BankStatus {
         let accounts = AccountStatus::of(
             connection,
             accounts,
-            done.map(|_| &asked.balances),
+            done.map(|_| before),
             done.map(|result| &result.balances),
         );
 
@@ -611,7 +764,8 @@ impl BankStatus {
 
 impl OtherBank {
     /// Those that have synced and don't need their user, who is told about the broken ones elsewhere.
-    async fn all_but(asked: &[BankStatus], user: &User) -> laravel::Result<Vec<Self>> {
+    /// With what the last sync of each brought, for those it is known of.
+    async fn all_but(asked: &[BankStatus], user: &User) -> laravel::Result<(Vec<Self>, Vec<BankResult>)> {
         let needing_user = db::table("banking_connections")
             .select(["id"])
             .filter(BankingConnection::user_id.eq(user.id) & BankingConnection::requiring_user_action());
@@ -623,23 +777,35 @@ impl OtherBank {
         )
         .await?;
         if connections.is_empty() {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), Vec::new()));
         }
 
         let ids: Vec<Uuid> = connections.iter().map(|connection| connection.id).collect();
         let balances = balances_of(user.id, &ids).await?;
         let accounts = account_rows(user, ids).await?;
+        let scheduled = ScheduledSync::latest_of(&connections).await?;
 
-        Ok(connections
+        let others = connections
             .into_iter()
-            .map(|connection| Self {
-                accounts: AccountStatus::of(&connection, &accounts, None, Some(&balances)),
-                id: connection.id,
-                name: connection.aspsp_name,
-                logo: connection.aspsp_logo,
-                updated_at: connection.last_synced_at,
+            .map(|connection| {
+                let scheduled = scheduled.get(&connection.id);
+                let before = scheduled.map(|scheduled| scheduled.balances_before(&balances));
+
+                Self {
+                    accounts: AccountStatus::of(&connection, &accounts, before.as_ref(), Some(&balances)),
+                    id: connection.id,
+                    name: connection.aspsp_name,
+                    logo: connection.aspsp_logo,
+                    updated_at: connection.last_synced_at,
+                    new_transactions: scheduled.map_or(0, |scheduled| scheduled.result.new_transactions),
+                }
             })
-            .collect())
+            .collect();
+
+        Ok((
+            others,
+            scheduled.into_values().map(|scheduled| scheduled.result).collect(),
+        ))
     }
 }
 
@@ -673,8 +839,8 @@ impl AccountStatus {
 }
 
 impl NewTransactions {
-    async fn of<'a>(user: &User, results: impl Iterator<Item = &'a BankResult>) -> laravel::Result<Self> {
-        let results: Vec<&BankResult> = results.filter(|result| result.new_transactions > 0).collect();
+    async fn of(user: &User, results: &[BankResult]) -> laravel::Result<Self> {
+        let results: Vec<&BankResult> = results.iter().filter(|result| result.new_transactions > 0).collect();
         if results.is_empty() {
             return Ok(Self::default());
         }

@@ -185,15 +185,18 @@ function RoundChip({ round }: { round: SyncRound }) {
     const [open, setOpen] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const isRunning = round.state === 'running';
-    // Without a round there is no result for opening it to bring back.
-    const isQuiet = isViewed && (!open || round.state === 'none');
+    const { count } = round.transactions;
+    // Opening it brings the result back, but for "all up to date" when no bank
+    // was asked.
+    const isQuiet =
+        isViewed && (!open || (round.state === 'none' && count === 0));
     const result = isRunning ? progressText(round) : resultText(round);
     const full =
         isQuiet && isUpdated(round)
             ? { text: updatedText(lastUpdate(round), now) }
             : result;
     const sentence = [full.text, full.note].filter(Boolean).join(' · ');
-    const hasNews = !isRunning && !isQuiet && round.transactions.count > 0;
+    const hasNews = !isRunning && !isQuiet && count > 0;
     const compact = compactText(round, full, isQuiet);
     const tight = tightText(round, hasNews);
     const leftOut = isRunning ? undefined : notUpdatedNote(round);

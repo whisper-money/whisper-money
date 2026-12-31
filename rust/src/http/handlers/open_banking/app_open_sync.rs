@@ -2,10 +2,18 @@
 
 use laravel::prelude::*;
 use laravel::task;
+use laravel::time::Timestamp;
 
 use crate::models::User;
 use crate::services::banking::app_open_sync::{self, Status};
 use crate::services::banking::psu_headers::PsuHeaders;
+
+#[laravel::query]
+pub struct StatusQuery {
+    /// The `result_at` of the last answer whose result the user saw, as this device remembers it. Text,
+    /// so that one that isn't a time counts as none.
+    seen_until: Option<String>,
+}
 
 /// The user's round, which this request starts when it is due, and the connections it didn't ask.
 ///
@@ -16,7 +24,11 @@ use crate::services::banking::psu_headers::PsuHeaders;
 /// running: asking later on could start another in mid-visit.
 ///
 /// The path ends in `/status`, which the service worker never answers from its cache.
-pub async fn show(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Status>> {
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    Query(query): Query<StatusQuery>,
+    request: Request,
+) -> laravel::Result<Json<Status>> {
     let connections = app_open_sync::claim(&user).await?;
     if !connections.is_empty() {
         let psu_headers = PsuHeaders::from_request(&request);
@@ -26,5 +38,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
         })?;
     }
 
-    Ok(Json(Status::of(&user).await?))
+    let seen_until = query.seen_until.and_then(|time| time.parse::<Timestamp>().ok());
+
+    Ok(Json(Status::of(&user, seen_until).await?))
 }

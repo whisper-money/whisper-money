@@ -252,6 +252,73 @@ describe('the connections no round asked', () => {
     });
 });
 
+describe('what scheduled syncs brought', () => {
+    const others = [
+        {
+            id: 'bank-2',
+            name: 'Beta',
+            logo: null,
+            updated_at: '2026-12-27T09:48:00Z',
+            new_transactions: 7,
+            accounts: [],
+        },
+    ];
+    const news = (resultAt: string | null, overrides = {}) => ({
+        ...NONE,
+        others,
+        result_at: resultAt,
+        transactions: { count: 7, newest: [], url: null },
+        ...overrides,
+    });
+    const load = async (data: unknown) => {
+        get.mockImplementation(() => answer(data));
+        const store = await loadDocument();
+        store.followAppOpenSync('user-1');
+        await wait(0);
+
+        return store;
+    };
+    const lastAsked = () => get.mock.lastCall?.[1].params.seen_until;
+
+    it('is news without a round, until seen or something newer comes', async () => {
+        const first = await load(news('2026-12-27T09:48:00Z'));
+        expect(lastAsked()).toBeNull();
+        expect(first.shown.current.isViewed).toBe(false);
+        first.markSyncViewed();
+
+        const reloaded = await load(news('2026-12-27T09:48:00Z'));
+        expect(lastAsked()).toBe('2026-12-27T09:48:00Z');
+        expect(reloaded.shown.current.isViewed).toBe(true);
+
+        const newer = await load(news('2026-12-27T09:58:00Z'));
+        expect(newer.shown.current.isViewed).toBe(false);
+    });
+
+    it('is not brought back by the end of the round it was seen in', async () => {
+        const first = await load(
+            news('2026-12-27T09:50:00Z', {
+                state: 'finished',
+                id: 'round-1',
+                finished_at: '2026-12-27T09:50:00Z',
+            }),
+        );
+        first.markSyncViewed();
+
+        const later = await load(news('2026-12-27T09:48:00Z'));
+        expect(later.shown.current.isViewed).toBe(true);
+    });
+
+    it('is not brought back by a tab that shows an older one', async () => {
+        const older = await load(news('2026-12-27T09:48:00Z'));
+        const newer = await load(news('2026-12-27T09:58:00Z'));
+        newer.markSyncViewed();
+        older.markSyncViewed();
+        await load(NONE);
+
+        expect(lastAsked()).toBe('2026-12-27T09:58:00Z');
+    });
+});
+
 describe('a result', () => {
     it('is read out once', async () => {
         get.mockImplementationOnce(() => answer(round()));
@@ -283,7 +350,7 @@ describe('a result', () => {
         expect(refreshShownPage).not.toHaveBeenCalled();
 
         get.mockImplementation(() =>
-            answer({ ...finished('2026-12-27T09:50:00Z'), id: 'round-2' }),
+            answer({ ...finished('2026-12-27T09:55:00Z'), id: 'round-2' }),
         );
         const next = await loadDocument();
         next.followAppOpenSync('user-1');
