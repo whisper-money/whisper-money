@@ -59,12 +59,24 @@ export interface SyncedTransaction {
     date: string;
 }
 
-export interface SyncRound {
-    state: 'running' | 'finished';
+/** A working connection the round did not ask, as its last sync left it. */
+export interface OtherBank {
     id: string;
-    started_at: string;
+    name: string;
+    logo: string | null;
+    updated_at: string;
+    accounts: SyncedAccount[];
+}
+
+export interface SyncRound {
+    /** `none`: no bank was asked, and there are only `others` to show. */
+    state: 'none' | 'running' | 'finished';
+    id: string | null;
+    started_at: string | null;
     finished_at: string | null;
+    /** The ones asked, which the counts and the result are about. */
     banks: SyncedBank[];
+    others: OtherBank[];
     transactions: {
         count: number;
         newest: SyncedTransaction[];
@@ -99,9 +111,9 @@ export function onlyNeedsReconnecting({ banks }: SyncRound): boolean {
 }
 
 interface AppOpenSync {
-    /** Null while there is no round to show. */
+    /** Null while there is nothing to show. */
     round: SyncRound | null;
-    /** The user has already seen how this round ended. */
+    /** The user has already seen how this round ended, or there was none. */
     isViewed: boolean;
 }
 
@@ -122,13 +134,19 @@ let isWatchingUser = false;
 
 const listeners = new Set<() => void>();
 
-function show(round: SyncRound | null): void {
+function show(answer: SyncRound | null): void {
+    // A server from before `others` doesn't send them.
+    const round = answer && { ...answer, others: answer.others ?? [] };
+
     snapshot =
-        round === null || round.banks.length === 0 || asking === null
+        round === null ||
+        round.banks.length + round.others.length === 0 ||
+        asking === null
             ? NOTHING
             : {
                   round,
                   isViewed:
+                      round.state === 'none' ||
                       readOwnedValue(VIEWED_KEY, asking.userId) === round.id,
               };
     listeners.forEach((listener) => listener());
@@ -195,7 +213,7 @@ async function ask(current: NonNullable<typeof asking>): Promise<void> {
         }
 
         if (data?.state !== 'running') {
-            show(null);
+            show(data?.state === 'none' ? data : null);
 
             return;
         }
@@ -248,7 +266,12 @@ function endedAfterPageLoad(round: SyncRound, answeredAt: unknown): boolean {
 export function markSyncViewed(): void {
     const { round, isViewed } = snapshot;
 
-    if (round?.state !== 'finished' || isViewed || asking === null) {
+    if (
+        round?.state !== 'finished' ||
+        round.id === null ||
+        isViewed ||
+        asking === null
+    ) {
         return;
     }
 

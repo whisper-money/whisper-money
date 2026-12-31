@@ -706,8 +706,18 @@ impl BankingConnection {
     ///
     /// Fails when the owner's subscription can't be read.
     pub async fn is_off_owners_plan(&self, owner: &User) -> laravel::Result<bool> {
+        Self::is_provider_off_plan(self.provider, owner).await
+    }
+
+    /// [`BankingConnection::is_off_owners_plan`] without loading the model, which decrypts its
+    /// credentials.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the owner's subscription can't be read.
+    pub async fn is_provider_off_plan(provider: BankingProvider, owner: &User) -> laravel::Result<bool> {
         Ok(owner.has_paused_subscription().await?
-            || (self.provider.plan_feature() == PlanFeature::BankAggregator && owner.pays_latam_price().await?))
+            || (provider.plan_feature() == PlanFeature::BankAggregator && owner.pays_latam_price().await?))
     }
 
     #[must_use]
