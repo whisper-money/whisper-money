@@ -1,0 +1,64 @@
+name: Deploy Production
+
+# Puts `rust-<commit>` in production (docker/rust/README.md, "Deploying production"). rust-image.yml
+# calls it, and lets one run at a time.
+#
+# A deploy that fails is tried again 5 minutes later and, if that fails too, 10 minutes after. Each try
+# is a job, so it gets a new machine: Coolify may be out of reach of one and not of another. The first
+# two never fail, or the run would stay red after a later one deployed.
+on:
+  workflow_call:
+    secrets:
+      COOLIFY_API_URL:
+      COOLIFY_API_TOKEN:
+
+permissions:
+  contents: read
+
+jobs:
+  first-try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      result: ${{ steps.deploy.outcome }}
+    env:
+      WAIT_MINUTES: 0
+    steps: &steps
+      - name: Wait
+        # Someone who runs it again by hand doesn't wait.
+        if: env.WAIT_MINUTES != '0' && github.run_attempt == 1
+        run: sleep "${WAIT_MINUTES}m"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy to Coolify
+        id: deploy
+        continue-on-error: ${{ github.job != 'third-try' }}
+        env:
+          COOLIFY_API_URL: ${{ secrets.COOLIFY_API_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          WEB_UUID: 5nzgl3brejk3ncko2xspc3yp
+          WORKER_UUID: rkx0p2bqqqmnih4i1w7nmiwj
+          HEALTH_URL: https://whisper.money/up
+        run: docker/rust/deploy-production.sh "rust-${GITHUB_SHA::7}"
+
+  second-try:
+    needs: first-try
+    if: needs.first-try.outputs.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      result: ${{ steps.deploy.outcome }}
+    env:
+      WAIT_MINUTES: 5
+    steps: *steps
+
+  third-try:
+    needs: second-try
+    if: needs.second-try.outputs.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      WAIT_MINUTES: 10
+    steps: *steps

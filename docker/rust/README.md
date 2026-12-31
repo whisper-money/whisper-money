@@ -95,7 +95,8 @@ itself; one of docs or tests alone doesn't. Once `rust-image.yml` has pushed `ru
 runs `deploy-production.sh`, which for `wm-rust-worker` and then `wm-web` sets the tag in Coolify, deploys
 it and waits until Coolify says it finished. Last, it checks `https://whisper.money/up`. If the worker's
 deploy fails, the web isn't touched. A deploy that fails is tried again 5 minutes later and, if that
-fails too, 10 minutes after; meanwhile the deploy of a newer push waits.
+fails too, 10 minutes after, each time from a new machine (`deploy-production.yml`); meanwhile the
+deploy of a newer push waits.
 
 It needs, once:
 
@@ -130,7 +131,7 @@ healthy, both with the scheduler. Each task still runs once: the first to reach 
 
 **Rolling back.** In Coolify, set the previous `rust-<commit>` as the tag of `wm-web` and
 `wm-rust-worker` and deploy both. Don't use Coolify's Rollback button: 4.0.0 deploys the configured tag
-again, and newer versions don't keep the one you chose for the next deploy. Re-running the `deploy` job
+again, and newer versions don't keep the one you chose for the next deploy. Re-running the `deploy / first-try` job
 of that commit's run in GitHub Actions also works, for 30 days and if that run has the job. The database stays as it is: an image starts on a schema
 newer than its own. The next push to `main` deploys again, so revert the commit there too.
 
