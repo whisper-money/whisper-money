@@ -11,13 +11,34 @@ import {
 } from '@/lib/app-open-sync';
 import { cn } from '@/lib/utils';
 import { index as connectionsIndex } from '@/routes/settings/connections';
+import { formatMinutesAgo } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+const MINUTE_MS = 60_000;
 
 function newTransactionsLabel(count: number): string {
     return count === 1
         ? __('1 new (transactions)')
         : __(':count new (transactions)', { count });
+}
+
+/** When the round ended or, without one, the latest sync there was. */
+export function lastUpdate({ finished_at, others }: SyncRound): string {
+    const [latest] = others
+        .map(({ updated_at }) => updated_at)
+        .sort((a, b) => Date.parse(b) - Date.parse(a));
+
+    return finished_at ?? latest ?? '';
+}
+
+export function updatedText(time: string): string {
+    const minutes = Math.floor((Date.now() - Date.parse(time)) / MINUTE_MS);
+
+    return minutes >= 1
+        ? __('Updated :time', { time: formatMinutesAgo(minutes) })
+        : __('Updated just now');
 }
 
 export function panelTitle(round: SyncRound): string {
@@ -55,6 +76,10 @@ function panelSummary(round: SyncRound): string {
 
     if (state === 'running') {
         return __('You can keep using the app meanwhile.');
+    }
+
+    if (state === 'none') {
+        return updatedText(lastUpdate(round));
     }
 
     const balances = banks
@@ -153,6 +178,13 @@ function AccountBalance({ account }: { account: SyncedAccount }) {
     );
 }
 
+/** Several accounts are named one by one below their bank instead. */
+function onlyAccountName({
+    accounts,
+}: Pick<SyncedBank, 'accounts'>): string | null {
+    return accounts.length === 1 ? accounts[0].name : null;
+}
+
 /** What there is to say of a bank under its name. */
 function BankDetail({
     bank,
@@ -200,21 +232,20 @@ function BankDetail({
         );
     }
 
-    // Several accounts are named one by one below.
-    const name = bank.accounts.length === 1 ? bank.accounts[0].name : null;
-
-    return [name, news].filter(Boolean).join(' · ');
+    return [onlyAccountName(bank), news].filter(Boolean).join(' · ');
 }
 
 function BankRow({
     bank,
-    onNavigate,
+    detail,
+    isWaiting = false,
+    hasBalances = true,
 }: {
-    bank: SyncedBank;
-    onNavigate: () => void;
+    bank: Pick<SyncedBank, 'name' | 'logo' | 'accounts'>;
+    detail: ReactNode;
+    isWaiting?: boolean;
+    hasBalances?: boolean;
 }) {
-    const isDone = bank.state === 'done';
-
     return (
         <li className="flex flex-col gap-2 border-t px-4 py-2.5">
             <div className="flex items-center gap-3">
@@ -229,10 +260,10 @@ function BankRow({
                         {bank.name}
                     </span>
                     <span className="text-xs leading-4 break-words text-muted-foreground">
-                        <BankDetail bank={bank} onNavigate={onNavigate} />
+                        {detail}
                     </span>
                 </span>
-                {bank.state === 'waiting' && (
+                {isWaiting && (
                     <Spinner
                         role={undefined}
                         aria-label={undefined}
@@ -240,11 +271,11 @@ function BankRow({
                         className="shrink-0 motion-reduce:animate-none"
                     />
                 )}
-                {isDone && bank.accounts.length === 1 && (
+                {hasBalances && bank.accounts.length === 1 && (
                     <AccountBalance account={bank.accounts[0]} />
                 )}
             </div>
-            {isDone && bank.accounts.length > 1 && (
+            {hasBalances && bank.accounts.length > 1 && (
                 <ul className="flex flex-col gap-2 pl-11">
                     {bank.accounts.map((account) => (
                         <li key={account.id} className="flex gap-3">
@@ -260,7 +291,7 @@ function BankRow({
     );
 }
 
-/** What the round of bank syncs brought, bank by bank. */
+/** What the round of bank syncs brought, bank by bank, and the ones it did not ask. */
 export function AppOpenSyncPanel({
     round,
     onNavigate,
@@ -286,7 +317,23 @@ export function AppOpenSyncPanel({
                     <BankRow
                         key={bank.id}
                         bank={bank}
-                        onNavigate={onNavigate}
+                        detail={
+                            <BankDetail bank={bank} onNavigate={onNavigate} />
+                        }
+                        isWaiting={bank.state === 'waiting'}
+                        hasBalances={bank.state === 'done'}
+                    />
+                ))}
+                {round.others.map((bank) => (
+                    <BankRow
+                        key={bank.id}
+                        bank={bank}
+                        detail={[
+                            onlyAccountName(bank),
+                            updatedText(bank.updated_at),
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
                     />
                 ))}
             </ul>

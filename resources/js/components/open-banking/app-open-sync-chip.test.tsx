@@ -1,4 +1,4 @@
-import type { SyncedBank, SyncRound } from '@/lib/app-open-sync';
+import type { OtherBank, SyncedBank, SyncRound } from '@/lib/app-open-sync';
 import { setTranslations } from '@/utils/i18n';
 import {
     act,
@@ -86,7 +86,11 @@ const BROKEN = bank({ name: 'Gamma', state: 'needs_user', accounts: [] });
 function show(
     banks: SyncedBank[],
     count = 0,
-    { state = 'finished' as SyncRound['state'], isViewed = false } = {},
+    {
+        state = 'finished' as SyncRound['state'],
+        isViewed = false,
+        others = [] as OtherBank[],
+    } = {},
 ) {
     sync.state = {
         isViewed,
@@ -96,6 +100,7 @@ function show(
             started_at: new Date().toISOString(),
             finished_at: state === 'finished' ? new Date().toISOString() : null,
             banks,
+            others,
             transactions: {
                 count,
                 newest: count
@@ -331,6 +336,64 @@ it('shows a running round and one without news', () => {
         /All up to date.*no new transactions.*No changes/,
     );
     expect(screen.queryByRole('link')).toBeNull();
+});
+
+function other(name: string, minutesAgo: number, count = 1): OtherBank {
+    return {
+        id: name,
+        name,
+        logo: null,
+        updated_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+        accounts: Array.from({ length: count }, (_, n) => ({
+            id: `${name}-${n}`,
+            name: `${name} account ${n + 1}`,
+            currency: 'EUR',
+            balance_before: null,
+            balance_after: 5000,
+        })),
+    };
+}
+
+it('draws a quiet chip without a round, from the latest sync', () => {
+    const others = [other('Limited', 300), other('Recent', 12, 2)];
+    const desktop = show([], 0, { state: 'none', isViewed: true, others });
+    expect(chip()).toHaveTextContent('Updated 12 minutes ago');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    fireEvent.click(chip());
+    const panel = document.querySelector('section')!;
+    expect(panel).toHaveTextContent(/^All up to dateUpdated 12 minutes ago/);
+    expect(panel).toHaveTextContent(
+        'Limited account 1 · Updated 5 hours ago€50.00',
+    );
+    expect(panel).toHaveTextContent(
+        'RecentUpdated 12 minutes agoRecent account 1€50.00Recent account 2€50.00',
+    );
+    expect(panel).not.toHaveTextContent('No changes');
+    desktop.unmount();
+
+    device.isMobile = true;
+    show([], 0, { state: 'none', isViewed: true, others });
+    expect(chip().textContent).toBe('Up to date');
+});
+
+it('lists the connections a round did not ask without counting them', () => {
+    const others = [other('Broker', 15), other('Exchange', 15)];
+    const running = show([bank(), WAITING], 0, { state: 'running', others });
+    expect(chip()).toHaveTextContent('Updating1 of 2');
+    running.unmount();
+
+    show([bank()], 0, { others });
+    expect(chip()).toHaveTextContent('All up to date');
+    fireEvent.click(chip());
+    const panel = document.querySelector('section')!;
+    expect(panel).toHaveTextContent('Your banks have no new transactions.');
+    expect(panel).toHaveTextContent(
+        'Broker account 1 · Updated 15 minutes ago',
+    );
+    expect(panel).toHaveTextContent(
+        'Exchange account 1 · Updated 15 minutes ago',
+    );
 });
 
 it('masks every amount in privacy mode', () => {

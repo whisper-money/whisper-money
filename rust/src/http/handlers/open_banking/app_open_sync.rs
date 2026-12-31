@@ -7,7 +7,7 @@ use crate::models::User;
 use crate::services::banking::app_open_sync::{self, Status};
 use crate::services::banking::psu_headers::PsuHeaders;
 
-/// The user's round, which this request starts when it is due.
+/// The user's round, which this request starts when it is due, and the connections it didn't ask.
 ///
 /// The service worker draws a cached page before the page load behind it reaches
 /// [`sync_banks_on_app_open`](crate::http::middleware::sync_banks_on_app_open), so the page may ask

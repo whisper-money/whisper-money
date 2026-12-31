@@ -25,6 +25,7 @@ function round(overrides: Partial<SyncRound> = {}): SyncRound {
                 accounts: [],
             },
         ],
+        others: [],
         transactions: { count: 0, newest: [], url: null },
         ...overrides,
     };
@@ -211,6 +212,43 @@ describe('asking', () => {
 
         expect(shown.current.round).toBeNull();
         expect(get).toHaveBeenCalledOnce();
+    });
+});
+
+describe('the connections no round asked', () => {
+    const others = [
+        {
+            id: 'bank-2',
+            name: 'Beta',
+            logo: null,
+            updated_at: '2026-12-27T09:48:00Z',
+            accounts: [],
+        },
+    ];
+
+    it('are shown quietly without a round, asking once', async () => {
+        get.mockImplementation(() => answer({ ...NONE, others }));
+        const { followAppOpenSync, shown, takeSyncAnnouncement } =
+            await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(60_000);
+
+        expect(shown.current.round?.others).toEqual(others);
+        expect(shown.current.isViewed).toBe(true);
+        expect(get).toHaveBeenCalledOnce();
+        expect(refreshShownPage).not.toHaveBeenCalled();
+        expect(takeSyncAnnouncement()).toBe(false);
+    });
+
+    it('may be missing from the answer of an older server', async () => {
+        get.mockImplementation(() => answer({ ...round(), others: undefined }));
+        const { followAppOpenSync, shown } = await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(0);
+
+        expect(shown.current.round?.others).toEqual([]);
     });
 });
 

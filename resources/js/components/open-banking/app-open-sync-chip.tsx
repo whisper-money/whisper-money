@@ -13,12 +13,16 @@ import {
 } from '@/lib/app-open-sync';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
-import { formatMinutesAgo } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { usePage } from '@inertiajs/react';
 import { CircleCheckIcon, CircleMinusIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { AppOpenSyncPanel, panelTitle } from './app-open-sync-panel';
+import {
+    AppOpenSyncPanel,
+    lastUpdate,
+    panelTitle,
+    updatedText,
+} from './app-open-sync-panel';
 
 const MINUTE_MS = 60_000;
 
@@ -51,9 +55,12 @@ function notUpdatedNote(round: SyncRound): string | undefined {
         : undefined;
 }
 
-/** Whether any bank answered: without one there is no "updated" to claim. */
-function isUpdated({ banks }: SyncRound): boolean {
-    return banks.some(({ state }) => state === 'done');
+/**
+ * Whether any bank answered: without one there is no "updated" to claim. With
+ * no round, what there is to show is what their last syncs left.
+ */
+function isUpdated({ state, banks }: SyncRound): boolean {
+    return state === 'none' || banks.some((bank) => bank.state === 'done');
 }
 
 function progressText({ banks }: SyncRound): ChipText {
@@ -92,22 +99,6 @@ function resultText(round: SyncRound): ChipText {
     return isUpdated(round) || areAllBanks(round)
         ? { text: __('Nothing new'), note }
         : { text: __('Not updated'), note };
-}
-
-function minutesSince(time: string | null): number {
-    return Math.floor((Date.now() - Date.parse(time ?? '')) / MINUTE_MS);
-}
-
-/** How long ago it was, once the result has been seen. */
-function viewedText(round: SyncRound): ChipText {
-    const minutes = minutesSince(round.finished_at);
-
-    return {
-        text:
-            minutes >= 1
-                ? __('Updated :time', { time: formatMinutesAgo(minutes) })
-                : __('Updated just now'),
-    };
 }
 
 /** The phone's version: one or two words. */
@@ -163,7 +154,8 @@ function useMinuteTick(isEnabled: boolean): void {
 
 /**
  * How syncing the user's banks on opening the app is going, in the header, and
- * a panel with what it brought. Nothing at all for whoever has no round.
+ * a panel with what it brought and the connections it did not ask. Nothing at
+ * all for whoever has neither.
  */
 export function AppOpenSyncChip() {
     const { auth } = usePage<SharedData>().props;
@@ -183,7 +175,10 @@ function RoundChip({ round }: { round: SyncRound }) {
     const isRunning = round.state === 'running';
     const isQuiet = isViewed && !open;
     const result = isRunning ? progressText(round) : resultText(round);
-    const full = isQuiet && isUpdated(round) ? viewedText(round) : result;
+    const full =
+        isQuiet && isUpdated(round)
+            ? { text: updatedText(lastUpdate(round)) }
+            : result;
     const sentence = [full.text, full.note].filter(Boolean).join(' · ');
     const hasNews = !isRunning && !isQuiet && round.transactions.count > 0;
     const compact = compactText(round, full, isQuiet);
@@ -207,7 +202,8 @@ function RoundChip({ round }: { round: SyncRound }) {
     const Icon =
         hasNews || leftOut === undefined ? CircleCheckIcon : CircleMinusIcon;
 
-    useMinuteTick(isQuiet);
+    // Open, the panel says it of each connection the round did not ask.
+    useMinuteTick(isQuiet || open);
 
     useEffect(() => {
         if (open && !isRunning) {

@@ -9,7 +9,7 @@ use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 use laravel::cache;
-use laravel::db::{self, FromRow, col};
+use laravel::db::{self, Condition, FromRow, col};
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
@@ -114,6 +114,9 @@ pub struct Status {
     started_at: Option<Timestamp>,
     finished_at: Option<Timestamp>,
     banks: Vec<BankStatus>,
+    /// The user's other working connections, which the round didn't ask, or all when there is none.
+    /// Apart from `banks`: a page from before they were sent counts every one of those as asked.
+    others: Vec<OtherBank>,
     transactions: NewTransactions,
 }
 
@@ -131,11 +134,22 @@ struct BankStatus {
     accounts: Vec<AccountStatus>,
 }
 
+/// A connection the round didn't ask, as its last sync left it.
+#[derive(Debug, Serialize)]
+struct OtherBank {
+    id: Uuid,
+    name: String,
+    logo: Option<String>,
+    updated_at: Option<Timestamp>,
+    accounts: Vec<AccountStatus>,
+}
+
 #[derive(Debug, Serialize)]
 struct AccountStatus {
     id: Uuid,
     name: String,
     currency: String,
+    /// Unknown for a connection the round didn't ask.
     balance_before: Option<i64>,
     balance_after: Option<i64>,
 }
@@ -177,7 +191,7 @@ pub async fn claim(user: &User) -> laravel::Result<Vec<BankingConnection>> {
 
     let mut banks = Vec::with_capacity(connections.len());
     for connection in &connections {
-        let balances = balances_of(connection).await.unwrap_or_else(|error| {
+        let balances = balances_of(user.id, &[connection.id]).await.unwrap_or_else(|error| {
             tracing::warn!(%error, connection_id = %connection.id, "The balances before an app-open sync were not read");
             Balances::new()
         });
@@ -246,28 +260,36 @@ fn result_key(connection_id: Uuid) -> String {
     format!("banking:app-open-sync:result:{connection_id}")
 }
 
-async fn due_connections(user: &User) -> laravel::Result<Vec<BankingConnection>> {
-    let recently = laravel::now().timestamp() - RECENTLY_SYNCED_MINUTES.minutes();
-    let connections = BankingConnection::query()
-        .filter(
-            BankingConnection::user_id.eq(user.id)
-                & BankingConnection::not_deleted()
-                & BankingConnection::syncable_state()
-                & BankingConnection::not_synced_since(recently),
-        )
-        .get()
-        .await?;
+/// The user's connections meeting `condition` that still sync, by name.
+async fn active_connections(user: &User, condition: Condition) -> laravel::Result<Vec<ConnectionRow>> {
+    let connections = connection_rows(user, BankingConnection::syncable_state() & condition).await?;
     // The API-key providers work without Enable Banking's credentials.
     let has_enable_banking = Services::current().await?.open_banking_enabled;
-    let mut due = Vec::with_capacity(connections.len());
+    let mut active = Vec::with_capacity(connections.len());
     for connection in connections {
         let provider = connection.provider;
-        let is_reachable = (provider.uses_api_key() || has_enable_banking)
-            && (provider.meters_background_access() || !connection.is_rate_limited());
-        if is_reachable && !connection.is_off_owners_plan(user).await? {
-            due.push(connection);
+        if (provider.uses_api_key() || has_enable_banking)
+            && !BankingConnection::is_provider_off_plan(provider, user).await?
+        {
+            active.push(connection);
         }
     }
+
+    Ok(active)
+}
+
+async fn due_connections(user: &User) -> laravel::Result<Vec<BankingConnection>> {
+    let recently = laravel::now().timestamp() - RECENTLY_SYNCED_MINUTES.minutes();
+    let active = active_connections(user, BankingConnection::not_synced_since(recently)).await?;
+    if active.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let mut due = BankingConnection::query()
+        .filter(BankingConnection::id.is_in(active.into_iter().map(|connection| connection.id)))
+        .get()
+        .await?;
+    due.retain(|connection| connection.provider.meters_background_access() || !connection.is_rate_limited());
     // The banks first, as they were alone: no broker's sync holds them up.
     due.sort_by_key(|connection| connection.provider.uses_api_key());
 
@@ -333,7 +355,7 @@ impl BankResult {
             return Ok(result);
         }
         if let Answer::Served(balances_given) = answer {
-            result.balances = balances_of(connection).await?;
+            result.balances = balances_of(connection.user_id, &[connection.id]).await?;
             result
                 .balances
                 .retain(|account_id, _| balances_given.contains(account_id));
@@ -359,15 +381,14 @@ struct BalanceRow {
     currency: String,
 }
 
-/// The latest balance of each of the connection's accounts that has one. The bank dates it in its own
+/// The latest balance of each of these connections' accounts that has one. The bank dates it in its own
 /// day, which may be tomorrow in UTC or behind the user's: up to the latest day it is anywhere.
-async fn balances_of(connection: &BankingConnection) -> laravel::Result<Balances> {
-    let (connection_id, user_id) = (connection.id, connection.user_id);
+async fn balances_of(user_id: Uuid, connection_ids: &[Uuid]) -> laravel::Result<Balances> {
     let today = (laravel::now() + 14.hours()).date();
     let rows: Vec<BalanceRow> = db::query!(
         "SELECT accounts.id AS account_id, latest.balance AS amount, accounts.currency_code AS currency
          FROM accounts JOIN account_balances AS latest ON latest.account_id = accounts.id
-         WHERE accounts.banking_connection_id = {connection_id} AND accounts.user_id = {user_id}
+         WHERE accounts.banking_connection_id IN ({...connection_ids}) AND accounts.user_id = {user_id}
            AND accounts.deleted_at IS NULL
            AND latest.balance_date = (SELECT MAX(balance_date) FROM account_balances
                                       WHERE account_id = accounts.id AND balance_date <= {today})"
@@ -426,6 +447,7 @@ struct ConnectionRow {
     provider: BankingProvider,
     aspsp_name: String,
     aspsp_logo: Option<String>,
+    last_synced_at: Option<Timestamp>,
 }
 
 #[derive(FromRow)]
@@ -437,20 +459,31 @@ struct AccountRow {
 }
 
 impl Status {
-    /// The user's round.
+    /// The user's round, and their connections it didn't ask.
     ///
     /// # Errors
     ///
-    /// Fails when the cache or the user's rows can't be read.
+    /// Fails when the config, the cache or the user's rows can't be read.
     pub async fn of(user: &User) -> laravel::Result<Self> {
-        let Some(round) = Round::of(user.id).await? else {
-            return Ok(Self::none());
+        let mut status = match Round::of(user.id).await? {
+            Some(round) => Self::of_round(user, &round).await?,
+            None => Self::none(),
         };
+        if !user.is_restricted_shared_account(&Accounts::current().await?) {
+            status.others = OtherBank::all_but(&status.banks, user).await?;
+        }
+
+        Ok(status)
+    }
+
+    async fn of_round(user: &User, round: &Round) -> laravel::Result<Self> {
         let is_overdue = laravel::now().timestamp() >= round.deadline();
         let asked = &round.banks;
         let results: Vec<Option<BankResult>> =
             cache::many(asked.iter().map(|bank| result_key(bank.connection_id))).await?;
-        let (connections, accounts) = rows_of(user, asked).await?;
+        let ids: Vec<Uuid> = asked.iter().map(|bank| bank.connection_id).collect();
+        let connections = connection_rows(user, BankingConnection::id.is_in(ids.clone())).await?;
+        let accounts = account_rows(user, ids).await?;
         // By name, and without those the user deleted meanwhile.
         let banks: Vec<(&ConnectionRow, &AskedBank, Option<&BankResult>)> = connections
             .iter()
@@ -488,6 +521,7 @@ impl Status {
                 .iter()
                 .map(|(connection, asked, result)| BankStatus::of(connection, asked, *result, &accounts, is_overdue))
                 .collect(),
+            others: Vec::new(),
             transactions: NewTransactions::of(user, banks.iter().filter_map(|(_, _, result)| *result)).await?,
         })
     }
@@ -499,38 +533,35 @@ impl Status {
             started_at: None,
             finished_at: None,
             banks: Vec::new(),
+            others: Vec::new(),
             transactions: NewTransactions::default(),
         }
     }
 }
 
-/// The asked connections the user still has, by name, and their accounts.
-async fn rows_of(user: &User, asked: &[AskedBank]) -> laravel::Result<(Vec<ConnectionRow>, Vec<AccountRow>)> {
-    let ids: Vec<Uuid> = asked.iter().map(|bank| bank.connection_id).collect();
-    let connections = db::table("banking_connections")
-        .select(["id", "provider", "aspsp_name", "aspsp_logo"])
-        .filter(
-            BankingConnection::id.is_in(ids.clone())
-                & BankingConnection::user_id.eq(user.id)
-                & BankingConnection::not_deleted(),
-        )
+/// The connections meeting `condition` the user still has, by name.
+async fn connection_rows(user: &User, condition: Condition) -> laravel::Result<Vec<ConnectionRow>> {
+    db::table("banking_connections")
+        .select(["id", "provider", "aspsp_name", "aspsp_logo", "last_synced_at"])
+        .filter(BankingConnection::user_id.eq(user.id) & BankingConnection::not_deleted() & condition)
         .order_by("aspsp_name")
         .order_by("id")
         .get::<ConnectionRow>()
-        .await?;
-    let accounts = db::table("accounts")
+        .await
+}
+
+async fn account_rows(user: &User, connection_ids: Vec<Uuid>) -> laravel::Result<Vec<AccountRow>> {
+    db::table("accounts")
         .select(["id", "name", "currency_code", "banking_connection_id"])
         .filter(
-            Account::banking_connection_id.is_in(ids.into_iter().map(Some))
+            Account::banking_connection_id.is_in(connection_ids.into_iter().map(Some))
                 & Account::user_id.eq(user.id)
                 & Account::not_deleted(),
         )
         .order_by("position")
         .order_by("id")
         .get::<AccountRow>()
-        .await?;
-
-    Ok((connections, accounts))
+        .await
 }
 
 impl BankStatus {
@@ -546,27 +577,13 @@ impl BankStatus {
             None if is_overdue => BankState::NoAnswer,
             None => BankState::Waiting,
         };
-        // An amount only stands beside others of the currency the account has now.
-        let in_currency = |balances: &Balances, account: &AccountRow| {
-            balances
-                .get(&account.id)
-                .filter(|balance| balance.currency == account.currency_code)
-                .map(|balance| balance.amount)
-        };
-        let accounts = accounts
-            .iter()
-            .filter(|account| account.banking_connection_id == connection.id)
-            .map(|account| {
-                let done = result.filter(|result| result.state == BankState::Done);
-                AccountStatus {
-                    id: account.id,
-                    name: account.name.clone(),
-                    currency: account.currency_code.clone(),
-                    balance_before: done.and_then(|_| in_currency(&asked.balances, account)),
-                    balance_after: done.and_then(|result| in_currency(&result.balances, account)),
-                }
-            })
-            .collect();
+        let done = result.filter(|result| result.state == BankState::Done);
+        let accounts = AccountStatus::of(
+            connection,
+            accounts,
+            done.map(|_| &asked.balances),
+            done.map(|result| &result.balances),
+        );
 
         Self {
             id: connection.id,
@@ -578,6 +595,68 @@ impl BankStatus {
             new_transactions: result.map_or(0, |result| result.new_transactions),
             accounts,
         }
+    }
+}
+
+impl OtherBank {
+    /// Those that have synced and don't need their user, who is told about the broken ones elsewhere.
+    async fn all_but(asked: &[BankStatus], user: &User) -> laravel::Result<Vec<Self>> {
+        let needing_user = db::table("banking_connections")
+            .select(["id"])
+            .filter(BankingConnection::user_id.eq(user.id) & BankingConnection::requiring_user_action());
+        let mut connections = active_connections(
+            user,
+            BankingConnection::last_synced_at.is_not_null() & BankingConnection::id.is_not_in(needing_user),
+        )
+        .await?;
+        connections.retain(|connection| asked.iter().all(|bank| bank.id != connection.id));
+        if connections.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let ids: Vec<Uuid> = connections.iter().map(|connection| connection.id).collect();
+        let balances = balances_of(user.id, &ids).await?;
+        let accounts = account_rows(user, ids).await?;
+
+        Ok(connections
+            .into_iter()
+            .map(|connection| Self {
+                accounts: AccountStatus::of(&connection, &accounts, None, Some(&balances)),
+                id: connection.id,
+                name: connection.aspsp_name,
+                logo: connection.aspsp_logo,
+                updated_at: connection.last_synced_at,
+            })
+            .collect())
+    }
+}
+
+impl AccountStatus {
+    fn of(
+        connection: &ConnectionRow,
+        accounts: &[AccountRow],
+        before: Option<&Balances>,
+        after: Option<&Balances>,
+    ) -> Vec<Self> {
+        // An amount only stands beside others of the currency the account has now.
+        let in_currency = |balances: Option<&Balances>, account: &AccountRow| {
+            balances?
+                .get(&account.id)
+                .filter(|balance| balance.currency == account.currency_code)
+                .map(|balance| balance.amount)
+        };
+
+        accounts
+            .iter()
+            .filter(|account| account.banking_connection_id == connection.id)
+            .map(|account| Self {
+                id: account.id,
+                name: account.name.clone(),
+                currency: account.currency_code.clone(),
+                balance_before: in_currency(before, account),
+                balance_after: in_currency(after, account),
+            })
+            .collect()
     }
 }
 
