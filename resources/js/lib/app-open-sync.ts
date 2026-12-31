@@ -26,8 +26,8 @@ const GIVE_UP_AFTER_MS = 150_000;
  */
 const LAST_SAFE_ASK_MS = 20 * 60_000;
 
-/** The last round whose result the user has seen, on this device. */
-const VIEWED_KEY = 'app-open-sync-viewed';
+/** The `result_at` of the latest result the user has seen, on this device. */
+const SEEN_UNTIL_KEY = 'app-open-sync-seen-until';
 
 export interface SyncedAccount {
     id: string;
@@ -65,6 +65,8 @@ export interface OtherBank {
     name: string;
     logo: string | null;
     updated_at: string;
+    /** What a scheduled sync brought, if that was the last. Not sent by an older server. */
+    new_transactions?: number;
     accounts: SyncedAccount[];
 }
 
@@ -74,9 +76,15 @@ export interface SyncRound {
     id: string | null;
     started_at: string | null;
     finished_at: string | null;
-    /** The ones asked, which the counts and the result are about. */
+    /** The ones asked, which the progress is about. */
     banks: SyncedBank[];
     others: OtherBank[];
+    /**
+     * When the latest result there is to see ended, of the round or of a
+     * scheduled sync of `others`. Not sent by an older server.
+     */
+    result_at?: string | null;
+    /** What `banks` and `others` brought that this device had not shown. */
     transactions: {
         count: number;
         newest: SyncedTransaction[];
@@ -113,7 +121,7 @@ export function onlyNeedsReconnecting({ banks }: SyncRound): boolean {
 interface AppOpenSync {
     /** Null while there is nothing to show. */
     round: SyncRound | null;
-    /** The user has already seen how this round ended, or there was none. */
+    /** The user has already seen the latest result, or there is none. */
     isViewed: boolean;
 }
 
@@ -134,6 +142,17 @@ let isWatchingUser = false;
 
 const listeners = new Set<() => void>();
 
+function resultTime({ state, result_at, finished_at }: SyncRound): string {
+    return (state !== 'running' && (result_at ?? finished_at)) || '';
+}
+
+/** Never when a time is missing. */
+function isSeen(resultAt: string, userId: string): boolean {
+    const seenUntil = readOwnedValue(SEEN_UNTIL_KEY, userId) ?? '';
+
+    return Date.parse(resultAt) <= Date.parse(seenUntil);
+}
+
 function show(answer: SyncRound | null): void {
     // A server from before `others` doesn't send them.
     const round = answer && { ...answer, others: answer.others ?? [] };
@@ -146,8 +165,9 @@ function show(answer: SyncRound | null): void {
             : {
                   round,
                   isViewed:
-                      round.state === 'none' ||
-                      readOwnedValue(VIEWED_KEY, asking.userId) === round.id,
+                      round.state !== 'running' &&
+                      (resultTime(round) === '' ||
+                          isSeen(resultTime(round), asking.userId)),
               };
     listeners.forEach((listener) => listener());
 }
@@ -192,6 +212,9 @@ async function ask(current: NonNullable<typeof asking>): Promise<void> {
     try {
         const { data, headers } = await axios.get(STATUS_URL, {
             timeout: REQUEST_TIMEOUT_MS,
+            params: {
+                seen_until: readOwnedValue(SEEN_UNTIL_KEY, current.userId),
+            },
         });
 
         if (asking !== current) {
@@ -267,15 +290,21 @@ export function markSyncViewed(): void {
     const { round, isViewed } = snapshot;
 
     if (
-        round?.state !== 'finished' ||
-        round.id === null ||
+        round === null ||
+        round.state === 'running' ||
         isViewed ||
         asking === null
     ) {
         return;
     }
 
-    writeOwnedValue(VIEWED_KEY, asking.userId, round.id);
+    const resultAt = resultTime(round);
+
+    // Another tab may have shown a later one.
+    if (!isSeen(resultAt, asking.userId)) {
+        writeOwnedValue(SEEN_UNTIL_KEY, asking.userId, resultAt);
+    }
+
     snapshot = { round, isViewed: true };
     listeners.forEach((listener) => listener());
 }

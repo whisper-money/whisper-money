@@ -18,7 +18,11 @@ import type { ReactNode } from 'react';
 
 const MINUTE_MS = 60_000;
 
-function newTransactionsLabel(count: number): string {
+function newTransactionsLabel(count: number): string | null {
+    if (count === 0) {
+        return null;
+    }
+
     return count === 1
         ? __('1 new (transactions)')
         : __(':count new (transactions)', { count });
@@ -41,7 +45,11 @@ export function updatedText(time: string, now: number): string {
         : __('Updated just now');
 }
 
-export function panelTitle(round: SyncRound, now: number): string {
+export function panelTitle(
+    round: SyncRound,
+    now: number,
+    isSeen: boolean,
+): string {
     const { state, banks, transactions } = round;
     const { count } = transactions;
 
@@ -51,15 +59,16 @@ export function panelTitle(round: SyncRound, now: number): string {
             : __('Updating your accounts');
     }
 
-    // No bank was asked: how old it is, and no claim that it is the latest.
-    if (state === 'none') {
-        return updatedText(lastUpdate(round), now);
-    }
-
-    if (count > 0) {
+    if (count > 0 && !isSeen) {
         return count === 1
             ? __('1 new transaction')
             : __(':count new transactions', { count });
+    }
+
+    // No bank was asked, or what they brought was seen: how old it is, and no
+    // claim that it is the latest.
+    if (state === 'none' || count > 0) {
+        return updatedText(lastUpdate(round), now);
     }
 
     if (banks.every((bank) => bank.state === 'done')) {
@@ -194,10 +203,7 @@ function BankDetail({
     bank: SyncedBank;
     onNavigate: () => void;
 }) {
-    const news =
-        bank.new_transactions > 0
-            ? newTransactionsLabel(bank.new_transactions)
-            : null;
+    const news = newTransactionsLabel(bank.new_transactions);
 
     if (bank.state === 'waiting') {
         return bank.brings_transactions
@@ -296,10 +302,12 @@ function BankRow({
 export function AppOpenSyncPanel({
     round,
     now,
+    isSeen,
     onNavigate,
 }: {
     round: SyncRound;
     now: number;
+    isSeen: boolean;
     onNavigate: () => void;
 }) {
     const { count, newest, url } = round.transactions;
@@ -309,7 +317,7 @@ export function AppOpenSyncPanel({
         <div className="flex flex-col md:max-h-(--radix-popover-content-available-height) md:overflow-y-auto">
             <div className="flex flex-col gap-0.5 px-4 pt-3.5 pb-3">
                 <span className="text-sm leading-[18px] font-semibold">
-                    {panelTitle(round, now)}
+                    {panelTitle(round, now, isSeen)}
                 </span>
                 {round.state !== 'none' && (
                     <span className="text-xs leading-4 text-pretty text-muted-foreground">
@@ -361,7 +369,6 @@ export function AppOpenSyncPanel({
                     </ul>
                 </div>
             )}
-            {/* After the news, which is about the banks asked. */}
             <ul>
                 {round.others.map((bank) => (
                     <BankRow
@@ -369,6 +376,7 @@ export function AppOpenSyncPanel({
                         bank={bank}
                         detail={[
                             onlyAccountName(bank),
+                            newTransactionsLabel(bank.new_transactions ?? 0),
                             updatedText(bank.updated_at, now),
                         ]
                             .filter(Boolean)
@@ -376,7 +384,7 @@ export function AppOpenSyncPanel({
                     />
                 ))}
             </ul>
-            {round.state === 'finished' && url !== null && (
+            {round.state !== 'running' && url !== null && (
                 <Link
                     href={url}
                     onClick={onNavigate}

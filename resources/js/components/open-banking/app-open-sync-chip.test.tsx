@@ -417,6 +417,51 @@ it('lists the connections a round did not ask without counting them', () => {
     );
 });
 
+it('reads like a result without a round when a scheduled sync brought news', () => {
+    const [account] = other('Bank', 12).accounts;
+    const others = [
+        {
+            ...other('Bank', 12),
+            new_transactions: 7,
+            accounts: [{ ...account, balance_before: 6000 }],
+        },
+        {
+            ...other('Broker', 40),
+            new_transactions: 0,
+            accounts: [{ ...account, name: 'Portfolio', balance_before: 5000 }],
+        },
+    ];
+    const loud = show([], 7, { state: 'none', others });
+    expect(chip()).toHaveTextContent('7 new');
+    fireEvent.click(chip());
+    expect(sync.markSyncViewed).toHaveBeenCalled();
+    const panel = document.querySelector('section')!;
+    expect(panel).toHaveTextContent(/^7 new transactionsThe latest 1Groceries/);
+    expect(panel).toHaveTextContent(
+        'Bank account 1 · 7 new · Updated 12 minutes ago€50.00-€10.00',
+    );
+    expect(panel).toHaveTextContent(
+        'Portfolio · Updated 40 minutes ago€50.00No changes',
+    );
+    expect(
+        screen.getByRole('link', { name: 'View transactions' }),
+    ).toBeInTheDocument();
+    loud.unmount();
+
+    const seen = show([], 7, { state: 'none', isViewed: true, others });
+    expect(chip()).toHaveTextContent('Updated 12 minutes ago');
+    fireEvent.click(chip());
+    expect(chip()).toHaveTextContent('Updated 12 minutes ago');
+    expect(document.querySelector('section')).toHaveTextContent(
+        /^Updated 12 minutes agoThe latest 1Groceries/,
+    );
+    seen.unmount();
+
+    device.isMobile = true;
+    show([], 7, { state: 'none', others });
+    expect(chip().textContent).toBe('7 new+7');
+});
+
 it('masks every amount in privacy mode', () => {
     device.isPrivate = true;
     const account = { ...bank().accounts[0], balance_after: 87240 };

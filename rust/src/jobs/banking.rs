@@ -331,7 +331,7 @@ struct SyncRun {
     psu_headers: Option<PsuHeaders>,
     attempt: u32,
     started: Instant,
-    /// What the provider gave, for the round of an app-open run.
+    /// What the provider gave, for the app to show.
     answer: Answer,
     /// Whether the run failed its job for good, which ends in the job's `failed`.
     gave_up: bool,
@@ -411,6 +411,11 @@ impl SyncRun {
         }
 
         let is_first_sync = self.connection.last_synced_at.is_none() || full_sync;
+        // What an import brings isn't news.
+        let is_scheduled_update = self.trigger == BankingSyncTrigger::Scheduled && !is_first_sync;
+        if is_scheduled_update && self.attempt == 1 {
+            app_open_sync::start_scheduled(&self.connection, synced_at).await;
+        }
         let synced = match self.connection.provider {
             BankingProvider::Wise => wise::sync(&self.connection, is_first_sync).await,
             BankingProvider::IndexaCapital => indexa_capital::sync(&self.connection, is_first_sync).await,
@@ -433,6 +438,9 @@ impl SyncRun {
             }) => {
                 self.answer = balances_given.map_or(Answer::Nothing, Answer::Served);
                 self.succeeded(synced_at, metadata).await?;
+                if is_scheduled_update {
+                    app_open_sync::record_scheduled(&self.connection, &self.answer).await;
+                }
                 self.forget_recurring_charges(is_first_sync).await
             }
             Err(_) if self.is_superseded().await? => self.log_superseded().await,

@@ -183,17 +183,19 @@ function RoundChip({ round }: { round: SyncRound }) {
     const isMobile = useIsMobile();
     const now = useNow();
     const [open, setOpen] = useState(false);
+    const [wasViewed, setWasViewed] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const isRunning = round.state === 'running';
-    // Without a round there is no result for opening it to bring back.
-    const isQuiet = isViewed && (!open || round.state === 'none');
+    const { count } = round.transactions;
+    // It stays loud until closed the first time, and is no news the next.
+    const isQuiet = isViewed && (!open || wasViewed);
     const result = isRunning ? progressText(round) : resultText(round);
     const full =
         isQuiet && isUpdated(round)
             ? { text: updatedText(lastUpdate(round), now) }
             : result;
     const sentence = [full.text, full.note].filter(Boolean).join(' · ');
-    const hasNews = !isRunning && !isQuiet && round.transactions.count > 0;
+    const hasNews = !isRunning && !isQuiet && count > 0;
     const compact = compactText(round, full, isQuiet);
     const tight = tightText(round, hasNews);
     const leftOut = isRunning ? undefined : notUpdatedNote(round);
@@ -241,8 +243,13 @@ function RoundChip({ round }: { round: SyncRound }) {
             </span>
             <AdaptivePopover
                 open={open}
-                onOpenChange={setOpen}
-                title={panelTitle(round, now)}
+                onOpenChange={(isOpening) => {
+                    if (isOpening) {
+                        setWasViewed(isViewed);
+                    }
+                    setOpen(isOpening);
+                }}
+                title={panelTitle(round, now, wasViewed)}
                 trigger={
                     <button
                         type="button"
@@ -314,6 +321,7 @@ function RoundChip({ round }: { round: SyncRound }) {
                 <AppOpenSyncPanel
                     round={round}
                     now={now}
+                    isSeen={wasViewed}
                     onNavigate={() => setOpen(false)}
                 />
             </AdaptivePopover>
