@@ -266,11 +266,22 @@ async fn active_connections(user: &User, condition: Condition) -> laravel::Resul
     // The API-key providers work without Enable Banking's credentials.
     let has_enable_banking = Services::current().await?.open_banking_enabled;
     let mut active = Vec::with_capacity(connections.len());
+    // Once per provider: a page asks every two seconds while its round runs.
+    let mut on_plan: Vec<(BankingProvider, bool)> = Vec::new();
     for connection in connections {
         let provider = connection.provider;
-        if (provider.uses_api_key() || has_enable_banking)
-            && !BankingConnection::is_provider_off_plan(provider, user).await?
-        {
+        if !provider.uses_api_key() && !has_enable_banking {
+            continue;
+        }
+        let known = on_plan.iter().find(|(known, _)| *known == provider);
+        let is_on_plan = if let Some((_, is_on_plan)) = known {
+            *is_on_plan
+        } else {
+            let is_on_plan = !BankingConnection::is_provider_off_plan(provider, user).await?;
+            on_plan.push((provider, is_on_plan));
+            is_on_plan
+        };
+        if is_on_plan {
             active.push(connection);
         }
     }
@@ -604,12 +615,13 @@ impl OtherBank {
         let needing_user = db::table("banking_connections")
             .select(["id"])
             .filter(BankingConnection::user_id.eq(user.id) & BankingConnection::requiring_user_action());
-        let mut connections = active_connections(
+        let connections = active_connections(
             user,
-            BankingConnection::last_synced_at.is_not_null() & BankingConnection::id.is_not_in(needing_user),
+            BankingConnection::last_synced_at.is_not_null()
+                & BankingConnection::id.is_not_in(needing_user)
+                & BankingConnection::id.is_not_in(asked.iter().map(|bank| bank.id)),
         )
         .await?;
-        connections.retain(|connection| asked.iter().all(|bank| bank.id != connection.id));
         if connections.is_empty() {
             return Ok(Vec::new());
         }

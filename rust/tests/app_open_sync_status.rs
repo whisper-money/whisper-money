@@ -234,12 +234,14 @@ async fn the_connections_not_asked_come_with_their_last_sync_and_balance(app: Ap
     let (mut recent, account) = connection(&user, "Recent", "EUR").await?;
     synced_ago(&mut recent, 12).await?;
     with_balance(&account, 10_000).await?;
+    // As stored, in whole seconds.
+    let fresh = recent.fresh().await?.expect("the connection");
 
     let quiet = status(&app, &user).await;
     assert_eq!((&quiet["state"], &quiet["banks"]), (&json!("none"), &json!([])));
     let others = json!([{
         "id": recent.id, "name": "Recent", "logo": "https://example.com/logo.png",
-        "updated_at": recent.last_synced_at,
+        "updated_at": fresh.last_synced_at,
         "accounts": [{
             "id": account.id, "name": "Recent account", "currency": "EUR",
             "balance_before": null, "balance_after": 10_000,

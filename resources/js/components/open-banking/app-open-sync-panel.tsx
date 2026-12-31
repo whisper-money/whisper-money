@@ -33,15 +33,15 @@ export function lastUpdate({ finished_at, others }: SyncRound): string {
     return finished_at ?? latest ?? '';
 }
 
-export function updatedText(time: string): string {
-    const minutes = Math.floor((Date.now() - Date.parse(time)) / MINUTE_MS);
+export function updatedText(time: string, now: number): string {
+    const minutes = Math.floor((now - Date.parse(time)) / MINUTE_MS);
 
     return minutes >= 1
         ? __('Updated :time', { time: formatMinutesAgo(minutes) })
         : __('Updated just now');
 }
 
-export function panelTitle(round: SyncRound): string {
+export function panelTitle(round: SyncRound, now: number): string {
     const { state, banks, transactions } = round;
     const { count } = transactions;
 
@@ -49,6 +49,11 @@ export function panelTitle(round: SyncRound): string {
         return areAllBanks(round)
             ? __('Updating your banks')
             : __('Updating your accounts');
+    }
+
+    // No bank was asked: how old it is, and no claim that it is the latest.
+    if (state === 'none') {
+        return updatedText(lastUpdate(round), now);
     }
 
     if (count > 0) {
@@ -76,10 +81,6 @@ function panelSummary(round: SyncRound): string {
 
     if (state === 'running') {
         return __('You can keep using the app meanwhile.');
-    }
-
-    if (state === 'none') {
-        return updatedText(lastUpdate(round));
     }
 
     const balances = banks
@@ -294,9 +295,11 @@ function BankRow({
 /** What the round of bank syncs brought, bank by bank, and the ones it did not ask. */
 export function AppOpenSyncPanel({
     round,
+    now,
     onNavigate,
 }: {
     round: SyncRound;
+    now: number;
     onNavigate: () => void;
 }) {
     const { count, newest, url } = round.transactions;
@@ -306,11 +309,13 @@ export function AppOpenSyncPanel({
         <div className="flex flex-col md:max-h-(--radix-popover-content-available-height) md:overflow-y-auto">
             <div className="flex flex-col gap-0.5 px-4 pt-3.5 pb-3">
                 <span className="text-sm leading-[18px] font-semibold">
-                    {panelTitle(round)}
+                    {panelTitle(round, now)}
                 </span>
-                <span className="text-xs leading-4 text-pretty text-muted-foreground">
-                    {panelSummary(round)}
-                </span>
+                {round.state !== 'none' && (
+                    <span className="text-xs leading-4 text-pretty text-muted-foreground">
+                        {panelSummary(round)}
+                    </span>
+                )}
             </div>
             <ul>
                 {round.banks.map((bank) => (
@@ -322,18 +327,6 @@ export function AppOpenSyncPanel({
                         }
                         isWaiting={bank.state === 'waiting'}
                         hasBalances={bank.state === 'done'}
-                    />
-                ))}
-                {round.others.map((bank) => (
-                    <BankRow
-                        key={bank.id}
-                        bank={bank}
-                        detail={[
-                            onlyAccountName(bank),
-                            updatedText(bank.updated_at),
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
                     />
                 ))}
             </ul>
@@ -368,6 +361,21 @@ export function AppOpenSyncPanel({
                     </ul>
                 </div>
             )}
+            {/* After the news, which is about the banks asked. */}
+            <ul>
+                {round.others.map((bank) => (
+                    <BankRow
+                        key={bank.id}
+                        bank={bank}
+                        detail={[
+                            onlyAccountName(bank),
+                            updatedText(bank.updated_at, now),
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    />
+                ))}
+            </ul>
             {round.state === 'finished' && url !== null && (
                 <Link
                     href={url}

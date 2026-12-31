@@ -134,22 +134,20 @@ function tightText(
     return hasNews ? `+${Math.min(transactions.count, 99)}` : null;
 }
 
-/** Draws again every minute, for a text that says how long ago. */
-function useMinuteTick(isEnabled: boolean): void {
-    const [, setTicks] = useState(0);
+/**
+ * The time, minute by minute, for a text that says how long ago. A text must
+ * take it: React Compiler keeps one that only reads the clock as it was.
+ */
+function useNow(): number {
+    const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
-        if (!isEnabled) {
-            return;
-        }
-
-        const interval = setInterval(
-            () => setTicks((ticks) => ticks + 1),
-            MINUTE_MS,
-        );
+        const interval = setInterval(() => setNow(Date.now()), MINUTE_MS);
 
         return () => clearInterval(interval);
-    }, [isEnabled]);
+    }, []);
+
+    return now;
 }
 
 /**
@@ -158,26 +156,41 @@ function useMinuteTick(isEnabled: boolean): void {
  * all for whoever has neither.
  */
 export function AppOpenSyncChip() {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, bankingConnections } = usePage<SharedData>().props;
     const { round } = useAppOpenSync();
     const userId = auth.user.id;
 
     useEffect(() => followAppOpenSync(userId), [userId]);
 
-    return round && <RoundChip round={round} />;
+    if (round === null) {
+        return null;
+    }
+
+    // The answer outlives a connection the user removes meanwhile.
+    const others = round.others.filter(
+        ({ id }) =>
+            bankingConnections?.some((connection) => connection.id === id) ??
+            true,
+    );
+
+    return round.state === 'none' && others.length === 0 ? null : (
+        <RoundChip round={{ ...round, others }} />
+    );
 }
 
 function RoundChip({ round }: { round: SyncRound }) {
     const { isViewed } = useAppOpenSync();
     const isMobile = useIsMobile();
+    const now = useNow();
     const [open, setOpen] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const isRunning = round.state === 'running';
-    const isQuiet = isViewed && !open;
+    // Without a round there is no result for opening it to bring back.
+    const isQuiet = isViewed && (!open || round.state === 'none');
     const result = isRunning ? progressText(round) : resultText(round);
     const full =
         isQuiet && isUpdated(round)
-            ? { text: updatedText(lastUpdate(round)) }
+            ? { text: updatedText(lastUpdate(round), now) }
             : result;
     const sentence = [full.text, full.note].filter(Boolean).join(' · ');
     const hasNews = !isRunning && !isQuiet && round.transactions.count > 0;
@@ -201,9 +214,6 @@ function RoundChip({ round }: { round: SyncRound }) {
     // On the phone it may be all there is to see: no check for a partial round.
     const Icon =
         hasNews || leftOut === undefined ? CircleCheckIcon : CircleMinusIcon;
-
-    // Open, the panel says it of each connection the round did not ask.
-    useMinuteTick(isQuiet || open);
 
     useEffect(() => {
         if (open && !isRunning) {
@@ -232,7 +242,7 @@ function RoundChip({ round }: { round: SyncRound }) {
             <AdaptivePopover
                 open={open}
                 onOpenChange={setOpen}
-                title={panelTitle(round)}
+                title={panelTitle(round, now)}
                 trigger={
                     <button
                         type="button"
@@ -303,6 +313,7 @@ function RoundChip({ round }: { round: SyncRound }) {
             >
                 <AppOpenSyncPanel
                     round={round}
+                    now={now}
                     onNavigate={() => setOpen(false)}
                 />
             </AdaptivePopover>

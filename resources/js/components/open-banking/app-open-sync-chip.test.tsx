@@ -22,6 +22,9 @@ const sync = vi.hoisted(() => ({
     takeSyncAnnouncement: vi.fn(() => false),
 }));
 const device = vi.hoisted(() => ({ isMobile: false, isPrivate: false }));
+const shared = vi.hoisted(() => ({
+    bankingConnections: undefined as { id: string }[] | undefined,
+}));
 
 vi.mock('@/lib/app-open-sync', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -52,7 +55,9 @@ vi.mock('@/components/ui/adaptive-popover', () => ({
     ),
 }));
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { auth: { user: { id: 'user-1' } } } }),
+    usePage: () => ({
+        props: { auth: { user: { id: 'user-1' } }, ...shared },
+    }),
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
         <a href={href}>{children}</a>
     ),
@@ -128,6 +133,7 @@ const chip = () => screen.getByTestId('app-open-sync-chip');
 beforeEach(() => {
     device.isMobile = false;
     device.isPrivate = false;
+    shared.bankingConnections = undefined;
     setTranslations(english);
     vi.clearAllMocks();
 });
@@ -362,7 +368,7 @@ it('draws a quiet chip without a round, from the latest sync', () => {
 
     fireEvent.click(chip());
     const panel = document.querySelector('section')!;
-    expect(panel).toHaveTextContent(/^All up to dateUpdated 12 minutes ago/);
+    expect(panel).toHaveTextContent(/^Updated 12 minutes agoLLimited/);
     expect(panel).toHaveTextContent(
         'Limited account 1 · Updated 5 hours ago€50.00',
     );
@@ -370,11 +376,26 @@ it('draws a quiet chip without a round, from the latest sync', () => {
         'RecentUpdated 12 minutes agoRecent account 1€50.00Recent account 2€50.00',
     );
     expect(panel).not.toHaveTextContent('No changes');
+    expect(chip()).toHaveTextContent('Updated 12 minutes ago');
     desktop.unmount();
 
     device.isMobile = true;
     show([], 0, { state: 'none', isViewed: true, others });
     expect(chip().textContent).toBe('Up to date');
+});
+
+it('forgets a connection the user has removed meanwhile', () => {
+    const others = [other('Kept', 5), other('Removed', 5)];
+    shared.bankingConnections = [{ id: 'Kept' }];
+    const { unmount } = show([], 0, { state: 'none', isViewed: true, others });
+    fireEvent.click(chip());
+    expect(document.querySelector('section')).toHaveTextContent('Kept');
+    expect(document.querySelector('section')).not.toHaveTextContent('Removed');
+    unmount();
+
+    shared.bankingConnections = [];
+    show([], 0, { state: 'none', isViewed: true, others });
+    expect(screen.queryByTestId('app-open-sync-chip')).toBeNull();
 });
 
 it('lists the connections a round did not ask without counting them', () => {
