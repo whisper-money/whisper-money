@@ -282,6 +282,34 @@
     --spent-prev: var(--color-pink-500);
 }
 
+/*
+ * The uncategorized notice (components/achievements/uncategorized-toast.tsx)
+ * stays on screen until it is answered, so the rest makes room for it. It sets
+ * this while it is up.
+ */
+:root {
+    --notice-room: 0px;
+}
+
+/* The full-screen flows outside the app's shell (categorizing one by one,
+   importing) make no room for it: it is back when they end. */
+body:not(:has([data-slot='sidebar-wrapper'])) .notice-toaster {
+    display: none;
+}
+
+/* Where it is hidden, the other toasts don't float over an empty gap. */
+body:not(:has([data-slot='sidebar-wrapper'])) [data-sonner-toaster],
+[data-notice-under-modal] [data-sonner-toaster] {
+    --notice-room: 0px;
+}
+
+/* The other toasts slide when the notice comes or goes under them. */
+@media (prefers-reduced-motion: no-preference) {
+    [data-sonner-toaster][data-y-position='bottom'] {
+        transition: bottom 0.4s ease;
+    }
+}
+
 @layer base {
     * {
         @apply border-border;

@@ -2,13 +2,11 @@ import { type Label } from '@/types/label';
 import { type ServerTransaction } from '@/types/transaction';
 
 /**
- * Optimistic state for a bulk label change.
+ * Optimistic state for a bulk label change, matching what the server does:
+ * `labelIds` join the labels each row carries, and none removes them all.
  *
- * Two things the callers kept getting wrong. The table renders labels from
- * `label_ids`, not `labels`, so both have to move together or the badges stay
- * on screen after the server already detached them. And `bulkUpdate` syncs the
- * labels, so the new set *replaces* the old one — merging here made the UI
- * disagree with the row that comes back on the next load.
+ * The table renders labels from `label_ids`, not `labels`, so both have to
+ * move together or the rows disagree with the ones the next load brings.
  *
  * Rows outside `selectedIds` are returned by reference so memoised rows do not
  * re-render.
@@ -20,11 +18,26 @@ export function applyBulkLabels(
     allLabels: Label[],
 ): ServerTransaction[] {
     const selected = new Set(selectedIds);
-    const labels = allLabels.filter((label) => labelIds.includes(label.id));
 
-    return transactions.map((transaction) =>
-        selected.has(transaction.id.toString())
-            ? { ...transaction, label_ids: labelIds, labels }
-            : transaction,
-    );
+    return transactions.map((transaction) => {
+        if (!selected.has(transaction.id.toString())) {
+            return transaction;
+        }
+
+        if (labelIds.length === 0) {
+            return { ...transaction, label_ids: [], labels: [] };
+        }
+
+        const carriedIds = transaction.label_ids ?? [];
+        const addedIds = labelIds.filter((id) => !carriedIds.includes(id));
+
+        return {
+            ...transaction,
+            label_ids: [...carriedIds, ...addedIds],
+            labels: [
+                ...(transaction.labels ?? []),
+                ...allLabels.filter((label) => addedIds.includes(label.id)),
+            ],
+        };
+    });
 }

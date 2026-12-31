@@ -2,10 +2,11 @@ import { LabelCombobox } from '@/components/shared/label-combobox';
 import { type PickerDrawer } from '@/components/ui/adaptive-popover';
 import { type Label } from '@/types/label';
 import { __ } from '@/utils/i18n';
-import { type ReactElement, useState } from 'react';
+import { type ReactElement } from 'react';
 
 interface BulkLabelSelectProps {
     labels: Label[];
+    /** Gets the label just picked, or none for "Remove all labels". */
     onLabelsChange: (labelIds: string[]) => void;
     onLabelCreated?: (label: Label) => void;
     disabled?: boolean;
@@ -23,17 +24,13 @@ export function BulkLabelSelect({
     trigger,
     drawer,
 }: BulkLabelSelectProps) {
-    const [value, setValue] = useState<string[]>([]);
-
-    function handleChange(newValue: string[]) {
-        setValue(newValue);
-        onLabelsChange(newValue);
-    }
-
     return (
         <LabelCombobox
-            value={value}
-            onValueChange={handleChange}
+            // Always empty: each pick is applied at once. Remembering picks
+            // would turn picking one again into unticking it, an empty set
+            // that removes every label.
+            value={[]}
+            onValueChange={onLabelsChange}
             labels={labels}
             disabled={disabled}
             trigger={trigger}

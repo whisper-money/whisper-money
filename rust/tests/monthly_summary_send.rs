@@ -445,13 +445,19 @@ async fn a_user_option_that_is_not_an_id_matches_nobody(app: Application) -> lar
     Ok(())
 }
 
-/// Going back a month overflows: on 31 March, last month is 3 March, so March.
+/// The month before today's on any day, also when it lacks today's: there is no 29 February 2026 nor
+/// 31 November.
 #[laravel::test]
-async fn last_month_is_read_as_carbon_reads_it(app: Application) -> laravel::Result<()> {
-    app.travel_to("2026-03-31T12:00:00Z".parse::<Timestamp>()?);
-    assert_eq!(app::console::monthly_summary::closed_month(None)?, date(2026, 3, 1));
-    app.travel_to("2026-10-03T12:00:00Z".parse::<Timestamp>()?);
-    assert_eq!(app::console::monthly_summary::closed_month(None)?, date(2026, 9, 1));
+async fn last_month_is_the_calendar_month_before_todays(app: Application) -> laravel::Result<()> {
+    for (now, month) in [
+        ("2026-03-29T12:00:00Z", date(2026, 2, 1)),
+        ("2026-10-03T12:00:00Z", date(2026, 9, 1)),
+        ("2026-12-31T12:00:00Z", date(2026, 11, 1)),
+        ("2027-01-31T12:00:00Z", date(2026, 12, 1)),
+    ] {
+        app.travel_to(now.parse::<Timestamp>()?);
+        assert_eq!(app::console::monthly_summary::closed_month(None)?, month, "{now}");
+    }
 
     Ok(())
 }

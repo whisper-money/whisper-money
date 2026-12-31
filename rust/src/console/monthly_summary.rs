@@ -281,8 +281,8 @@ pub(crate) fn deadline(month: Date, last_day: i8) -> Date {
 /// Fails when `month` isn't `YYYY-MM`.
 pub fn closed_month(month: Option<&str>) -> laravel::Result<Date> {
     match month {
-        // A month back overflows: on 31 March it lands on 3 March, so the month is March.
-        None => Ok(add_months_overflowing(laravel::now().date(), -1).first_of_month()),
+        // From the 1st: a month back from a 31st can overflow into the month in progress.
+        None => Ok(add_months_overflowing(laravel::now().date().first_of_month(), -1)),
         Some(month) => Date::strptime("%Y-%m-%d", format!("{month}-01"))
             .map_err(|_| laravel::Error::msg(format!("The month {month} isn't YYYY-MM."))),
     }

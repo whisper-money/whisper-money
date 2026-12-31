@@ -1,5 +1,6 @@
 import { LabelCombobox } from '@/components/shared/label-combobox';
 import { CategorySelect } from '@/components/transactions/category-select';
+import { DiscardChangesDialog } from '@/components/transactions/discard-changes-dialog';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useDiscardWarning } from '@/hooks/use-discard-warning';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import {
@@ -52,6 +54,27 @@ function emptyDraft(labelIds: string[]): SplitDraft {
     };
 }
 
+/**
+ * Two empty parts. They inherit the labels the whole transaction carried, so
+ * nothing is silently dropped: they can be taken off part by part.
+ */
+function openingDrafts(transaction: ServerTransaction): SplitDraft[] {
+    const inheritedLabels = transaction.label_ids ?? [];
+
+    return [emptyDraft(inheritedLabels), emptyDraft(inheritedLabels)];
+}
+
+/** What the user filled in, to compare: no keys, and labels in any order. */
+function draftValues(drafts: SplitDraft[]): string {
+    return JSON.stringify(
+        drafts.map(({ categoryId, amount, labelIds }) => [
+            categoryId,
+            amount,
+            [...labelIds].sort(),
+        ]),
+    );
+}
+
 export function SplitTransactionDialog({
     transaction,
     categories,
@@ -65,17 +88,14 @@ export function SplitTransactionDialog({
     const { formatAmount } = useFormatAmount();
     const [drafts, setDrafts] = useState<SplitDraft[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const discard = useDiscardWarning({ isSaving: isSubmitting });
 
     useEffect(() => {
         if (!open || !transaction) {
             return;
         }
 
-        // Every part inherits the labels the whole transaction carried, so
-        // nothing is silently dropped — they can be taken off part by part.
-        const inheritedLabels = transaction.label_ids ?? [];
-
-        setDrafts([emptyDraft(inheritedLabels), emptyDraft(inheritedLabels)]);
+        setDrafts(openingDrafts(transaction));
     }, [open, transaction]);
 
     if (!transaction) {
@@ -87,6 +107,13 @@ export function SplitTransactionDialog({
     const remaining = remainingCents(totalCents, drafts);
     const isBalanced = isSplitBalanced(totalCents, drafts);
     const isExpense = totalCents < 0;
+
+    const leave = () =>
+        discard.leave({
+            hasChanges:
+                draftValues(drafts) !== draftValues(openingDrafts(transaction)),
+            proceed: () => onOpenChange(false),
+        });
 
     const patchDraft = (key: string, changes: Partial<SplitDraft>) => {
         setDrafts((previous) =>
@@ -163,8 +190,11 @@ export function SplitTransactionDialog({
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="p-4 sm:max-w-[640px] sm:p-6">
+        <Dialog open={open} onOpenChange={(isOpen) => !isOpen && leave()}>
+            <DialogContent
+                ref={discard.contentRef}
+                className="p-4 focus:outline-none sm:max-w-[640px] sm:p-6"
+            >
                 <DialogHeader>
                     <DialogTitle>{__('Split transaction')}</DialogTitle>
                     <DialogDescription>
@@ -366,7 +396,7 @@ export function SplitTransactionDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={leave}
                             disabled={isSubmitting}
                         >
                             {__('Cancel')}
@@ -385,6 +415,7 @@ export function SplitTransactionDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            <DiscardChangesDialog {...discard.warning} />
         </Dialog>
     );
 }

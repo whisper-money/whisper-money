@@ -14,6 +14,7 @@ import { formatSharePercentage } from '@/lib/transaction-share';
 import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLayoutEffect } from 'react';
 
 interface TransactionSharePanelProps {
     transaction: ServerTransaction;
@@ -24,6 +25,8 @@ interface TransactionSharePanelProps {
     /** The share picked, null to follow the account's again. */
     onApply: (percentage: number | null) => void;
     onBack: () => void;
+    /** Tells whether the view holds a share picked or typed but not applied. */
+    onPickedChange: (hasUnappliedPick: boolean) => void;
 }
 
 /**
@@ -37,9 +40,17 @@ export function TransactionSharePanel({
     accountName,
     onApply,
     onBack,
+    onPickedChange,
 }: TransactionSharePanelProps) {
     const locale = useLocale();
     const form = useTransactionShareForm(percentage ?? accountShare);
+
+    // Before paint: Esc right after a pick already has to know about it.
+    useLayoutEffect(() => {
+        onPickedChange(form.isChanged);
+
+        return () => onPickedChange(false);
+    }, [form.isChanged, onPickedChange]);
 
     return (
         <form

@@ -33,6 +33,8 @@ import { useId, useState } from 'react';
 export interface TransactionShareFormState {
     text: string;
     percentage: number | null;
+    /** Whether it differs from the share it opened with; unreadable text does. */
+    isChanged: boolean;
     setText: (text: string) => void;
     setPercentage: (percentage: number) => void;
     /** Picks the share that makes `part` of `total` (minor units) yours. */
@@ -49,11 +51,14 @@ export function useTransactionShareForm(
     const locale = useLocale();
     const asText = (percentage: number) =>
         sharePercentageText(percentage, locale);
-    const [text, setText] = useState(() => asText(initialPercentage));
+    const [initialText] = useState(() => asText(initialPercentage));
+    const [text, setText] = useState(initialText);
+    const percentage = parseSharePercentage(text);
 
     return {
         text,
-        percentage: parseSharePercentage(text),
+        percentage,
+        isChanged: percentage !== parseSharePercentage(initialText),
         setText,
         setPercentage: (percentage) => setText(asText(percentage)),
         setAmount: (part, total) =>
@@ -138,7 +143,19 @@ export function TransactionShareForm({
                         currencyCode={currencyCode}
                         disabled={disabled}
                         commitOnChange
-                        onChange={(part) => form.setAmount(part, total)}
+                        onChange={(part, isEmpty) => {
+                            // Leaving the field reports its amount too, and
+                            // that one, rounded to the cent, would read back
+                            // as another share: 5.01 of 10.01 is 50.05 %.
+                            // Over an unreadable share the field is empty, and
+                            // leaving it that way isn't a 0.
+                            if (
+                                part !== Math.abs(mine) ||
+                                (form.percentage === null && !isEmpty)
+                            ) {
+                                form.setAmount(part, total);
+                            }
+                        }}
                     />
                 </div>
             </div>

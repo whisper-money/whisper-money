@@ -4,6 +4,7 @@
 use crate::support::{first_difference, replay};
 use app::models::User;
 use app::services::forecast::presenter;
+use laravel::http::client as http;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -18,6 +19,8 @@ fn app_with_subscriptions() -> Application {
 /// Replays every scenario: its recorded rows inserted, then each recorded page.
 #[laravel::test(app = app_with_subscriptions)]
 async fn forecast_pages_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
+    // Recorded with no rates but the stored ones: the real API gains a release every day.
+    let _rates = http::fake().with("*", http::response().status(404));
     let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-pages.json"))?;
     let mut compared = 0;
     let mut mismatches = Vec::new();

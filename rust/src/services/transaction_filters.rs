@@ -20,6 +20,9 @@ use crate::rules::{TransactionShare, parse_day};
 use crate::services::cashflow_block;
 use crate::services::period::Period;
 
+/// The category id that stands for the rows with no category.
+pub(crate) const UNCATEGORIZED: &str = "uncategorized";
+
 /// The `filters.*` of a bulk re-evaluation of the rules, which its job applies as sent: lists are
 /// arrays, ids aren't checked against the user's rows, and a `category_source` nothing validates
 /// still filters, so one no row holds matches nothing (`None`).
@@ -355,7 +358,7 @@ impl TransactionFilters {
             return Ok(None);
         }
 
-        let wants_uncategorized = self.category_ids.iter().any(|id| id == "uncategorized");
+        let wants_uncategorized = self.category_ids.iter().any(|id| id == UNCATEGORIZED);
         let picked: Vec<Uuid> = self.category_ids.iter().filter_map(|id| id.parse().ok()).collect();
         let wanted = if picked.is_empty() {
             Vec::new()

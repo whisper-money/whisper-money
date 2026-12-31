@@ -428,11 +428,11 @@ test('completes entire onboarding flow with account creation, transaction import
     // The rules hint opens over the category list after the first one, and
     // holds it disabled until it is acknowledged.
     // The row, not the "Food" heading of its group.
-    await page.locator('[cmdk-item][data-value="Food"]').click();
+    await page.getByRole('option', { name: 'Food', exact: true }).click();
     await page.getByText('Got it', { exact: true }).first().click();
 
     for (const filed of [1, 2, 3, 4]) {
-        await page.locator('[cmdk-item][data-value="Food"]').click();
+        await page.getByRole('option', { name: 'Food', exact: true }).click();
 
         // The counter is what proves the movement was filed before the next click.
         if (filed < 4) {

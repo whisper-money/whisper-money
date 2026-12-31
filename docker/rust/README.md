@@ -90,10 +90,13 @@ records the prefixed one.
 
 ## Deploying production
 
-Every push to `main` deploys itself. Once `rust-image.yml` has pushed `rust-<commit>`, its `deploy` job
+Every push to `main` that changes what the image is made of (`paths` in `rust-image.yml`) deploys
+itself; one of docs or tests alone doesn't. Once `rust-image.yml` has pushed `rust-<commit>`, its `deploy` job
 runs `deploy-production.sh`, which for `wm-rust-worker` and then `wm-web` sets the tag in Coolify, deploys
 it and waits until Coolify says it finished. Last, it checks `https://whisper.money/up`. If the worker's
-deploy fails, the web isn't touched.
+deploy fails, the web isn't touched. A deploy that fails is tried again 5 minutes later and, if that
+fails too, 10 minutes after, each time from a new machine (`deploy-production.yml`); meanwhile the
+deploy of a newer push waits.
 
 It needs, once:
 
@@ -123,25 +126,12 @@ and changes nothing. When writing one:
 
 **The schedule.** During a deploy the old and the new worker run side by side until the new one is
 healthy, both with the scheduler. Each task still runs once: the first to reach it claims it
-([The schedule](../../rust/README.md#the-schedule)). One the deploy cuts off isn't run again, so before
-a merge that matters, or a redeploy by hand, keep away from:
-
-| When | What |
-| --- | --- |
-| `:00` of every hour | `budgets:generate-periods`, `savings-goals:generate-periods`, `forecast:refresh`, `email:monthly-summary` (3rd–10th of the month) |
-| 00:00, 06:00, 12:00, 18:00 UTC | `banking:sync` |
-| 04:00–05:00 Madrid | `demo:reset --press`, `--review`, `achievements:sweep`, `model:prune` |
-| 09:00–10:20 Madrid | the daily mails and reports, `banking:health --email` |
-| the 1st of the month, 00:00 UTC and 09:00–09:10 Madrid | `real-estate:apply-revaluation`, `loans:generate-balances`, the monthly reports |
-| the last day of the month, 18:00 UTC | `banking:cancel-free-enablebanking` |
-| Sunday 00:00 UTC | `banks:check-logos` |
-
-The server's clock is UTC. A good slot is `:15`–`:45` past an hour outside those rows (11:15–11:45 Madrid,
-say). To run a skipped task by hand: `docker exec -u www-data <container> whisper-money <command>`.
+([The schedule](../../rust/README.md#the-schedule)). One the deploy cuts off isn't run again; to run it by hand:
+`docker exec -u www-data <container> whisper-money <command>`.
 
 **Rolling back.** In Coolify, set the previous `rust-<commit>` as the tag of `wm-web` and
 `wm-rust-worker` and deploy both. Don't use Coolify's Rollback button: 4.0.0 deploys the configured tag
-again, and newer versions don't keep the one you chose for the next deploy. Re-running the `deploy` job
+again, and newer versions don't keep the one you chose for the next deploy. Re-running the `deploy / first-try` job
 of that commit's run in GitHub Actions also works, for 30 days and if that run has the job. The database stays as it is: an image starts on a schema
 newer than its own. The next push to `main` deploys again, so revert the commit there too.
 

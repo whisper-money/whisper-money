@@ -36,7 +36,9 @@ async fn bitpanda_account(currency: &str) -> laravel::Result<Account> {
 }
 
 async fn sync(account: &Account) -> laravel::Result<()> {
-    bitpanda::sync_account(account, &BitpandaClient::new("test-key"), &mut CurrencyApi::default()).await
+    bitpanda::sync_account(account, &BitpandaClient::new("test-key"), &mut CurrencyApi::default())
+        .await
+        .map(drop)
 }
 
 async fn balances_of(account: &Account) -> laravel::Result<Vec<AccountBalance>> {

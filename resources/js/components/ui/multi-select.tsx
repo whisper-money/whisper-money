@@ -2,7 +2,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
 import {
-    Command,
     CommandEmpty,
     CommandGroup,
     CommandInput,
@@ -14,7 +13,8 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { searchTree, type TreeAccessors } from '@/lib/category-tree';
+import { TreeSearchCommand } from '@/components/ui/tree-search-command';
+import { findFirstMatch, searchTree, type TreeAccessors } from '@/lib/category-tree';
 import { cn } from '@/lib/utils';
 import { __ } from '@/utils/i18n';
 import { Check, ChevronsUpDown, X } from 'lucide-react';
@@ -111,7 +111,19 @@ export function MultiSelect({
                     className="w-[--radix-popover-trigger-width] p-0"
                     align="start"
                 >
-                    <Command shouldFilter={!isTree}>
+                    <TreeSearchCommand
+                        shouldFilter={!isTree}
+                        query={search}
+                        firstMatch={
+                            isTree
+                                ? findFirstMatch(
+                                      options,
+                                      search,
+                                      optionAccessors,
+                                  )?.value
+                                : undefined
+                        }
+                    >
                         <CommandInput
                             placeholder={searchPlaceholder}
                             value={search}
@@ -170,7 +182,7 @@ export function MultiSelect({
                                 })}
                             </CommandGroup>
                         </CommandList>
-                    </Command>
+                    </TreeSearchCommand>
                 </PopoverContent>
             </Popover>
 

@@ -41,6 +41,11 @@ interface TransactionUpdateData extends Partial<Transaction> {
     label_ids?: string[];
 }
 
+interface TransactionBulkUpdateData extends TransactionUpdateData {
+    /** Joins the labels each row carries, where `label_ids` replaces them. */
+    add_label_ids?: string[];
+}
+
 /**
  * A transaction as it comes off the server, in the shape the app stores: the
  * labels relation flattened to ids and the date without its time.
@@ -141,7 +146,7 @@ class TransactionSyncService {
 
     async updateMany(
         ids: string[],
-        data: TransactionUpdateData,
+        data: TransactionBulkUpdateData,
     ): Promise<void> {
         const { label_ids, ...transactionData } = data;
 

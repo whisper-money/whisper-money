@@ -338,6 +338,39 @@ impl Transaction {
         Ok(())
     }
 
+    /// Links the labels each of `transactions` lacks and leaves the rest as they are, archived and
+    /// deleted ones included. Unlike [`Self::attach_labels`], a link already there is skipped by the
+    /// database, so two requests adding the same label at once don't collide.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the links can't be written.
+    pub async fn attach_missing_labels(transactions: &[Self], label_ids: &[Uuid]) -> laravel::Result<()> {
+        let now = laravel::now().timestamp();
+        let links: Vec<(Uuid, Uuid)> = transactions
+            .iter()
+            .flat_map(|transaction| label_ids.iter().map(|label_id| (transaction.id, *label_id)))
+            .collect();
+        // One statement holds a limited number of values.
+        for chunk in links.chunks(1000) {
+            let rows: Vec<_> = chunk
+                .iter()
+                .map(|(transaction_id, label_id)| {
+                    db::values! {
+                        id: laravel::str::uuid7(),
+                        label_id: *label_id,
+                        transaction_id: *transaction_id,
+                        created_at: now,
+                        updated_at: now,
+                    }
+                })
+                .collect();
+            db::table("label_transaction").insert_or_ignore(rows).await?;
+        }
+
+        Ok(())
+    }
+
     /// Makes `label_ids` the transaction's only labels: links every one it lacks and drops every
     /// other link, a deleted label's included.
     ///

@@ -1,4 +1,5 @@
 import {
+    attachLabel,
     config,
     count,
     createAutomationRule,
@@ -116,9 +117,55 @@ test('extends the selection to every row matching the filters', async ({
     ).toBe(8);
 });
 
+test('categorizes every uncategorized row and empties the filtered list', async ({
+    page,
+}) => {
+    // The gym fee falls outside the dates below, so it must stay as it is.
+    for (const description of [
+        'Coffee subscription',
+        'Monthly train pass',
+        'Gym membership fee',
+    ]) {
+        await update(await fixture.movementNamed(description), {
+            category_id: null,
+        });
+    }
+    const utilities = {
+        user_id: fixture.user.id,
+        category_id: fixture.utilities.id,
+    };
+    const alreadyThere = await count('transactions', utilities);
+
+    await page.goto(
+        '/transactions?category_ids=uncategorized&date_from=2026-04-01&date_to=2026-05-31',
+    );
+
+    await see(page, 'Coffee subscription');
+    await dontSee(page, 'Weekly groceries market');
+    await page
+        .locator('tr:has-text("Coffee subscription") [aria-label="Select row"]')
+        .click();
+    await page.locator('[data-testid="bulk-select-all"]').click();
+    await see(page, 'All matching filters');
+    await page.locator('[data-testid="bulk-category-trigger"]').click();
+    await page.locator('[cmdk-item]:has-text("Utilities")').click();
+    await see(page, 'Updated 2 transactions');
+
+    await dontSee(page, 'Coffee subscription');
+    await dontSee(page, 'Monthly train pass');
+    expect(await count('transactions', utilities)).toBe(alreadyThere + 2);
+    expect(
+        (await fixture.movementNamed('Gym membership fee')).category_id,
+    ).toBeNull();
+});
+
 test('adds a label to the selection and clears it from the rows without a reload', async ({
     page,
 }) => {
+    await attachLabel(
+        await fixture.movementNamed('Coffee subscription'),
+        fixture.commute,
+    );
     await page.goto('/transactions');
 
     await see(page, 'Weekly groceries market');
@@ -144,10 +191,16 @@ test('adds a label to the selection and clears it from the rows without a reload
     await expect(
         page.locator('tr:has-text("Coffee subscription")').getByText('Holiday'),
     ).toBeVisible();
+    await expect(
+        page.locator('tr:has-text("Coffee subscription")').getByText('Commute'),
+    ).toBeVisible();
 
     expect(
         await labelsOf(await fixture.movementNamed('Weekly groceries market')),
     ).toHaveLength(1);
+    expect(
+        await labelsOf(await fixture.movementNamed('Coffee subscription')),
+    ).toHaveLength(2);
 
     // A successful bulk change clears the selection, so removing the label
     // starts by ticking the same two rows again.

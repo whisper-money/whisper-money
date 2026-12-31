@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use super::transaction_sync::day;
-use super::{BankingError, TransientFailure};
+use super::{BankingError, Synced, TransientFailure};
 use crate::enums::TransactionSource;
 use crate::events::TransactionCreated;
 use crate::models::{Account, AccountBalance, BankingConnection, Transaction};
@@ -202,7 +202,7 @@ pub fn value_type(value: &Value) -> &'static str {
 /// # Errors
 ///
 /// A wallet's transaction sync failing, or a balance failing other than transiently.
-pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Value> {
+pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> laravel::Result<Synced> {
     let today = laravel::now().date();
     let date_from = match connection.last_synced_at {
         _ if is_first_sync => dates::add_months_overflowing(today, -12),
@@ -222,6 +222,7 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
 
     let accounts = connection.accounts().order_by(Account::id).get().await?;
     let mut per_account = Map::new();
+    let mut balances_given = Vec::new();
     let (mut balances_failed, mut wallets_skipped) = (0, 0);
 
     for account in &accounts {
@@ -232,7 +233,8 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
 
         // Balance first, and its failure must not cost the transactions.
         match sync_balance(account, &client).await {
-            Ok(()) => {}
+            Ok(true) => balances_given.push(account.id),
+            Ok(false) => {}
             Err(error)
                 if error
                     .downcast_ref::<BankingError>()
@@ -251,12 +253,15 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
     }
     let synced: u64 = per_account.values().filter_map(Value::as_u64).sum();
 
-    Ok(json!({
-        "transactions_synced": synced,
-        "transactions_per_account": loose_casts::as_decoded_array(&Value::Object(per_account)),
-        "balances_failed": balances_failed,
-        "wallets_skipped_on_budget": wallets_skipped,
-    }))
+    Ok(Synced {
+        metadata: json!({
+            "transactions_synced": synced,
+            "transactions_per_account": loose_casts::as_decoded_array(&Value::Object(per_account)),
+            "balances_failed": balances_failed,
+            "wallets_skipped_on_budget": wallets_skipped,
+        }),
+        balances_given: Some(balances_given),
+    })
 }
 
 /// The wallet a `"{profileId}:{currency}"` key names, or an error when it has no colon.
@@ -275,14 +280,15 @@ fn wallet(account: &Account) -> laravel::Result<Option<(i64, String)>> {
     Ok(Some((cast_to_int(profile), currency.to_owned())))
 }
 
-/// Stores today's balance of a wallet as its borderless account reports it.
+/// Stores today's balance of a wallet as its borderless account reports it, and returns whether it
+/// reports one.
 ///
 /// # Errors
 ///
 /// The provider failing, or a wallet id without a currency.
-pub async fn sync_balance(account: &Account, client: &WiseClient) -> laravel::Result<()> {
+pub async fn sync_balance(account: &Account, client: &WiseClient) -> laravel::Result<bool> {
     let Some((profile_id, currency)) = wallet(account)? else {
-        return Ok(());
+        return Ok(false);
     };
     let borderless = client.borderless_account(profile_id).await?;
 
@@ -296,11 +302,11 @@ pub async fn sync_balance(account: &Account, client: &WiseClient) -> laravel::Re
         .iter()
         .find(|balance| loosely_equals(&balance["currency"], &currency))
     else {
-        return Ok(());
+        return Ok(false);
     };
     let value = &wallet_balance["amount"]["value"];
     if value.is_null() {
-        return Ok(());
+        return Ok(false);
     }
 
     let amount = money::to_minor(loose_casts::float(value), &account.currency_code);
@@ -317,7 +323,7 @@ pub async fn sync_balance(account: &Account, client: &WiseClient) -> laravel::Re
     .await?;
     tracing::info!(account_id = %account.id, currency, balance = amount, "Synced Wise balance");
 
-    Ok(())
+    Ok(true)
 }
 
 /// Whether the value is the currency code, a number or a boolean compared as its text.

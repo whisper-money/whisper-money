@@ -4,6 +4,7 @@ import { LabelCombobox } from '@/components/shared/label-combobox';
 import { Shortcut } from '@/components/shortcuts/shortcut';
 import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { CategorySelect } from '@/components/transactions/category-select';
+import { DiscardChangesDialog } from '@/components/transactions/discard-changes-dialog';
 import { TransactionRowDropdownMenuContent } from '@/components/transactions/transaction-row-dropdown-menu';
 import {
     TransactionSharePanel,
@@ -43,6 +44,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useDiscardWarning } from '@/hooks/use-discard-warning';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { ownsBalanceUpdates } from '@/hooks/use-owns-balance-updates';
@@ -96,7 +98,6 @@ import {
 import {
     useEffect,
     useEffectEvent,
-    useLayoutEffect,
     useRef,
     useState,
     type ReactNode,
@@ -172,6 +173,11 @@ function SettingsGroup({ children }: { children: ReactNode }) {
         </Card>
     );
 }
+
+// Everything that decides where the title's text wraps and how tall it is, shared
+// by the textarea and the hidden copy that sizes it.
+const TITLE_TEXT_CLASS =
+    'px-2 py-1 text-lg leading-snug font-semibold break-words md:text-lg';
 
 /** A small text action sitting under a field: More options, Split, the details. */
 const INLINE_ACTION_CLASS = '-ml-2 w-fit px-2 text-muted-foreground';
@@ -256,18 +262,22 @@ function useConvertedAmount(
             amount: String(amountInMinorUnits),
         });
 
-        fetchJson<{ amount: number | null }>(`/api/exchange-rate?${params}`)
-            .then((json) => {
-                if (!cancelled) {
-                    setConverted(json.amount);
-                }
-            })
-            .catch(() => {
-                // Offline or a rate we could not reach: the original alone.
-            });
+        // The amount changes with every keystroke: ask once it settles.
+        const timer = setTimeout(() => {
+            fetchJson<{ amount: number | null }>(`/api/exchange-rate?${params}`)
+                .then((json) => {
+                    if (!cancelled) {
+                        setConverted(json.amount);
+                    }
+                })
+                .catch(() => {
+                    // Offline or a rate we could not reach: the original alone.
+                });
+        }, 300);
 
         return () => {
             cancelled = true;
+            clearTimeout(timer);
         };
     }, [amountInMinorUnits, from, to, date]);
 
@@ -327,7 +337,6 @@ export function EditTransactionDialog({
     const amountInputRef = useRef<HTMLInputElement>(null);
     const formRef = useRef<HTMLFormElement>(null);
     const notesRef = useRef<HTMLTextAreaElement>(null);
-    const titleRef = useRef<HTMLTextAreaElement>(null);
     const sourceDetailsRef = useRef<HTMLDivElement>(null);
     const saveShortcut = useShortcutHint('transaction-dialog.save');
     const addNoteShortcut = useShortcutHint('transaction-dialog.add-note');
@@ -339,10 +348,12 @@ export function EditTransactionDialog({
     const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
     const [notes, setNotes] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const discard = useDiscardWarning({ isSaving: isSubmitting });
     const share = useTransactionShareDraft({
         transaction: mode === 'edit' ? transaction : null,
         accounts,
         open,
+        leave: discard.leave,
     });
     const [updateAccountBalance, setUpdateAccountBalance] = useState(() => {
         if (typeof window !== 'undefined') {
@@ -389,6 +400,42 @@ export function EditTransactionDialog({
 
     const signedAmount =
         transactionType === 'income' ? unsignedAmount : -unsignedAmount;
+
+    // Everything Save sends, to tell whether closing would lose any of it. The
+    // balance choice is left out: it is remembered the moment it is made.
+    const formValues = JSON.stringify([
+        transactionDate,
+        description.trim(),
+        unsignedAmount,
+        transactionType,
+        currencyCode,
+        accountId,
+        categoryId,
+        [...selectedLabelIds].sort(),
+        notes.trim(),
+    ]);
+    // What the form was filled with, null until the render that shows it.
+    const [filledValues, setFilledValues] = useState<string | null>(null);
+
+    if (filledValues === null) {
+        setFilledValues(formValues);
+    }
+
+    const hasUnsavedChanges = formValues !== filledValues || share.isDirty;
+
+    /**
+     * Every way out but a save: closes the dialog and then runs `next`, asking
+     * first when there are changes to lose.
+     */
+    function leave(next?: () => void) {
+        discard.leave({
+            hasChanges: hasUnsavedChanges,
+            proceed: () => {
+                onOpenChange(false);
+                next?.();
+            },
+        });
+    }
 
     // A duplicate is a new transaction, and an archived label can't be
     // assigned anew, so the copy leaves those behind. An effect event, so new
@@ -459,6 +506,8 @@ export function EditTransactionDialog({
             isDuplicate.current = !!duplicateFrom;
             defaultCategoryId.current = duplicateFrom?.category_id || 'null';
         }
+
+        setFilledValues(null);
     }, [
         mode,
         transaction,
@@ -468,18 +517,6 @@ export function EditTransactionDialog({
         userCurrencyCode,
         duplicateFrom,
     ]);
-
-    // The title textarea grows with the description so a long bank concept
-    // shows whole; measured here rather than with CSS field-sizing, which
-    // Firefox lacks. It remounts when the share view closes.
-    useLayoutEffect(() => {
-        const textarea = titleRef.current;
-
-        if (textarea) {
-            textarea.style.height = 'auto';
-            textarea.style.height = `${textarea.scrollHeight}px`;
-        }
-    }, [description, open, share.isViewOpen]);
 
     useEffect(() => {
         if (!focusAmountAfterSave || isSubmitting) {
@@ -814,6 +851,7 @@ export function EditTransactionDialog({
                     // The prose is about this transaction, not the next one;
                     // the category is a bucket a batch tends to share.
                     setNotes('');
+                    setFilledValues(null);
                     setFocusAmountAfterSave(true);
                 } else {
                     onOpenChange(false);
@@ -1152,10 +1190,7 @@ export function EditTransactionDialog({
                 variant="ghost"
                 size="sm"
                 className={INLINE_ACTION_CLASS}
-                onClick={() => {
-                    onOpenChange(false);
-                    onSplit(transaction);
-                }}
+                onClick={() => leave(() => onSplit(transaction))}
                 disabled={isSubmitting}
                 data-testid="split-transaction"
             >
@@ -1171,10 +1206,7 @@ export function EditTransactionDialog({
                   .filter((action) => action.id !== 'edit')
                   .map((action) => ({
                       ...action,
-                      onSelect: () => {
-                          onOpenChange(false);
-                          action.onSelect();
-                      },
+                      onSelect: () => leave(action.onSelect),
                   }))
             : [];
 
@@ -1200,38 +1232,54 @@ export function EditTransactionDialog({
             <FormLabel htmlFor="description" className="sr-only">
                 {__('Description')}
             </FormLabel>
-            <Textarea
-                id="description"
-                ref={titleRef}
-                rows={1}
-                value={description}
-                onChange={(e) =>
-                    setDescription(e.target.value.replace(/\s*\n\s*/g, ' '))
-                }
-                onKeyDown={(e) => {
-                    // ⌘/Ctrl+Enter is the save shortcut's, and an Enter that
-                    // confirms an IME composition is the keyboard's.
-                    if (
-                        e.key !== 'Enter' ||
-                        e.metaKey ||
-                        e.ctrlKey ||
-                        e.nativeEvent.isComposing
-                    ) {
-                        return;
+            {/* The textarea shares its grid cell with a hidden copy of its text, so
+                the browser keeps it as tall as the text at any width or font;
+                CSS field-sizing would do, but Firefox lacks it. The copy ends in
+                a space so that an empty one is still a line tall. */}
+            <div className="-mx-2 grid grid-cols-1 *:col-start-1 *:row-start-1">
+                <Textarea
+                    id="description"
+                    rows={1}
+                    value={description}
+                    onChange={(e) =>
+                        setDescription(e.target.value.replace(/\s*\n\s*/g, ' '))
                     }
+                    onKeyDown={(e) => {
+                        // ⌘/Ctrl+Enter is the save shortcut's, and an Enter that
+                        // confirms an IME composition is the keyboard's.
+                        if (
+                            e.key !== 'Enter' ||
+                            e.metaKey ||
+                            e.ctrlKey ||
+                            e.nativeEvent.isComposing
+                        ) {
+                            return;
+                        }
 
-                    e.preventDefault();
+                        e.preventDefault();
 
-                    if (!e.shiftKey) {
-                        formRef.current?.requestSubmit();
-                    }
-                }}
-                placeholder={__('Transaction description')}
-                disabled={isSubmitting}
-                required
-                data-testid="transaction-header-description"
-                className="-mx-2 min-h-0 w-[calc(100%+1rem)] resize-none border-dashed border-transparent border-b-input bg-transparent px-2 py-1 text-lg leading-snug font-semibold break-words shadow-none hover:border-solid hover:border-input focus-visible:border-solid md:text-lg"
-            />
+                        if (!e.shiftKey) {
+                            formRef.current?.requestSubmit();
+                        }
+                    }}
+                    placeholder={__('Transaction description')}
+                    disabled={isSubmitting}
+                    required
+                    data-testid="transaction-header-description"
+                    className={cn(
+                        TITLE_TEXT_CLASS,
+                        'min-h-0 resize-none border-dashed border-transparent border-b-input bg-transparent shadow-none hover:border-solid hover:border-input focus-visible:border-solid',
+                    )}
+                />
+                <div
+                    aria-hidden
+                    data-value={description}
+                    className={cn(
+                        TITLE_TEXT_CLASS,
+                        "invisible border whitespace-pre-wrap after:content-[attr(data-value)_'_']",
+                    )}
+                />
+            </div>
         </div>
     );
 
@@ -1592,8 +1640,9 @@ export function EditTransactionDialog({
             </CollapsibleTrigger>
             <CollapsibleContent
                 ref={sourceDetailsRef}
-                // Clear of the sticky footer when scrolled into view.
-                className="scroll-mb-20 space-y-2 pt-2"
+                // Clear of the sticky footer when scrolled into view; from sm
+                // up the dialog's scroll padding does it.
+                className="scroll-mb-20 space-y-2 pt-2 sm:scroll-mb-0"
             >
                 <SettingsGroup>
                     {detailRows.map((row) => (
@@ -1643,13 +1692,16 @@ export function EditTransactionDialog({
     );
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={(isOpen) => !isOpen && leave()}>
             <DialogContent
+                ref={discard.contentRef}
                 className={cn(
                     'focus:outline-none sm:max-w-[525px]',
-                    // The form's sticky footer carries the bottom padding on
-                    // a phone, so the last field scrolls clear of it.
-                    !share.isViewOpen && 'max-sm:pb-0',
+                    // The form's sticky footer carries the bottom padding, so
+                    // nothing shows below it while the form scrolls. The scroll
+                    // padding brings a control reached with Tab clear of it
+                    // (of a textarea, at least the line being typed).
+                    !share.isViewOpen && 'pb-0 sm:scroll-pb-20',
                 )}
                 // On a bank or imported row the first tabbable element is the
                 // description, and focusing it would open the phone's keyboard
@@ -1677,6 +1729,7 @@ export function EditTransactionDialog({
                         accountShare={share.accountShare}
                         accountName={accountName}
                         onApply={share.apply}
+                        onPickedChange={share.setHasUnappliedPick}
                         onBack={share.closeView}
                     />
                 ) : (
@@ -1766,6 +1819,9 @@ export function EditTransactionDialog({
                                                         id="amount"
                                                         ref={amountInputRef}
                                                         value={unsignedAmount}
+                                                        // Esc closes without a blur, and
+                                                        // what was typed counts.
+                                                        commitOnChange
                                                         // A typed minus sign still parses negative even
                                                         // without allowNegative; the toggle owns the sign.
                                                         onChange={(cents) =>
@@ -1826,13 +1882,13 @@ export function EditTransactionDialog({
                                 {mode === 'create' && moreOptionsTrigger}
                             </div>
 
-                            {/* Stuck to the bottom on a phone, so Save is in
-                                reach without scrolling the whole form; the
+                            {/* Stuck to the bottom, so Save is in reach
+                                without scrolling the whole form; the
                                 -mx-6 bleed undoes DialogContent's p-6 so it
                                 spans the dialog's edges. The dialog's X, Esc
                                 and tapping outside close it, so there is no
                                 Cancel; Delete lives in the More actions menu. */}
-                            <DialogFooter className="sticky bottom-0 -mx-6 border-t bg-background px-6 pt-3 pb-4 sm:static sm:m-0 sm:border-0 sm:p-0">
+                            <DialogFooter className="sticky bottom-0 -mx-6 border-t bg-background px-6 pt-3 pb-4 sm:z-10">
                                 {mode === 'create' && (
                                     <Button
                                         type="button"
@@ -1891,6 +1947,10 @@ export function EditTransactionDialog({
                     </>
                 )}
             </DialogContent>
+            <DiscardChangesDialog
+                {...discard.warning}
+                open={open && discard.warning.open}
+            />
         </Dialog>
     );
 }

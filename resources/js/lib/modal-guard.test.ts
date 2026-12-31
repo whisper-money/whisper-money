@@ -32,6 +32,7 @@ const BACK_CLOSES_ALLOWED: readonly string[] = [
     'components/shortcuts/shortcut-layer.tsx',
     // Views opened inside a modal.
     'components/transactions/recurring-charges-panel.tsx',
+    'components/ui/adaptive-popover.tsx',
     'components/user-menu/user-menu-sheet.tsx',
     'hooks/use-transaction-share-draft.ts',
 ];

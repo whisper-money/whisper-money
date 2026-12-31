@@ -34,7 +34,7 @@ export default function AppSidebarLayout({
                 <BankConnectionIssueBanner />
                 <TrialEndingBanner />
                 <div
-                    className="mx-auto flex w-full max-w-page flex-1 flex-col"
+                    className="mx-auto flex w-full max-w-page flex-1 flex-col pb-(--notice-room)"
                     data-testid="page-content"
                 >
                     {children}

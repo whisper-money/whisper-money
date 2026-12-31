@@ -12,6 +12,34 @@ use serde_json::Value;
 use super::{BankingError, TransientFailure};
 use crate::enums::BankingProvider;
 
+tokio::task_local! {
+    static WITHOUT_RETRY_PAUSES: ();
+}
+
+/// Seconds before each retry of a rate-limited request: none within [`without_retry_pauses`].
+pub fn retry_pauses() -> impl Iterator<Item = i64> {
+    let pauses: &[i64] = if skips_retry_pauses() { &[] } else { &[10, 30, 60] };
+
+    pauses.iter().copied()
+}
+
+/// Runs a sync the user is watching, which a rate limit ends at once. Waiting it out takes most of
+/// the job's two minutes, on one of the few workers their other connections are queued for, and a
+/// second one would get the job killed before it could record the backoff.
+pub async fn without_retry_pauses<F: Future>(sync: F) -> F::Output {
+    WITHOUT_RETRY_PAUSES.scope((), sync).await
+}
+
+/// Whether the failure is a rate limit nobody waited out, for a syncer that otherwise does without
+/// what a request would have given: what it writes would be short of it.
+pub fn is_rate_limit_not_waited_out(error: &BankingError) -> bool {
+    skips_retry_pauses() && super::kraken::is_rate_limited(error)
+}
+
+fn skips_retry_pauses() -> bool {
+    WITHOUT_RETRY_PAUSES.try_with(|()| ()).is_ok()
+}
+
 /// A request builder that can't outlive 15 seconds. The connect timeout is app-wide, 10 seconds.
 pub fn client(base_url: &str) -> PendingRequest {
     client::base_url(base_url).timeout(15.seconds())

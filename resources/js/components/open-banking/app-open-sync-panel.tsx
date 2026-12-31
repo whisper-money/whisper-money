@@ -2,6 +2,9 @@ import { BankLogo } from '@/components/bank-logo';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Spinner } from '@/components/ui/spinner';
 import {
+    areAllBanks,
+    hasFreshBalances,
+    onlyNeedsReconnecting,
     type SyncedAccount,
     type SyncedBank,
     type SyncRound,
@@ -17,11 +20,14 @@ function newTransactionsLabel(count: number): string {
         : __(':count new (transactions)', { count });
 }
 
-export function panelTitle({ state, banks, transactions }: SyncRound): string {
+export function panelTitle(round: SyncRound): string {
+    const { state, banks, transactions } = round;
     const { count } = transactions;
 
     if (state === 'running') {
-        return __('Updating your banks');
+        return areAllBanks(round)
+            ? __('Updating your banks')
+            : __('Updating your accounts');
     }
 
     if (count > 0) {
@@ -34,13 +40,19 @@ export function panelTitle({ state, banks, transactions }: SyncRound): string {
         return __('All up to date');
     }
 
-    return banks.some((bank) => bank.state === 'done')
-        ? __('Nothing new')
-        : __('Your banks could not be updated');
+    if (banks.some((bank) => bank.state === 'done')) {
+        return hasFreshBalances(round) ? __('Updated') : __('Nothing new');
+    }
+
+    return areAllBanks(round)
+        ? __('Your banks could not be updated')
+        : __('Your accounts could not be updated');
 }
 
 /** What came of the round, in as many short sentences as it takes. */
-function panelSummary({ state, banks, transactions }: SyncRound): string {
+function panelSummary(round: SyncRound): string {
+    const { state, banks, transactions } = round;
+
     if (state === 'running') {
         return __('You can keep using the app meanwhile.');
     }
@@ -51,8 +63,14 @@ function panelSummary({ state, banks, transactions }: SyncRound): string {
     const silent = banks.filter((bank) => bank.state === 'no_answer').length;
     const broken = banks.filter((bank) => bank.state === 'needs_user').length;
 
-    if (transactions.count === 0 && silent + broken === 0) {
+    const isComplete = silent + broken === 0;
+
+    if (transactions.count === 0 && isComplete && areAllBanks(round)) {
         return __('Your banks have no new transactions.');
+    }
+
+    if (balances === 0 && transactions.count === 0 && isComplete) {
+        return __('There are no new balances.');
     }
 
     const sentences = [
@@ -61,16 +79,28 @@ function panelSummary({ state, banks, transactions }: SyncRound): string {
             one: '1 balance updated.',
             many: ':count balances updated.',
         },
-        {
-            count: silent,
-            one: '1 bank did not answer.',
-            many: ':count banks did not answer.',
-        },
-        {
-            count: broken,
-            one: '1 bank needs to be reconnected.',
-            many: ':count banks need to be reconnected.',
-        },
+        areAllBanks(round) && onlyNeedsReconnecting(round)
+            ? {
+                  count: silent,
+                  one: '1 bank did not answer.',
+                  many: ':count banks did not answer.',
+              }
+            : {
+                  count: silent,
+                  one: '1 connection did not answer.',
+                  many: ':count connections did not answer.',
+              },
+        onlyNeedsReconnecting(round)
+            ? {
+                  count: broken,
+                  one: '1 bank needs to be reconnected.',
+                  many: ':count banks need to be reconnected.',
+              }
+            : {
+                  count: broken,
+                  one: '1 connection to review.',
+                  many: ':count connections to review.',
+              },
     ];
 
     return sentences
@@ -137,7 +167,9 @@ function BankDetail({
             : null;
 
     if (bank.state === 'waiting') {
-        return __('Asking for transactions and balance...');
+        return bank.brings_transactions
+            ? __('Asking for transactions and balance...')
+            : __('Asking for the balance...');
     }
 
     if (bank.state === 'no_answer') {
@@ -147,16 +179,22 @@ function BankDetail({
     }
 
     if (bank.state === 'needs_user') {
+        const needsReconnecting = bank.user_action === 'reconnect';
+
         return (
             <>
                 {news && `${news} · `}
-                {__('It needs to be reconnected.')}{' '}
+                {needsReconnecting
+                    ? __('It needs to be reconnected.')
+                    : __('It needs new credentials.')}{' '}
                 <Link
                     href={connectionsIndex.url()}
                     onClick={onNavigate}
                     className="text-foreground underline underline-offset-2"
                 >
-                    {__('Reconnect')}
+                    {needsReconnecting
+                        ? __('Reconnect')
+                        : __('Update credentials')}
                 </Link>
             </>
         );

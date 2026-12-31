@@ -5,7 +5,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    Command,
     CommandInput,
     CommandItem,
     CommandList,
@@ -16,9 +15,11 @@ import {
     EmptyStateDescription,
     EmptyStateTitle,
 } from '@/components/ui/empty-state';
+import { TreeSearchCommand } from '@/components/ui/tree-search-command';
 import {
     buildCategoryTree,
     type CategoryNode,
+    findFirstCategoryMatch,
     flattenCategoryTree,
     getCategoryPath,
     searchCategoryTree,
@@ -203,7 +204,10 @@ export function CategoryCombobox({
             }
         >
             {header}
-            <Command shouldFilter={false}>
+            <TreeSearchCommand
+                query={filterValue}
+                firstMatch={findFirstCategoryMatch(orderedNodes, query)?.id}
+            >
                 <CommandInput
                     ref={searchRef}
                     placeholder={__('Search categories...')}
@@ -255,10 +259,7 @@ export function CategoryCombobox({
                             {visibleNodes.map((category) => (
                                 <CommandItem
                                     key={category.id}
-                                    value={getCategoryPath(
-                                        category.id,
-                                        categories,
-                                    )}
+                                    value={category.id}
                                     onSelect={() => pick(String(category.id))}
                                 >
                                     <div
@@ -285,7 +286,7 @@ export function CategoryCombobox({
                         </>
                     )}
                 </CommandList>
-            </Command>
+            </TreeSearchCommand>
         </PopoverOrDrawer>
     );
 }
