@@ -12,8 +12,12 @@ import { Toaster } from 'sonner';
 /** The region of the uncategorized notice: `toasterId` of its toast. */
 export const NOTICE_TOASTER_ID = 'notice';
 
-/** Clears the mobile tab bar. */
-const MOBILE_BOTTOM = '110px';
+/**
+ * Where the toasts rest, by whether the mobile tab bar shows (`app.css`). Said
+ * in both offsets: sonner's mobile one stops at 600px, the tab bar at 768px.
+ */
+const BOTTOM = 'var(--toast-bottom)';
+const RIGHT = 'var(--toast-right)';
 
 const isOnboardingPath = () =>
     typeof window !== 'undefined' &&
@@ -46,7 +50,8 @@ export function AppToaster() {
             <Toaster
                 id={NOTICE_TOASTER_ID}
                 className="notice-toaster"
-                mobileOffset={{ bottom: MOBILE_BOTTOM }}
+                offset={{ bottom: BOTTOM, right: RIGHT }}
+                mobileOffset={{ bottom: BOTTOM }}
                 // Alt+T is for the other toasts: two lists asking for the focus
                 // hand it back to the page.
                 hotkey={[]}
@@ -54,12 +59,15 @@ export function AppToaster() {
             <Toaster
                 richColors
                 position={isOnboarding ? 'top-center' : undefined}
-                offset={{ bottom: 'calc(24px + var(--notice-room))' }}
+                offset={{
+                    bottom: `calc(${BOTTOM} + var(--notice-room))`,
+                    right: RIGHT,
+                }}
                 mobileOffset={
                     isOnboarding
                         ? undefined
                         : {
-                              bottom: `calc(${MOBILE_BOTTOM} + var(--notice-room))`,
+                              bottom: `calc(${BOTTOM} + var(--notice-room))`,
                           }
                 }
                 icons={{
