@@ -203,6 +203,10 @@ describe('EditTransactionDialog', () => {
         });
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('shows counterparty names in the read-only details', () => {
         render(
             <EditTransactionDialog
@@ -509,6 +513,10 @@ describe('EditTransactionDialog', () => {
     });
 
     it('keeps the amount read-only for an imported transaction but lets the date and description move', () => {
+        // Dates leave out the year only while it is the current one.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-05-28T12:00:00'));
+
         render(
             <EditTransactionDialog
                 transaction={{
