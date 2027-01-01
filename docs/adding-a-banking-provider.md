@@ -6,8 +6,8 @@ Add the variant to `BankingProvider` (`rust/src/enums/banking.rs`) and run `carg
 
 The compiler doesn't ask for these:
 
-- `BankingProvider::ALL`, and the methods with a default: `default_account_type()` answers `Investment`, `plan_feature()` `DirectIntegrations` and `uses_api_key()` `true`.
-- The client in `rust/src/services/banking/`, on `transport::client` and `transport::send` for every request (a test only checks that the file uses them). They turn an outage into a transient failure; a raw one spends the connection's retries until it never syncs again.
+- `BankingProvider::ALL`, and the methods with a default: `default_account_type()` answers `Investment`, `plan_feature()` `DirectIntegrations`, `uses_api_key()` `true` and `transaction_source()` `None`, which is wrong for a provider that brings transactions: the app would never show the new ones after a sync.
+- The client in `rust/src/services/banking/`, on `transport::client` and `transport::send` for every request (a test only checks that the file uses them). They turn an outage into a transient failure; a raw one spends the connection's retries until it never syncs again. To wait out a 429, take the pauses from `transport::retry_pauses()`: there are none in the sync that opening the app starts, which a rate limit has to end at once.
 - In its `sync()`: skip an account without an `external_account_id`, store amounts with `money::to_minor()`, and backfill history only when `is_first_sync`.
 - The connect handler (`rust/src/http/handlers/open_banking/`), its route, and the route's line in `rust/resources/wayfinder/routes.txt`.
 - The entry in `CONNECT_PROVIDERS` (`resources/js/lib/connect-providers.tsx`), which draws the form and sends it: each field's `key` must be the input `credential_fields()` validates. A handler that uses `validated_exchange_credentials()` needs `sendsCountry`, and a provider that brings transactions, `sendsTransactions`.

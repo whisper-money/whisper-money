@@ -117,9 +117,25 @@ Wise es la excepción: funciona como una cuenta corriente, así que trae transac
 
 Cada conexión se sincroniza sola cada seis horas. No hace falta que tengas la aplicación abierta.
 
+Al abrir Whisper Money también se sincronizan tus conexiones, para que empieces con cifras recientes. Ocurre como mucho una vez cada 30 minutos y se salta las que se hayan sincronizado en los últimos 15. Consulta [Al abrir la aplicación](#al-abrir-la-aplicacion).
+
 En **Conexiones**, cada conexión muestra su estado, cuándo se sincronizó por última vez y, si es un banco, cuándo vence el permiso. El menú de al lado tiene **Sincronizar Ahora** si quieres datos frescos en ese momento.
 
-Los bancos limitan cuántas veces al día una aplicación puede leer tus datos. Cuando se alcanza ese límite, **Sincronizar Ahora** desaparece del menú y la conexión vuelve a intentarlo sola en cuanto el banco permite otra lectura. Si ocurre en la primera sincronización, la conexión muestra **Esperando al banco** hasta entonces.
+Los bancos limitan cuántas veces al día una aplicación puede leer tus datos. Cuando se alcanza ese límite, **Sincronizar Ahora** desaparece del menú y la conexión vuelve a intentarlo sola en cuanto el banco permite otra lectura. Mientras tanto, abrir la aplicación todavía puede traer datos frescos, porque los bancos no cuentan las lecturas que se hacen contigo delante. Los brókers, los exchanges y Wise tienen un único límite para todo, así que al alcanzarlo esperan. Si ocurre en la primera sincronización, la conexión muestra **Esperando al banco** hasta entonces.
+
+### Al abrir la aplicación
+
+La cabecera muestra cómo va la sincronización, junto a tu racha de visitas: **Actualizando 1 de 3** mientras dura y después lo que ha traído, por ejemplo **7 nuevos** o **Todo al día**. Puedes seguir usando la aplicación mientras tanto. Al terminar, las cifras en pantalla se actualizan solas, y esperan si tienes un diálogo abierto o estás escribiendo.
+
+Púlsala para ver:
+
+- Cada banco, bróker o exchange, con el saldo de sus cuentas y cuánto ha cambiado.
+- Los movimientos más recientes, y **Ver movimientos** para abrirlos en la lista.
+- Las conexiones a las que no se ha preguntado porque acababan de sincronizarse, con cuánto hace de eso y lo nuevo que trajo su última sincronización programada.
+
+Si una conexión no responde, se reintenta más tarde y no tienes que hacer nada. Si te necesita, el panel tiene un enlace para reconectarla o actualizar sus credenciales.
+
+Cuando ya has visto el resultado, la cabecera solo dice cuánto hace que se actualizaron tus cuentas. En el móvil puede quedarse en una palabra, un número o un icono.
 
 ### Qué trae la sincronización
 
@@ -175,6 +191,7 @@ Elige **Desconectar** en el menú de la conexión. Si es un banco, también se r
 - **Tu contraseña del banco nunca llega a Whisper Money.** Inicias sesión en la web de tu propio banco; Whisper Money solo recibe el acceso que diste allí.
 - **El acceso es de solo lectura.** El permiso de un banco cubre saldos y transacciones. Nada puede mover dinero.
 - **Las claves API se cifran** antes de guardarse y nunca se envían de vuelta a tu navegador. Ni siquiera en la configuración de la conexión se puede leer una clave: solo se puede sustituir.
+- **Tu banco puede saber cuándo estás delante.** Cuando abrir la aplicación sincroniza un banco, Whisper Money envía a Enable Banking tu dirección IP y los datos técnicos que tu navegador manda en cada visita, como su nombre y su idioma. Así sabe el banco que la lectura es tuya. Las sincronizaciones programadas y **Sincronizar Ahora** no los envían, y los brókers, los exchanges y Wise no los reciben nunca.
 - **Puedes retirar el acceso cuando quieras** desconectando, o borrando la clave en el proveedor.
 
 ## En una instalación propia
@@ -207,4 +224,4 @@ A final de mes se cierran las conexiones bancarias y recibes un email. Sus cuent
 
 ### ¿Tengo que tener Whisper Money abierto para que se sincronice?
 
-No. La sincronización se ejecuta en el servidor cada seis horas, uses la aplicación o no.
+No. La sincronización se ejecuta en el servidor cada seis horas, uses la aplicación o no. Abrirla solo añade una sincronización más si la última fue hace un rato.

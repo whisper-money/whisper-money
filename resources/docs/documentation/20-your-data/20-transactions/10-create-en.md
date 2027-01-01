@@ -68,7 +68,7 @@ It is the quickest way to enter a stack of receipts in one go.
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **⌘ Enter** on a Mac, **Ctrl Enter** elsewhere | Saves: **Create Transaction** when adding, **Save Changes** when editing. It works while you are still typing in a field.                     |
 | **N**                                          | Opens the notes and puts the cursor in them. It does nothing while you are typing in a field, or before **More options** is open when adding. |
-| **Esc**                                        | Closes the dialog without saving.                                                                                                             |
+| **Esc**                                        | Closes the dialog without saving. If you have unsaved changes, it asks first.                                                                 |
 
 On a screen wider than a phone, the buttons show their shortcut next to their name.
 
@@ -88,7 +88,7 @@ The exception is a [duplicated](/documentation/transactions/duplicate) transacti
 
 ## Editing a transaction
 
-Click a transaction in the list to open the same dialog with what it holds. **Save Changes** saves it, and the bin button next to it deletes it after asking you to confirm. There is no Cancel button: the cross, **Esc** or clicking outside close it without saving.
+Click a transaction in the list to open the same dialog with what it holds. **Save Changes** saves it, and the bin button next to it deletes it after asking you to confirm. There is no Cancel button: the cross, **Esc** or clicking outside close it without saving. If you have changed something, they ask **Discard changes?** first, and **Keep editing** takes you back to the form as you left it.
 
 A transaction you created yourself can be changed entirely. One that came from your bank or from a file shows its bank details read-only, and keeps its category, labels, notes and date editable. See [Can I move the date of a transaction my bank sent?](/documentation/transactions#can-i-move-the-date-of-a-transaction-my-bank-sent).
 

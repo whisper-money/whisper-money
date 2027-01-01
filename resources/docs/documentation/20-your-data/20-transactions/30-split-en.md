@@ -49,7 +49,8 @@ dinner, do not split: set [your share](/documentation/transactions/my-share).
 
 Each row is one part: a category, any labels, and an amount. The counter at the
 bottom tracks what is left to share out and refuses to let you finish until it
-reaches zero.
+reaches zero. If you close the dialog halfway, it asks before discarding what you
+filled in.
 
 Two rules keep a split honest, and the dialog enforces both:
 

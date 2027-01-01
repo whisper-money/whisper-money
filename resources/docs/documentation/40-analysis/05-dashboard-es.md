@@ -198,7 +198,7 @@ tren, en una cafetería o mientras compartes pantalla.
 
 ### Activarlo y desactivarlo
 
-Abre el menú de usuario (tu nombre, abajo en la barra lateral) y elige **Activar
+Abre el menú de usuario (tu nombre, abajo en la barra lateral, o **Más** en el móvil) y elige **Activar
 modo privado**. Elige **Desactivar modo privado** en el mismo sitio para
 quitarlo. Mientras está activo, el logo se convierte en una casita de pájaros,
 así lo reconoces de un vistazo.

@@ -28,7 +28,7 @@ Un [objetivo de ahorro](/documentation/savings-goals) también funciona con una 
 - **Filtros guardados.** Una etiqueta más un rango de fechas, guardado, es un informe que abres con un clic.
 - **Presupuestos.** Un presupuesto puede seguir una etiqueta en lugar de una categoría, que es la forma de poner techo a algo que cruza categorías.
 - **Reglas de automatización.** Una regla puede poner una etiqueta además de asignar una categoría, así que un comercio recurrente se etiqueta solo.
-- **Acciones masivas.** Selecciona un grupo de transacciones y etiquétalas todas de una vez.
+- **Acciones masivas.** Selecciona un grupo de transacciones y etiquétalas todas de una vez. Las etiquetas que ya tenían se quedan.
 
 ## Borrar una etiqueta
 

@@ -50,7 +50,8 @@ otros, no dividas: pon [tu parte](/documentation/transactions/my-share).
 
 Cada fila es una división: una categoría, las etiquetas que quieras y un
 importe. El contador de abajo lleva la cuenta de lo que queda por repartir y no
-te deja terminar hasta que llega a cero.
+te deja terminar hasta que llega a cero. Si cierras el diálogo a medias, pregunta
+antes de descartar lo que has rellenado.
 
 Dos reglas mantienen honesta una división, y el diálogo hace cumplir las dos:
 

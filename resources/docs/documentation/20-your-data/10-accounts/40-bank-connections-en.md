@@ -116,9 +116,25 @@ Wise is the exception: it works like a current account, so it brings in transact
 
 Every connection syncs on its own every six hours. You do not need to keep the app open.
 
+Opening Whisper Money syncs your connections too, so you start from recent figures. It happens at most once every 30 minutes, and skips a connection that synced in the last 15. See [When you open the app](#when-you-open-the-app).
+
 On **Connections**, each connection shows its status, when it last synced and, for a bank, when its consent expires. The menu next to it has **Sync Now** if you want fresh data straight away.
 
-Banks limit how many times a day an app can read your data. When that limit is reached, **Sync Now** disappears from the menu and the connection tries again on its own once the bank allows another read. If it happens on the very first sync, the connection shows **Waiting for the bank** until then.
+Banks limit how many times a day an app can read your data. When that limit is reached, **Sync Now** disappears from the menu and the connection tries again on its own once the bank allows another read. Opening the app can still bring in fresh data meanwhile, because banks do not count a read made while you are there. Brokers, exchanges and Wise have a single limit for everything, so after reaching it they wait. If it happens on the very first sync, the connection shows **Waiting for the bank** until then.
+
+### When you open the app
+
+The header shows how the sync is going, next to your visit streak: **Updating 1 of 3** while it runs, then what it brought, such as **7 new** or **All up to date**. You can keep using the app meanwhile. When it ends, the figures on screen refresh on their own, and wait if you have a dialog open or are typing.
+
+Press it to see:
+
+- Each bank, broker or exchange, with the balance of its accounts and how much it changed.
+- The newest transactions, and **View transactions** to open them in the list.
+- The connections that were not asked because they had just synced, with how long ago that was and anything new their last scheduled sync brought.
+
+If a connection does not answer, it is tried again later and you do not have to do anything. If it needs you, the panel has a link to reconnect it or update its credentials.
+
+Once you have seen the result, the header only says how long ago your accounts were updated. On a phone it may shrink to a word, a number or an icon.
 
 ### What the sync brings in
 
@@ -174,6 +190,7 @@ Choose **Disconnect** in the connection's menu. For a bank, this also revokes Wh
 - **Your bank password never reaches Whisper Money.** You sign in on your bank's own site; Whisper Money only receives the access you approved there.
 - **Access is read-only.** A bank consent covers balances and transactions. Nothing can move money.
 - **API keys are encrypted** before they are stored, and they are never sent back to your browser. Even on the connection's settings, a key can only be replaced, not read.
+- **Your bank can tell when you are there.** When opening the app syncs a bank, Whisper Money sends Enable Banking your IP address and the technical details your browser sends with every visit, such as its name and language. That is how the bank knows the read is yours. Scheduled syncs and **Sync Now** do not send them, and neither do brokers, exchanges or Wise get them.
 - **You can revoke access at any time** by disconnecting, or by deleting the key at the provider.
 
 ## On a self-hosted install
@@ -206,4 +223,4 @@ At the end of the month, bank connections are closed and you get an email. Their
 
 ### Do I have to keep Whisper Money open for the sync to run?
 
-No. Syncing runs on the server every six hours, whether you are using the app or not.
+No. Syncing runs on the server every six hours, whether you are using the app or not. Opening the app just adds one more sync if the last one was a while ago.

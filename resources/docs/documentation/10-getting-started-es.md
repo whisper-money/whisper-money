@@ -98,7 +98,7 @@ flowchart LR
 
 La barra lateral reúne las seis pantallas principales. En el móvil están en una
 barra en la parte de abajo, con los mismos nombres, y las que no caben están en
-**Más**.
+**Más**, la última pestaña, que lleva tu avatar.
 
 - **[Panel](/documentation/dashboard)**: tu patrimonio neto a lo largo del tiempo, los saldos de tus
   cuentas, el flujo de caja del mes y tus categorías y etiquetas principales.
@@ -115,12 +115,14 @@ barra en la parte de abajo, con los mismos nombres, y las que no caben están en
 
 La cabecera de cada pantalla tiene tu
 [racha de visitas](/documentation/achievements#tu-racha-de-visitas-en-la-cabecera),
+cómo va la [sincronización de tus conexiones](/documentation/accounts/bank-connections#al-abrir-la-aplicacion)
+si tienes alguna,
 un botón para [añadir una transacción](/documentation/transactions/create) si
 las añades a mano, e **Importar transacciones** para
 [traer un archivo](/documentation/transactions/import).
 
-El menú de tu cuenta, abajo en la barra lateral (arriba a la derecha en el
-móvil), lleva a:
+El menú de tu cuenta, abajo en la barra lateral (**Más** en el móvil),
+lleva a:
 
 - **Progreso**: tus [logros](/documentation/achievements).
 - **Resúmenes mensuales**: todos los
@@ -136,9 +138,11 @@ móvil), lleva a:
 - **Documentación**: estas páginas.
 - **Soporte**, junto a los enlaces a la comunidad y sugerencias.
 
-La campana junto al menú de tu cuenta reúne las notificaciones: un resumen
+La campana junto al menú de tu cuenta (en la cabecera en el móvil) reúne las notificaciones: un resumen
 mensual nuevo, una medalla o el cierre de un mes en un objetivo de ahorro
 mensual.
+
+También puedes consultar tus cifras [sin conexión](/documentation/offline).
 
 ## Conceptos principales
 

@@ -145,6 +145,8 @@ What the nesting changes:
   subcategory under it.
 - **Search finds the family.** Typing a parent's name in any category picker
   also lists its subcategories, so you can pick Groceries by searching "Food".
+  Typing a subcategory's name shows its parent above it, and **Enter** picks the
+  one you searched for.
 
 ## Transfers and cashflow direction
 
