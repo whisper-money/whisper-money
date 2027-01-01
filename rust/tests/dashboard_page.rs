@@ -5,7 +5,7 @@ use app::enums::{AccountType, CategoryType, LabelSource};
 use app::models::{Account, AccountBalance, Budget, BudgetPeriod, Category, ExchangeRate, Label, Transaction, User};
 use app::services::cashflow_aggregate;
 use app::services::period::Period;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
@@ -162,6 +162,8 @@ async fn top_labels_add_up_the_expenses_carrying_each_label(app: Application) ->
     let account = checking(&user).await?;
     let trip = create!(Label::factory() { user_id: user.id, name: "Trip" }).await?;
     let goal = create!(Label::factory() { user_id: user.id, source: LabelSource::SavingsGoal }).await?;
+    let now = laravel::now().timestamp();
+    let deleted = create!(Label::factory() { user_id: user.id, deleted_at: Some(now) }).await?;
     let today = user.local_today();
     movement(&user, &account, None, -1000, today)
         .await?
@@ -179,7 +181,7 @@ async fn top_labels_add_up_the_expenses_carrying_each_label(app: Application) ->
     .await?;
     movement(&user, &account, None, -700, today)
         .await?
-        .attach_labels([goal.id])
+        .attach_labels([goal.id, deleted.id])
         .await?;
 
     let labels = deferred_prop(&app, &user, "topLabels").await;
@@ -580,6 +582,85 @@ async fn each_account_tells_since_when_it_is_tracked(app: Application) -> larave
         assert_eq!(config["balance_since"], text(balance_since));
         assert_eq!(config["tracked_since"], text(tracked_since));
     }
+
+    Ok(())
+}
+
+/// Estimates and deleted movements are no import, and a deleted account's movements still are.
+#[laravel::test]
+async fn the_setup_checklist_counts_what_was_imported_and_where(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-11-24T12:00:00Z".parse::<Timestamp>()?);
+    let user = onboarded_user().await?;
+    let now = laravel::now().timestamp();
+    let bank = create!(Account::factory() { user_id: user.id, name: "BBVA", deleted_at: Some(now) }).await?;
+    let (typed, emptied) = (checking(&user).await?, checking(&user).await?);
+    movement(&user, &bank, None, -1_000, date(2026, 10, 10)).await?;
+    let label = create!(Label::factory().estimate() { user_id: user.id, deleted_at: Some(now) }).await?;
+    movement(&user, &typed, None, -9_000, date(2026, 9, 1))
+        .await?
+        .attach_labels([label.id])
+        .await?;
+    let mut deleted = movement(&user, &emptied, None, -9_000, date(2026, 9, 1)).await?;
+    update!(deleted { deleted_at: Some(now) }).await?;
+    let stranger = onboarded_user().await?;
+    movement(&stranger, &checking(&stranger).await?, None, -9_000, date(2026, 9, 1)).await?;
+
+    let one = deferred_prop(&app, &user, "setupChecklist").await;
+    movement(&user, &typed, None, -2_000, date(2026, 11, 12)).await?;
+    let two = deferred_prop(&app, &user, "setupChecklist").await;
+
+    for (checklist, count, last_date, accounts_count, account_name) in
+        [(one, 1, "2026-10-10", 1, Some("BBVA")), (two, 2, "2026-11-12", 2, None)]
+    {
+        let steps = checklist["steps"].as_array().expect("the steps");
+        assert_eq!(
+            steps[0],
+            json!({
+                "key": "imported",
+                "done": true,
+                "count": count,
+                "first_date": "2026-10-10",
+                "last_date": last_date,
+                "accounts_count": accounts_count,
+                "account_name": account_name,
+            })
+        );
+        let categorize = steps.iter().find(|step| step["key"] == "categorize");
+        assert_eq!(categorize.map(|step| &step["count"]), Some(&json!(count)));
+    }
+
+    Ok(())
+}
+
+/// Both cards come from one read of the two months: the cashflow counts the onboarding estimates,
+/// and the spending by category leaves them out.
+#[laravel::test]
+async fn only_the_cashflow_card_counts_the_estimates(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-11-24T12:00:00Z".parse::<Timestamp>()?);
+    let user = onboarded_user().await?;
+    let account = checking(&user).await?;
+    let groceries = expense_category(&user, "Groceries").await?;
+    let now = laravel::now().timestamp();
+    let estimate = create!(Label::factory().estimate() { user_id: user.id, deleted_at: Some(now) }).await?;
+    for (month, real, typed) in [(11, -1_000, -9_000), (10, -300, -7_000)] {
+        movement(&user, &account, Some(&groceries), real, date(2026, month, 5)).await?;
+        movement(&user, &account, Some(&groceries), typed, date(2026, month, 5))
+            .await?
+            .attach_labels([estimate.id])
+            .await?;
+    }
+
+    let queries = QueryLog::start();
+    let summary = deferred_prop(&app, &user, "cashflowSummary").await;
+    let reads = queries.take();
+    let card = deferred_prop(&app, &user, "topCategories").await;
+
+    assert_eq!(summary["current"]["expense"], json!(10_000));
+    assert_eq!(summary["previous"]["expense"], json!(7_300));
+    assert_eq!(card["total"], json!(1_000));
+    assert_eq!(card["categories"][0]["amount"], json!(1_000));
+    assert_eq!(card["categories"][0]["previous_amount"], json!(300));
+    assert_eq!(reads.iter().filter(|sql| sql.contains("`amount_sign`")).count(), 1);
 
     Ok(())
 }

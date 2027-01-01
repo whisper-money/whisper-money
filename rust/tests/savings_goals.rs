@@ -12,6 +12,8 @@ use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
 use serde_json::{Value, json};
 
+use crate::support::QueryLog;
+
 async fn savings_user() -> laravel::Result<User> {
     create!(User::factory().onboarded() { currency_code: "EUR", timezone: "UTC" }).await
 }
@@ -468,6 +470,13 @@ async fn dashboard_sends_the_running_monthly_goals(app: Application) -> laravel:
     let mut goal = SavingsGoal::factory().monthly(30_000).recycle(&user).create().await?;
     goal.load(SavingsGoal::user).await?;
     periods::advance(&mut Targets::default(), &goal).await?;
+    SavingsGoal::factory()
+        .monthly(10_000)
+        .archived(0)
+        .recycle(&user)
+        .create()
+        .await?;
+    let queries = QueryLog::start();
 
     app.get("/dashboard")
         .acting_as(&user)
@@ -480,6 +489,11 @@ async fn dashboard_sends_the_running_monthly_goals(app: Application) -> laravel:
             goals.len() == 1 && goals[0]["monthly"]["current"]["target"] == 30_000
         })
         .satisfies("monthlySavingsLastMonth", |last: Value| last.is_null());
+
+    // Both cards are written from the same goals.
+    let reads = queries.take();
+    let of_periods = reads.iter().filter(|sql| sql.contains("from `savings_goal_periods`"));
+    assert_eq!(of_periods.count(), 1, "{reads:#?}");
 
     Ok(())
 }

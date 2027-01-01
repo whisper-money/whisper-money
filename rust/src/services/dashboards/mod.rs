@@ -7,9 +7,12 @@ use laravel::str::Uuid;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
+use tokio::sync::OnceCell;
 
+use crate::enums::LabelSource;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Transaction, User};
+use crate::models::{Account, Label, Transaction, User};
+use crate::services::cashflow_aggregate::Compared;
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::period::Period;
 use crate::services::{account_metrics, cashflow_aggregate, category_spending, onboarding_summary};
@@ -19,14 +22,45 @@ pub mod custom;
 pub mod setup;
 pub mod widgets;
 
+/// The owner's current month and the one before, added up once for the cards of a request that are
+/// written from them, by whichever asks first.
+#[derive(Default)]
+pub struct MonthCashflow(OnceCell<Compared>);
+
+impl MonthCashflow {
+    async fn of(&self, user: &User) -> laravel::Result<&Compared> {
+        self.0
+            .get_or_try_init(async || {
+                let period = current_month(user);
+                let previous = period.previous();
+                let window = Transaction::user_id.eq(user.id)
+                    & Transaction::transaction_date.between(previous.transaction_days().0, period.transaction_days().1);
+                // Deleted ones too: a row stays an estimate after its label is deleted.
+                let estimate_labels = Label::query()
+                    .filter(Label::user_id.eq(user.id) & Label::source.eq(LabelSource::Estimate))
+                    .pluck(Label::id)
+                    .await?;
+
+                cashflow_aggregate::compared_telling_estimates(
+                    window,
+                    &user.currency_code,
+                    period,
+                    previous,
+                    &estimate_labels,
+                )
+                .await
+            })
+            .await
+    }
+}
+
 /// The cashflow of the owner's current month against the previous one.
 ///
 /// # Errors
 ///
 /// Fails when the database can't be read.
-pub async fn cashflow_summary(user: &User) -> laravel::Result<Value> {
-    let period = current_month(user);
-    cashflow_aggregate::summary(user.id, &user.currency_code, period, period.previous()).await
+pub async fn cashflow_summary(user: &User, month: &MonthCashflow) -> laravel::Result<Value> {
+    Ok(cashflow_aggregate::summary_of(month.of(user).await?))
 }
 
 #[derive(FromRow)]
@@ -128,9 +162,9 @@ fn by_account(rows: Vec<FirstDay>) -> HashMap<Uuid, Date> {
 /// # Errors
 ///
 /// Fails when the database can't be read.
-pub async fn top_categories(user: &User) -> laravel::Result<Value> {
+pub async fn top_categories(user: &User, month: &MonthCashflow) -> laravel::Result<Value> {
     let period = current_month(user);
-    let spending = category_spending::compared_expense(user, period, None).await?;
+    let spending = category_spending::ranked_expense(user, month.of(user).await?, None).await?;
 
     let mut window = date_strings(period);
     window["through"] = json!(user.local_today().to_string());

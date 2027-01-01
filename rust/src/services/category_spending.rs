@@ -14,7 +14,7 @@ use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Transaction, User};
-use crate::services::cashflow_aggregate::{self, CashflowAggregate};
+use crate::services::cashflow_aggregate::{self, CashflowAggregate, Compared};
 use crate::services::period::Period;
 
 /// How many categories [`compared_expense`] ranks.
@@ -53,12 +53,22 @@ pub async fn compared_expense(
     let window = measured_window(user, previous_period, period);
     let compared = cashflow_aggregate::compared(window, &user.currency_code, period, previous_period).await?;
 
-    let current: Vec<&CashflowAggregate> = compared
-        .current
-        .iter()
-        .filter(|aggregate| aggregate.is_expense_side())
-        .collect();
-    let previous_side = compared.previous.iter().filter(|aggregate| aggregate.is_expense_side());
+    ranked_expense(user, &compared, drill_parent_id).await
+}
+
+/// [`compared_expense`] of groups already read, leaving out any told apart as onboarding estimates.
+///
+/// # Errors
+///
+/// Fails when the categories can't be read.
+pub async fn ranked_expense(
+    user: &User,
+    compared: &Compared,
+    drill_parent_id: Option<Uuid>,
+) -> laravel::Result<ComparedExpense> {
+    let counts = |aggregate: &&CashflowAggregate| aggregate.is_expense_side() && !aggregate.is_estimate;
+    let current: Vec<&CashflowAggregate> = compared.current.iter().filter(counts).collect();
+    let previous_side = compared.previous.iter().filter(counts);
     let tree = CategoryTree::of(user.id).await?;
     let mut categories = tree.spent(&per_category(current.iter().copied()), drill_parent_id);
     let previous = tree.spent(&per_category(previous_side), drill_parent_id);
