@@ -11,7 +11,7 @@ Una transacción cuenta en tus cifras según la parte de su cuenta que es tuya. 
 3. Pulsa 100 %, 50 %, 33 % o 25 %, o escribe el porcentaje o el importe que te corresponde.
 4. Guarda.
 
-![El diálogo Mi parte de esta transacción, con 25 % elegido y la barra que separa lo que cuenta para ti de lo que no](/docs/documentation/transaction-share-dialog.png)
+![El diálogo Mi parte de este movimiento, con 25 % elegido y la barra que separa lo que cuenta para ti de lo que no](/docs/documentation/transaction-share-dialog.png)
 
 ## De dónde sale tu parte
 
@@ -27,7 +27,7 @@ Mi parte pone otra parte solo en esa transacción. La cuenta y el resto de sus t
 
 ## Poner tu parte
 
-El diálogo **Mi parte de esta transacción** pregunta **¿Qué parte es tuya?** y lo puedes contestar de tres formas:
+El diálogo **Mi parte de este movimiento** pregunta **¿Qué parte es tuya?** y lo puedes contestar de tres formas:
 
 - Con un botón: **100 %**, **50 %**, **33 %** o **25 %**.
 - Con el **Porcentaje**, de 0 a 100 y con hasta dos decimales.
@@ -35,15 +35,15 @@ El diálogo **Mi parte de esta transacción** pregunta **¿Qué parte es tuya?**
 
 Debajo ves lo que **Cuenta para ti**, el total y lo que **No cuenta**. Guarda cuando cuadre.
 
-Guardar fija la parte en la transacción aunque no la hayas cambiado. Si solo querías mirarla, pulsa **Cancelar**.
+Guardar fija la parte en la transacción aunque no la hayas cambiado. Si solo querías mirarla, pulsa **Cancelar**. Si la has cambiado, al cerrar el diálogo te pregunta antes de descartarla.
 
 0 % es una parte válida: la transacción no es tuya en absoluto y no cuenta en tus cifras.
 
 ## En el móvil
 
-Toca la transacción para abrirla. En el diálogo hay una fila **Mi parte** que dice de dónde sale tu parte ahora (**Como la cuenta** o **Cambiada en esta transacción**) y su porcentaje. Tócala, elige tu parte y pulsa **Aplicar**.
+Toca la transacción para abrirla. En el diálogo hay una fila **Mi parte** que dice de dónde sale tu parte ahora (**Como la cuenta** o **Cambiada en este movimiento**) y su porcentaje. Tócala, elige tu parte y pulsa **Aplicar**.
 
-Aplicar solo la deja preparada, como cualquier otro campo del diálogo. Se guarda al pulsar **Guardar Cambios**; si cierras sin guardar, no cambia nada.
+Aplicar solo la deja preparada, como cualquier otro campo del diálogo. Se guarda al pulsar **Guardar Cambios**; si cierras sin guardar, te pregunta antes y no cambia nada.
 
 La misma fila aparece al editar una transacción en el ordenador.
 

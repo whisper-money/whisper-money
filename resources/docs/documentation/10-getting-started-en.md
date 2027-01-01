@@ -98,7 +98,8 @@ flowchart LR
 ```
 
 The sidebar holds the six main screens. On a phone they sit in a bar along the
-bottom, under the same names, and the ones that don't fit are under **More**.
+bottom, under the same names, and the ones that don't fit are under **More**, the
+last tab, which has your avatar.
 
 - **[Dashboard](/documentation/dashboard)**: your net worth over time, your account balances, the month's
   cashflow, and your top categories and labels.
@@ -114,12 +115,13 @@ bottom, under the same names, and the ones that don't fit are under **More**.
   [savings goals](/documentation/savings-goals) in one list.
 
 The header at the top of every screen has your
-[visit streak](/documentation/achievements#your-visit-streak-in-the-header), a
-button to [add a transaction](/documentation/transactions/create) if you add
+[visit streak](/documentation/achievements#your-visit-streak-in-the-header), how
+the [sync of your connections](/documentation/accounts/bank-connections#when-you-open-the-app)
+is going if you have any, a button to [add a transaction](/documentation/transactions/create) if you add
 them by hand, and **Import transactions** to
 [bring in a file](/documentation/transactions/import).
 
-Your account menu, at the bottom of the sidebar (top right on a phone), leads to:
+Your account menu, at the bottom of the sidebar (**More** on a phone), leads to:
 
 - **Progress**: your [achievements](/documentation/achievements).
 - **Monthly summaries**: every [monthly summary](/documentation/monthly-summary)
@@ -135,8 +137,10 @@ Your account menu, at the bottom of the sidebar (top right on a phone), leads to
 - **Documentation**: these pages.
 - **Support**, along with the community and feedback links.
 
-The bell next to the account menu collects notifications: a new monthly summary,
+The bell next to the account menu (in the header on a phone) collects notifications: a new monthly summary,
 a medal, or a month closed on a monthly savings goal.
+
+You can also look at your figures [without a connection](/documentation/offline).
 
 ## Main concepts
 

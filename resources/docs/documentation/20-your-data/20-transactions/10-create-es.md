@@ -68,7 +68,7 @@ Es la forma más rápida de meter de una vez un montón de tiques.
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **⌘ Enter** en un Mac, **Ctrl Enter** en los demás | Guarda: **Crear Transacción** al añadir, **Guardar Cambios** al editar. Funciona aunque sigas escribiendo en un campo.              |
 | **N**                                              | Abre las notas y pone el cursor en ellas. No hace nada mientras escribes en un campo, ni al añadir antes de abrir **Más opciones**. |
-| **Esc**                                            | Cierra el diálogo sin guardar.                                                                                                      |
+| **Esc**                                            | Cierra el diálogo sin guardar. Si tienes cambios sin guardar, pregunta antes.                                                       |
 
 En una pantalla más ancha que un móvil, los botones muestran su atajo junto al nombre.
 
@@ -88,7 +88,7 @@ La excepción es una transacción [duplicada](/documentation/transactions/duplic
 
 ## Editar una transacción
 
-Pulsa una transacción de la lista para abrir el mismo diálogo con lo que contiene. **Guardar Cambios** la guarda, y el botón de la papelera que tiene al lado la elimina después de pedirte confirmación. No hay botón de cancelar: el aspa, **Esc** o pulsar fuera lo cierran sin guardar.
+Pulsa una transacción de la lista para abrir el mismo diálogo con lo que contiene. **Guardar Cambios** la guarda, y el botón de la papelera que tiene al lado la elimina después de pedirte confirmación. No hay botón de cancelar: el aspa, **Esc** o pulsar fuera lo cierran sin guardar. Si has cambiado algo, antes te preguntan **¿Descartar los cambios?**, y **Seguir editando** te devuelve al formulario tal como lo dejaste.
 
 Una transacción que creaste tú se puede cambiar entera. Una que llegó de tu banco o de un archivo muestra sus datos bancarios en solo lectura, y deja editar la categoría, las etiquetas, las notas y la fecha. Consulta [¿Puedo cambiar la fecha de una transacción que envió mi banco?](/documentation/transactions#puedo-cambiar-la-fecha-de-una-transaccion-que-envio-mi-banco).
 

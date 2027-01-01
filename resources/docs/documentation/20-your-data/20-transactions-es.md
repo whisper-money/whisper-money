@@ -202,7 +202,7 @@ Al seleccionar filas aparece una barra con todo lo que se puede aplicar a la vez
 Buenos usos:
 
 - Asignar una categoría a varias transacciones.
-- Añadir la misma etiqueta a un grupo.
+- Añadir la misma etiqueta a un grupo. Cada transacción conserva las que tenía.
 - Actualizar notas para transacciones coincidentes.
 - Poner [qué parte es tuya](/documentation/transactions/my-share) con **Mi parte**.
 - Reevaluar reglas de automatización en transacciones seleccionadas.
@@ -219,6 +219,10 @@ Prueba este enfoque:
 2. Categoriza primero los comercios obvios.
 3. Crea reglas de automatización para comercios repetidos.
 4. Deja los casos poco claros para más tarde en vez de adivinar.
+
+Cuando todo lo que muestra el filtro va en la misma categoría, usa **Seleccionar
+todas las del filtro** en la barra de acciones masivas para cambiarlo de una vez,
+incluidas las filas que aún no se han cargado.
 
 ## Reevaluar reglas de automatización
 

@@ -35,7 +35,7 @@ The **My share of this transaction** dialog asks **How much of it is yours?**, a
 
 Underneath you see what **Counts for you**, the total, and what **Doesn't count**. Save when it adds up.
 
-Saving sets the share on the transaction even if you did not change it. If you only wanted to look, press **Cancel**.
+Saving sets the share on the transaction even if you did not change it. If you only wanted to look, press **Cancel**. If you did change it, closing the dialog asks before discarding.
 
 0% is a valid share: the transaction is not yours at all and does not count in your figures.
 
@@ -43,7 +43,7 @@ Saving sets the share on the transaction even if you did not change it. If you o
 
 Tap the transaction to open it. The dialog has a **My share** row that says where your share comes from right now (**Same as the account** or **Changed on this transaction**) and its percentage. Tap it, pick your share and press **Apply**.
 
-Apply only sets it up, like any other field in the dialog. It is saved when you press **Save Changes**; if you close without saving, nothing changes.
+Apply only sets it up, like any other field in the dialog. It is saved when you press **Save Changes**; if you close without saving, you are asked first and nothing changes.
 
 The same row appears when you edit a transaction on a computer.
 

@@ -193,7 +193,7 @@ café, or while sharing your screen.
 
 ### Turning it on and off
 
-Open the user menu (your name at the bottom of the sidebar) and choose **Enable
+Open the user menu (your name at the bottom of the sidebar, or **More** on a phone) and choose **Enable
 privacy mode**. Choose **Disable privacy mode** in the same place to switch it
 off. While it is on, the logo turns into a birdhouse, so you can tell at a
 glance.

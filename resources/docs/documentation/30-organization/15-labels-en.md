@@ -28,7 +28,7 @@ A [savings goal](/documentation/savings-goals) also works through a label, creat
 - **Saved filters.** A label plus a date range, saved, is a report you can open in one click.
 - **Budgets.** A budget can track a label instead of a category, which is how you put a ceiling on something that spans categories.
 - **Automation rules.** A rule can attach a label as well as set a category, so a recurring merchant labels itself.
-- **Bulk actions.** Select a group of transactions and label them all at once.
+- **Bulk actions.** Select a group of transactions and label them all at once. The labels they already had stay.
 
 ## Deleting a label
 

@@ -163,7 +163,9 @@ Lo que cambia al anidarlas:
   padre sigue también todas sus subcategorías.
 - **La búsqueda encuentra a la familia.** Al escribir el nombre de una categoría
   padre en cualquier selector de categorías aparecen también sus subcategorías,
-  así que puedes elegir Supermercado buscando "Comida".
+  así que puedes elegir Supermercado buscando "Comida". Al escribir el nombre de
+  una subcategoría se ve encima su categoría padre, y **Enter** elige la que has
+  buscado.
 
 ## Transacciones sin categoría
 

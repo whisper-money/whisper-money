@@ -199,7 +199,7 @@ brings up a bar with everything that can be applied to all of them at once.
 Good uses:
 
 - Assign one category to several transactions.
-- Add the same label to a group.
+- Add the same label to a group. Each transaction keeps the labels it had.
 - Update notes for matching transactions.
 - Set [how much is yours](/documentation/transactions/my-share) with **My share**.
 - Re-evaluate automation rules for selected transactions.
@@ -216,6 +216,10 @@ Try this approach:
 2. Categorize obvious merchants first.
 3. Create automation rules for repeated merchants.
 4. Leave unclear items for later instead of guessing.
+
+When everything the filter shows belongs in the same category, use **Select all
+matching filters** in the bulk actions bar to change it all at once, including
+the rows that have not loaded yet.
 
 ## Re-evaluating automation rules
 
