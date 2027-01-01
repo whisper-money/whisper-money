@@ -2,7 +2,7 @@ import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
 import { type BalanceDialogAccount } from '@/types/account';
 import { type SetupChecklistStep } from '@/types/dashboard';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SetupChecklistCard } from './setup-checklist-card';
 
 const post = vi.fn();
@@ -93,9 +93,16 @@ function tile(title: string): HTMLElement {
 
 describe('SetupChecklistCard', () => {
     beforeEach(() => {
+        // Dates leave out the year only while it is the current one.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-25T12:00:00'));
         post.mockReset();
         captureEvent.mockReset();
         localStorage.clear();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it('counts the steps done and describes what was set up', () => {
