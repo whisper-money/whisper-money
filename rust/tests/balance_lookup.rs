@@ -449,3 +449,86 @@ async fn balance_lookup_has_no_movements_to_walk_back_with_only_estimates(_app: 
 
     Ok(())
 }
+
+/// A lookup for a monthly chart reads fewer balances, and has to answer as one that reads them all.
+#[laravel::test]
+async fn balance_lookup_for_month_ends_answers_as_one_for_every_day(_app: Application) -> laravel::Result<()> {
+    let (user, seeded) = checking_account().await?;
+    let investment = |share: i8| {
+        create!(Account::factory() {
+            user_id: user.id,
+            r#type: AccountType::Investment,
+            ownership_applies_to_balance: share < 100,
+            ownership_percentage: share,
+        })
+    };
+    let connected = create!(Account::factory() { user_id: user.id, r#type: AccountType::Savings }).await?;
+    let quiet = create!(Account::factory() { user_id: user.id, r#type: AccountType::Savings }).await?;
+    let empty = create!(Account::factory() { user_id: user.id, r#type: AccountType::Savings }).await?;
+    let (gaps, shared, never) = (investment(100).await?, investment(33).await?, investment(100).await?);
+    for (account, day, amount, invested) in [
+        (&seeded, date(2025, 11, 3), 10_000, None),
+        (&seeded, date(2026, 2, 27), 20_000, None),
+        (&seeded, date(2026, 2, 28), 21_000, None),
+        (&seeded, date(2026, 4, 14), 30_000, None),
+        // After today, in its month.
+        (&seeded, date(2026, 4, 20), 31_000, None),
+        (&connected, date(2026, 3, 5), 40_000, None),
+        (&connected, date(2026, 3, 20), 45_000, None),
+        (&quiet, date(2026, 2, 10), 50_000, None),
+        (&quiet, date(2026, 2, 12), 51_000, None),
+        // The invested amount is older than each month's closing balance, and than the seed.
+        (&gaps, date(2025, 10, 1), 60_000, Some(55_000)),
+        (&gaps, date(2025, 12, 1), 61_000, None),
+        (&gaps, date(2026, 2, 3), 62_000, Some(56_000)),
+        (&gaps, date(2026, 2, 20), 63_000, None),
+        (&gaps, date(2026, 4, 10), 64_000, Some(57_000)),
+        (&gaps, date(2026, 4, 15), 65_000, None),
+        (&gaps, date(2026, 4, 25), 66_000, Some(58_000)),
+        (&shared, date(2026, 1, 15), 1_000, Some(999)),
+        (&shared, date(2026, 3, 31), 2_000, Some(1_001)),
+        (&never, date(2025, 12, 31), 70_000, None),
+        (&never, date(2026, 3, 1), 71_000, None),
+    ] {
+        balance(account, day, amount, invested).await?;
+    }
+    movement(&user, &connected, date(2026, 1, 20), -5_000).await?;
+    movement(&user, &connected, date(2026, 3, 10), 7_000).await?;
+    movement(&user, &shared, date(2025, 12, 20), 500).await?;
+
+    let accounts = [seeded, connected, quiet, empty, gaps, shared, never];
+    let (start, end, today) = (date(2026, 1, 1), date(2026, 4, 30), date(2026, 4, 15));
+    let mut daily = lookup(&accounts.iter().collect::<Vec<_>>(), start, end).await?;
+    let mut monthly = BalanceLookup::for_month_ends(&accounts, start, end, today).await?;
+
+    for day in [
+        date(2026, 1, 31),
+        date(2026, 2, 28),
+        date(2026, 3, 31),
+        today,
+        date(2026, 4, 30),
+    ] {
+        for (position, account) in accounts.iter().enumerate() {
+            let id = account.id;
+            assert_eq!(
+                monthly.balance_at(id, day),
+                daily.balance_at(id, day),
+                "account {position} on {day}"
+            );
+            assert_eq!(
+                monthly.has_history_on(id, day).await?,
+                daily.has_history_on(id, day).await?,
+                "account {position} on {day}"
+            );
+            if account.r#type.supports_invested_amount() {
+                assert_eq!(
+                    monthly.invested_amount_at(id, day),
+                    daily.invested_amount_at(id, day),
+                    "account {position} on {day}"
+                );
+            }
+        }
+    }
+
+    Ok(())
+}

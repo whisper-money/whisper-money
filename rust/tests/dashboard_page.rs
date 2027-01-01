@@ -545,3 +545,41 @@ async fn the_dashboard_keeps_to_its_query_ceilings_however_many_accounts(app: Ap
 
     Ok(())
 }
+
+/// Since when each account's balance is known, and since when one was recorded: the first movement
+/// counts when it comes before the first balance.
+#[laravel::test]
+async fn each_account_tells_since_when_it_is_tracked(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-11-24T12:00:00Z".parse::<Timestamp>()?);
+    let user = onboarded_user().await?;
+    let (jan, aug, sep, dec) = (
+        date(2024, 1, 10),
+        date(2026, 8, 5),
+        date(2026, 9, 9),
+        date(2026, 12, 20),
+    );
+    for (balances, movements, balance_since, tracked_since) in [
+        (vec![jan, aug], vec![sep], Some(jan), Some(jan)),
+        (vec![sep], vec![aug, jan], Some(sep), Some(jan)),
+        (vec![aug, sep], vec![date(2026, 8, 20)], Some(aug), Some(aug)),
+        // Only a balance to come, and none at all.
+        (vec![dec], vec![sep], Some(dec), Some(sep)),
+        (vec![], vec![jan], None, None),
+    ] {
+        let account = checking(&user).await?;
+        for day in balances {
+            create!(AccountBalance::factory() { account_id: account.id, balance_date: day }).await?;
+        }
+        for day in movements {
+            movement(&user, &account, None, -1_000, day).await?;
+        }
+
+        let evolution = deferred_prop(&app, &user, "netWorthEvolution").await;
+        let config = &evolution["accounts"][account.id.to_string()];
+        let text = |day: Option<Date>| json!(day.map(|day| day.to_string()));
+        assert_eq!(config["balance_since"], text(balance_since));
+        assert_eq!(config["tracked_since"], text(tracked_since));
+    }
+
+    Ok(())
+}

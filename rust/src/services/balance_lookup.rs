@@ -50,9 +50,31 @@ pub struct BalanceLookup {
     balances: HashMap<Uuid, DatedSeries>,
     invested: HashMap<Uuid, DatedSeries>,
     running_net: HashMap<Uuid, DatedSeries>,
+    first_balance_days: HashMap<Uuid, Date>,
     accounts_with_movements: HashSet<Uuid>,
     first_known_day_in_range: HashMap<Uuid, Date>,
     moved_before_range: Option<HashSet<Uuid>>,
+    /// The only days it answers for besides the month ends, when the rest weren't read.
+    month_ends_and: Option<[Date; 2]>,
+}
+
+/// An account's latest balance before a range, and the day of its very first one.
+#[derive(FromRow)]
+struct SeedRow {
+    account_id: Uuid,
+    balance_date: Date,
+    balance: i64,
+    invested_amount: Option<i64>,
+    first_date: Date,
+}
+
+/// The rows a lookup is made from, by account, each account's in order of day.
+struct Balances {
+    /// The last one before the range.
+    seeds: HashMap<Uuid, SeedRow>,
+    /// The last one before the range with an invested amount, when the seed has none.
+    invested_seeds: HashMap<Uuid, Vec<BalanceRow>>,
+    in_range: HashMap<Uuid, Vec<BalanceRow>>,
 }
 
 impl BalanceLookup {
@@ -64,42 +86,131 @@ impl BalanceLookup {
     ///
     /// Fails when the balances, accounts or transactions can't be read.
     pub async fn for_accounts(account_ids: &[Uuid], range_start: Date, range_end: Date) -> laravel::Result<Self> {
-        let mut lookup = Self {
-            range_start: Some(range_start),
-            ..Self::default()
-        };
         if account_ids.is_empty() {
-            return Ok(lookup);
+            return Ok(Self {
+                range_start: Some(range_start),
+                ..Self::default()
+            });
         }
 
-        let carry_forward = by_account(seeds_before(account_ids, range_start, false).await?);
-        let invested_carry_forward = by_account(seeds_before(account_ids, range_start, true).await?);
-        let in_range = by_account(
-            db::query!(
-                "SELECT account_id, balance_date, balance, invested_amount FROM account_balances
-                 WHERE account_id IN ({...account_ids}) AND balance_date BETWEEN {range_start} AND {range_end}
-                 ORDER BY balance_date"
-            )
-            .select_as::<BalanceRow>()
-            .await?,
-        );
-
-        let shared: HashMap<Uuid, Account> = Account::query()
+        let seeds = seeds_before(account_ids, range_start).await?;
+        let invested_seeds = invested_seeds_before(account_ids, &seeds, range_start).await?;
+        let in_range = by_account(every_balance(account_ids, range_start, range_end).await?);
+        let shared = Account::query()
             .filter(
                 Account::id.is_in(account_ids.to_vec())
                     & Account::ownership_applies_to_balance.eq(true)
                     & Account::not_deleted(),
             )
             .get()
-            .await?
-            .into_iter()
-            .map(|account| (account.id, account))
+            .await?;
+
+        Self::from_balances(
+            account_ids,
+            (range_start, range_end),
+            &Balances {
+                seeds,
+                invested_seeds,
+                in_range,
+            },
+            &shared,
+        )
+        .await
+    }
+
+    /// As [`for_accounts`](Self::for_accounts), for a chart with a point a month: it only answers
+    /// for the last day of a month, `today` and `range_end`, and for the invested amount only of an
+    /// account that supports one. It reads each month's closing balance instead of every day's.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the balances or transactions can't be read.
+    pub async fn for_month_ends(
+        accounts: &[Account],
+        range_start: Date,
+        range_end: Date,
+        today: Date,
+    ) -> laravel::Result<Self> {
+        let account_ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
+        if account_ids.is_empty() {
+            return Self::for_accounts(&account_ids, range_start, range_end).await;
+        }
+
+        let invested_ids: Vec<Uuid> = accounts
+            .iter()
+            .filter(|account| account.r#type.supports_invested_amount())
+            .map(|account| account.id)
             .collect();
+        let seeds = seeds_before(&account_ids, range_start).await?;
+        let invested_seeds = invested_seeds_before(&invested_ids, &seeds, range_start).await?;
+        let mut in_range = by_account(closing_balances(&account_ids, range_start, range_end, today).await?);
+
+        // A month that closes without an invested amount repeats an earlier day's, which may be any.
+        let without_invested: Vec<Uuid> = invested_ids
+            .into_iter()
+            .filter(|id| {
+                in_range
+                    .get(id)
+                    .is_some_and(|rows| rows.iter().any(|row| row.invested_amount.is_none()))
+            })
+            .collect();
+        in_range.extend(by_account(
+            every_balance(&without_invested, range_start, range_end).await?,
+        ));
+
+        // What an account with no seed is walked back from.
+        let unseeded: Vec<Uuid> = in_range.keys().copied().filter(|id| !seeds.contains_key(id)).collect();
+        for first in first_balances(&unseeded, range_start, range_end).await? {
+            let rows = in_range.entry(first.account_id).or_default();
+            if rows.first().is_none_or(|row| first.balance_date < row.balance_date) {
+                rows.insert(0, first);
+            }
+        }
+
+        let shared: Vec<Account> = accounts
+            .iter()
+            .filter(|account| account.ownership_applies_to_balance && !account.is_deleted())
+            .cloned()
+            .collect();
+        let mut lookup = Self::from_balances(
+            &account_ids,
+            (range_start, range_end),
+            &Balances {
+                seeds,
+                invested_seeds,
+                in_range,
+            },
+            &shared,
+        )
+        .await?;
+        lookup.month_ends_and = Some([today, range_end]);
+
+        Ok(lookup)
+    }
+
+    /// Scales the balances to the owner's share (of the `shared` accounts) and reads the movements
+    /// that walk back an account with no seed.
+    async fn from_balances(
+        account_ids: &[Uuid],
+        (range_start, range_end): (Date, Date),
+        balances: &Balances,
+        shared: &[Account],
+    ) -> laravel::Result<Self> {
+        let mut lookup = Self {
+            range_start: Some(range_start),
+            ..Self::default()
+        };
+        let Balances {
+            seeds,
+            invested_seeds,
+            in_range,
+        } = balances;
+        let shared: HashMap<Uuid, &Account> = shared.iter().map(|account| (account.id, account)).collect();
 
         let walk_back: Vec<Uuid> = account_ids
             .iter()
             .copied()
-            .filter(|id| !carry_forward.contains_key(id) && in_range.contains_key(id))
+            .filter(|id| !seeds.contains_key(id) && in_range.contains_key(id))
             .collect();
         let daily_net = daily_net_for(&walk_back, range_start, range_end).await?;
         lookup.accounts_with_movements = daily_net.keys().copied().collect();
@@ -115,17 +226,23 @@ impl BalanceLookup {
         for id in account_ids {
             let share = |amount: i64| shared.get(id).map_or(amount, |account| account.share_of_amount(amount));
             let in_range = in_range.get(id).map(Vec::as_slice).unwrap_or_default();
-            let seed = carry_forward.get(id).and_then(|rows| rows.first());
-            let invested_seed = invested_carry_forward.get(id).and_then(|rows| rows.first());
+            let seed = seeds.get(id);
+            let invested_on = |row: &BalanceRow| Some((row.balance_date, share(row.invested_amount?)));
+            let invested_seed = seed
+                .and_then(|seed| Some((seed.balance_date, share(seed.invested_amount?))))
+                .or_else(|| invested_seeds.get(id)?.first().and_then(invested_on));
 
             let balances = seed
+                .map(|seed| (seed.balance_date, share(seed.balance)))
                 .into_iter()
-                .chain(in_range)
-                .map(|row| (row.balance_date, share(row.balance)));
-            let invested = invested_seed
-                .into_iter()
-                .chain(in_range)
-                .filter_map(|row| row.invested_amount.map(|invested| (row.balance_date, share(invested))));
+                .chain(in_range.iter().map(|row| (row.balance_date, share(row.balance))));
+            let invested = invested_seed.into_iter().chain(in_range.iter().filter_map(invested_on));
+            let first_balance_day = seed
+                .map(|seed| seed.first_date)
+                .or_else(|| in_range.first().map(|row| row.balance_date));
+            if let Some(day) = first_balance_day {
+                lookup.first_balance_days.insert(*id, day);
+            }
             let mut running = 0;
             let running_net = daily_net.get(id).into_iter().flatten().map(|(day, amount)| {
                 running += share(*amount);
@@ -157,6 +274,7 @@ impl BalanceLookup {
     /// When the balance would have to be walked back past the start of the loaded range.
     #[must_use]
     pub fn balance_at(&self, account_id: Uuid, date: Date) -> i64 {
+        debug_assert!(self.answers_for(date), "{date} was not read: it is no month end.");
         let Some(balances) = self.balances.get(&account_id) else {
             return 0;
         };
@@ -182,9 +300,16 @@ impl BalanceLookup {
         first_balance - self.net_after(account_id, date, first_day)
     }
 
+    /// The day of the account's very first balance, `None` when it has none up to the end of the range.
+    #[must_use]
+    pub fn first_balance_day(&self, account_id: Uuid) -> Option<Date> {
+        self.first_balance_days.get(&account_id).copied()
+    }
+
     /// The invested amount on `date`: the last one recorded on or before it.
     #[must_use]
     pub fn invested_amount_at(&self, account_id: Uuid, date: Date) -> Option<i64> {
+        debug_assert!(self.answers_for(date), "{date} was not read: it is no month end.");
         self.invested.get(&account_id)?.value_on_or_before(date)
     }
 
@@ -223,6 +348,11 @@ impl BalanceLookup {
             .is_some_and(|moved| moved.contains(&account_id)))
     }
 
+    fn answers_for(&self, date: Date) -> bool {
+        self.month_ends_and
+            .is_none_or(|days| date == date.last_of_month() || days.contains(&date))
+    }
+
     fn net_after(&self, account_id: Uuid, from: Date, to: Date) -> i64 {
         let Some(running_net) = self.running_net.get(&account_id) else {
             return 0;
@@ -232,16 +362,106 @@ impl BalanceLookup {
     }
 }
 
-/// Each account's latest balance before `start` (with an invested amount, when `invested`).
-async fn seeds_before(account_ids: &[Uuid], start: Date, invested: bool) -> laravel::Result<Vec<BalanceRow>> {
+/// Each account's latest balance before `start`, with its first day. The days come from the index
+/// alone: a condition on any other column would read every earlier balance. Ordered by the whole
+/// index, each subquery stops at its first match, where a `MIN` or a `MAX` goes through the
+/// account's history.
+async fn seeds_before(account_ids: &[Uuid], start: Date) -> laravel::Result<HashMap<Uuid, SeedRow>> {
+    let rows = db::query!(
+        "SELECT ab.account_id, ab.balance_date, ab.balance, ab.invested_amount, days.first_date
+         FROM (SELECT accounts.id AS account_id,
+                      (SELECT balance_date FROM account_balances WHERE account_id = accounts.id
+                       ORDER BY account_id, balance_date LIMIT 1) AS first_date,
+                      (SELECT balance_date FROM account_balances WHERE account_id = accounts.id AND balance_date < {start}
+                       ORDER BY account_id DESC, balance_date DESC LIMIT 1) AS last_date
+               FROM accounts WHERE accounts.id IN ({...account_ids})) days
+         JOIN account_balances ab ON ab.account_id = days.account_id AND ab.balance_date = days.last_date"
+    )
+    .select_as::<SeedRow>()
+    .await?;
+
+    Ok(rows.into_iter().map(|row| (row.account_id, row)).collect())
+}
+
+/// The latest balance before `start` with an invested amount, of each account whose seed has none.
+async fn invested_seeds_before(
+    account_ids: &[Uuid],
+    seeds: &HashMap<Uuid, SeedRow>,
+    start: Date,
+) -> laravel::Result<HashMap<Uuid, Vec<BalanceRow>>> {
+    let account_ids: Vec<Uuid> = account_ids
+        .iter()
+        .copied()
+        .filter(|id| seeds.get(id).is_some_and(|seed| seed.invested_amount.is_none()))
+        .collect();
+    if account_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+
     let rows = db::query!(
         "SELECT ab.account_id, ab.balance_date, ab.balance, ab.invested_amount FROM account_balances ab
          JOIN (SELECT account_id, MAX(balance_date) AS max_date FROM account_balances
-               WHERE account_id IN ({...account_ids}) AND balance_date < {start}
-                 AND ({invested} = FALSE OR invested_amount IS NOT NULL)
+               WHERE account_id IN ({...account_ids}) AND balance_date < {start} AND invested_amount IS NOT NULL
                GROUP BY account_id) latest
-           ON ab.account_id = latest.account_id AND ab.balance_date = latest.max_date
-         WHERE ab.account_id IN ({...account_ids})"
+           ON ab.account_id = latest.account_id AND ab.balance_date = latest.max_date"
+    )
+    .select_as::<BalanceRow>()
+    .await?;
+
+    Ok(by_account(rows))
+}
+
+/// Every balance of the accounts in the range, by day in order.
+async fn every_balance(account_ids: &[Uuid], start: Date, end: Date) -> laravel::Result<Vec<BalanceRow>> {
+    if account_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let rows = db::query!(
+        "SELECT account_id, balance_date, balance, invested_amount FROM account_balances
+         WHERE account_id IN ({...account_ids}) AND balance_date BETWEEN {start} AND {end}
+         ORDER BY balance_date"
+    )
+    .select_as::<BalanceRow>()
+    .await?;
+
+    Ok(rows)
+}
+
+/// Each account's last balance of every month of the range, and its last one up to `today`, by day
+/// in order. As with the seeds, only those rows are read: their days come from the index.
+async fn closing_balances(
+    account_ids: &[Uuid],
+    start: Date,
+    end: Date,
+    today: Date,
+) -> laravel::Result<Vec<BalanceRow>> {
+    let rows = db::query!(
+        "SELECT ab.account_id, ab.balance_date, ab.balance, ab.invested_amount FROM account_balances ab
+         JOIN (SELECT account_id, MAX(balance_date) AS last_date FROM account_balances
+               WHERE account_id IN ({...account_ids}) AND balance_date BETWEEN {start} AND {end}
+               GROUP BY account_id, EXTRACT(YEAR_MONTH FROM balance_date), balance_date > {today}) closing
+           ON ab.account_id = closing.account_id AND ab.balance_date = closing.last_date
+         ORDER BY ab.balance_date"
+    )
+    .select_as::<BalanceRow>()
+    .await?;
+
+    Ok(rows)
+}
+
+/// Each account's first balance in the range.
+async fn first_balances(account_ids: &[Uuid], start: Date, end: Date) -> laravel::Result<Vec<BalanceRow>> {
+    if account_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let rows = db::query!(
+        "SELECT ab.account_id, ab.balance_date, ab.balance, ab.invested_amount FROM account_balances ab
+         JOIN (SELECT account_id, MIN(balance_date) AS first_date FROM account_balances
+               WHERE account_id IN ({...account_ids}) AND balance_date BETWEEN {start} AND {end}
+               GROUP BY account_id) first
+           ON ab.account_id = first.account_id AND ab.balance_date = first.first_date"
     )
     .select_as::<BalanceRow>()
     .await?;

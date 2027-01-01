@@ -41,8 +41,7 @@ struct AccountMetrics {
 /// Fails when the balances or the exchange rates can't be read.
 pub async fn for_accounts(user_currency: &str, accounts: &[Account], today: Date) -> laravel::Result<Value> {
     let range_start = add_months_overflowing(today, -12).first_of_month();
-    let ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
-    let lookup = BalanceLookup::for_accounts(&ids, range_start, today).await?;
+    let lookup = BalanceLookup::for_month_ends(accounts, range_start, today, today).await?;
     let month_ends = month_ends(range_start, today);
     let mut rates = preloaded_rates(user_currency, accounts, &month_ends).await?;
 
@@ -112,13 +111,30 @@ pub async fn net_worth_evolution(
     today: Date,
     unknown_as_null: bool,
 ) -> laravel::Result<Value> {
-    let ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
+    net_worth_evolution_with_lookup(user_currency, accounts, period, today, unknown_as_null)
+        .await
+        .map(|(evolution, _)| evolution)
+}
+
+/// As [`net_worth_evolution`], with the balances it was drawn from.
+///
+/// # Errors
+///
+/// Fails when the balances or the exchange rates can't be read.
+pub async fn net_worth_evolution_with_lookup(
+    user_currency: &str,
+    accounts: &[Account],
+    period: Period,
+    today: Date,
+    unknown_as_null: bool,
+) -> laravel::Result<(Value, BalanceLookup)> {
     let loaded_to = if utc(end_of_day(today)) > period.ends_at() {
         today
     } else {
         period.to.date()
     };
-    let mut lookup = BalanceLookup::for_accounts(&ids, period.from.date().first_of_month(), loaded_to).await?;
+    let mut lookup =
+        BalanceLookup::for_month_ends(accounts, period.from.date().first_of_month(), loaded_to, today).await?;
     let month_ends = period.month_ends();
     let mut rates = preloaded_rates(user_currency, accounts, &month_ends).await?;
 
@@ -165,7 +181,9 @@ pub async fn net_worth_evolution(
         config
     });
 
-    Ok(json!({ "data": points, "accounts": configs, "currency_code": user_currency }))
+    let evolution = json!({ "data": points, "accounts": configs, "currency_code": user_currency });
+
+    Ok((evolution, lookup))
 }
 
 /// As [`net_worth_evolution`], a point a day, without invested amounts. Each day is read at its

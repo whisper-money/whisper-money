@@ -9,7 +9,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, User};
+use crate::models::{Account, Transaction, User};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::period::Period;
 use crate::services::{account_metrics, cashflow_aggregate, category_spending, onboarding_summary};
@@ -51,7 +51,7 @@ pub async fn net_worth_evolution(user: &User) -> laravel::Result<Value> {
         .order_by(Account::name)
         .get()
         .await?;
-    let mut evolution = account_metrics::net_worth_evolution(
+    let (mut evolution, lookup) = account_metrics::net_worth_evolution_with_lookup(
         &user.currency_code,
         &accounts,
         Period::new(add_months_overflowing(today, -12), today),
@@ -60,9 +60,19 @@ pub async fn net_worth_evolution(user: &User) -> laravel::Result<Value> {
     )
     .await?;
 
-    let ids: Vec<Uuid> = accounts.iter().map(|account| account.id).collect();
-    let first_balances = first_days("account_balances", "balance_date", &ids, false).await?;
-    let first_movements = first_days("transactions", "transaction_date", &ids, true).await?;
+    let mut first_balances: HashMap<Uuid, Date> = HashMap::new();
+    let mut without_balance = Vec::new();
+    for account in &accounts {
+        match lookup.first_balance_day(account.id) {
+            Some(day) => _ = first_balances.insert(account.id, day),
+            None => without_balance.push(account.id),
+        }
+    }
+    first_balances.extend(first_balance_days(without_balance).await?);
+    let first_movements = match first_balances.values().max() {
+        Some(latest) => first_movement_days_before(user, *latest).await?,
+        None => HashMap::new(),
+    };
     if let Some(configs) = evolution["accounts"].as_object_mut() {
         for (id, config) in configs.iter_mut() {
             let id = Uuid::parse_str(id).ok();
@@ -78,30 +88,39 @@ pub async fn net_worth_evolution(user: &User) -> laravel::Result<Value> {
     Ok(evolution)
 }
 
-/// The earliest `column` of each account's rows of `table`.
-async fn first_days(
-    table: &str,
-    column: &str,
-    ids: &[Uuid],
-    soft_deletes: bool,
-) -> laravel::Result<HashMap<Uuid, Date>> {
-    let mut query = db::table(table).filter(db::col("account_id").is_in(ids.to_vec()));
-    if soft_deletes {
-        query = query.filter(db::col("deleted_at").is_null());
+/// The day of each account's first balance: for the ones whose balances all come after today.
+async fn first_balance_days(account_ids: Vec<Uuid>) -> laravel::Result<HashMap<Uuid, Date>> {
+    if account_ids.is_empty() {
+        return Ok(HashMap::new());
     }
-    let rows = query
-        .select((
-            "account_id",
-            db::raw!(db::AssertSqlSafe(format!("min({column})"))).alias("first_day"),
-        ))
+
+    let rows = db::table("account_balances")
+        .filter(db::col("account_id").is_in(account_ids))
+        .select(("account_id", db::col("balance_date").min().alias("first_day")))
         .group_by(["account_id"])
         .get::<FirstDay>()
         .await?;
 
-    Ok(rows
-        .into_iter()
+    Ok(by_account(rows))
+}
+
+/// The day of each account's first movement, when it comes before `day`. A movement belongs to its
+/// account's owner, and no index serves an account's movements by date, while one does a user's.
+async fn first_movement_days_before(user: &User, day: Date) -> laravel::Result<HashMap<Uuid, Date>> {
+    let rows = db::table("transactions")
+        .filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted() & Transaction::transaction_date.lt(day))
+        .select(("account_id", db::col("transaction_date").min().alias("first_day")))
+        .group_by(["account_id"])
+        .get::<FirstDay>()
+        .await?;
+
+    Ok(by_account(rows))
+}
+
+fn by_account(rows: Vec<FirstDay>) -> HashMap<Uuid, Date> {
+    rows.into_iter()
         .filter_map(|row| Some((row.account_id, row.first_day?)))
-        .collect())
+        .collect()
 }
 
 /// Where the owner's current month went, by the cashflow card's rules, against the month before.
