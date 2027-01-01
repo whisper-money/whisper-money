@@ -15,6 +15,7 @@ use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
 use serde_json::{Value, json};
+use tokio::sync::OnceCell;
 
 use crate::enums::{MonthlyTargetType, SavingsGoalMonthStatus};
 use crate::models::concerns::{Archivable, SoftDeletes};
@@ -243,15 +244,26 @@ pub async fn present(mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<(Saving
         .collect())
 }
 
-/// The user's monthly goals in the budgets index's order, archived ones too unless `running_only`.
-async fn listed_monthly_goals(user: &User, running_only: bool) -> laravel::Result<Vec<SavingsGoal>> {
-    let mut scope = SavingsGoal::user_id.eq(user.id) & SavingsGoal::monthly() & SavingsGoal::not_deleted();
-    if running_only {
-        scope &= SavingsGoal::not_archived();
-    }
+/// The user's monthly goals with their stats, archived ones too, worked out once for the cards of a
+/// request that are written from them, by whichever asks first.
+#[derive(Default)]
+pub struct MonthlyGoals(OnceCell<Vec<(SavingsGoal, Monthly)>>);
 
+impl MonthlyGoals {
+    async fn of(&self, user: &User) -> laravel::Result<&[(SavingsGoal, Monthly)]> {
+        let goals = self
+            .0
+            .get_or_try_init(async || present(listed_monthly_goals(user).await?).await)
+            .await?;
+
+        Ok(goals)
+    }
+}
+
+/// The user's monthly goals in the budgets index's order, archived ones too.
+async fn listed_monthly_goals(user: &User) -> laravel::Result<Vec<SavingsGoal>> {
     SavingsGoal::query()
-        .filter(scope)
+        .filter(SavingsGoal::user_id.eq(user.id) & SavingsGoal::monthly() & SavingsGoal::not_deleted())
         .order_by(SavingsGoal::position)
         .order_by(SavingsGoal::name)
         .get()
@@ -263,15 +275,17 @@ async fn listed_monthly_goals(user: &User, running_only: bool) -> laravel::Resul
 /// # Errors
 ///
 /// Fails when the goals or their stats can't be read.
-pub async fn running_goals(user: &User) -> laravel::Result<Vec<Value>> {
-    present(listed_monthly_goals(user, true).await?)
+pub async fn running_goals(user: &User, goals: &MonthlyGoals) -> laravel::Result<Vec<Value>> {
+    goals
+        .of(user)
         .await?
-        .into_iter()
+        .iter()
+        .filter(|(goal, _)| !goal.is_archived())
         .map(|(goal, monthly)| {
             Ok(json!({
                 "id": goal.id,
                 "name": goal.name,
-                "monthly": { "current": serde_json::to_value(monthly.current)? },
+                "monthly": { "current": serde_json::to_value(&monthly.current)? },
             }))
         })
         .collect()
@@ -283,10 +297,11 @@ pub async fn running_goals(user: &User) -> laravel::Result<Vec<Value>> {
 /// # Errors
 ///
 /// Fails when the goals or their stats can't be read.
-pub async fn last_month(user: &User) -> laravel::Result<Option<Value>> {
-    let goals = present(listed_monthly_goals(user, false).await?).await?;
-
-    Ok(verdicts(&goals, user.local_today().saturating_sub(1.month())))
+pub async fn last_month(user: &User, goals: &MonthlyGoals) -> laravel::Result<Option<Value>> {
+    Ok(verdicts(
+        goals.of(user).await?,
+        user.local_today().saturating_sub(1.month()),
+    ))
 }
 
 /// How the goals did in the month holding `day`, met of judged: partial and archived months add
@@ -306,7 +321,7 @@ pub fn verdicts(goals: &[(SavingsGoal, Monthly)], day: Date) -> Option<Value> {
 ///
 /// Fails when the goals or their stats can't be read.
 pub async fn totals_for_month(user: &User, day: Date) -> laravel::Result<Option<Value>> {
-    let goals = present(listed_monthly_goals(user, false).await?).await?;
+    let goals = present(listed_monthly_goals(user).await?).await?;
 
     totals(&goals, day, 6)
         .map(serde_json::to_value)
@@ -321,7 +336,7 @@ pub async fn totals_for_month(user: &User, day: Date) -> laravel::Result<Option<
 ///
 /// Fails when the goals or their stats can't be read.
 pub async fn summary_section(user: &User, day: Date) -> laravel::Result<Option<Value>> {
-    let goals = present(listed_monthly_goals(user, false).await?).await?;
+    let goals = present(listed_monthly_goals(user).await?).await?;
     let Some(Totals { month, .. }) = totals(&goals, day, 1) else {
         return Ok(None);
     };

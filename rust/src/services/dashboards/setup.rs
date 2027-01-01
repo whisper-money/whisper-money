@@ -1,16 +1,15 @@
 //! What the system dashboard opens with in the first days after onboarding: the "Finish setting up"
 //! card, or the state that replaces the spending cards while there is no real movement yet.
 
-use laravel::db::{self, FromRow};
+use laravel::db::{self, Condition, FromRow};
 use laravel::model::{ModelList, Relation, update};
-use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde_json::{Map, Value, json};
 
-use crate::enums::AccountType;
+use crate::enums::{AccountType, LabelSource};
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, Transaction, User};
+use crate::models::{Account, Label, Transaction, User};
 use crate::services::onboarding_summary;
 
 /// How long after onboarding the card is offered.
@@ -138,21 +137,17 @@ struct ImportedTotals {
     total: i64,
     first_date: Option<Date>,
     last_date: Option<Date>,
-    accounts_count: i64,
-    account_id: Option<Uuid>,
 }
 
 /// The movements that came from a bank, a file or a manual entry, the months they run over and
 /// the account they landed in when there is only one.
 async fn imported(user: &User) -> laravel::Result<Option<Value>> {
     let totals = db::table("transactions")
-        .filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted() & Transaction::without_estimates())
+        .filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted() & !estimates_of(user))
         .select((
             db::raw!("count(*)").alias("total"),
             db::raw!("min(transaction_date)").alias("first_date"),
             db::raw!("max(transaction_date)").alias("last_date"),
-            db::raw!("count(distinct account_id)").alias("accounts_count"),
-            db::raw!("min(account_id)").alias("account_id"),
         ))
         .first::<ImportedTotals>()
         .await?;
@@ -160,13 +155,17 @@ async fn imported(user: &User) -> laravel::Result<Option<Value>> {
         return Ok(None);
     };
 
-    let account_name = match (totals.accounts_count, totals.account_id) {
-        (1, Some(account_id)) => {
-            Account::query()
-                .filter(Account::id.eq(account_id))
-                .value(Account::name)
-                .await?
-        }
+    // Deleted accounts count too, as their movements do. Asked account by account, as no index holds
+    // both a movement's owner and its account.
+    let accounts: Vec<String> = Account::query()
+        .filter(
+            Account::user_id.eq(user.id)
+                & Account::transactions.exists_where(Transaction::not_deleted() & !estimates_of(user)),
+        )
+        .pluck(Account::name)
+        .await?;
+    let account_name = match &accounts[..] {
+        [name] => Some(name),
         _ => None,
     };
 
@@ -176,7 +175,7 @@ async fn imported(user: &User) -> laravel::Result<Option<Value>> {
         "count": totals.total,
         "first_date": totals.first_date.map(|day| day.to_string()),
         "last_date": totals.last_date.map(|day| day.to_string()),
-        "accounts_count": totals.accounts_count,
+        "accounts_count": accounts.len(),
         "account_name": account_name,
     })))
 }
@@ -207,7 +206,7 @@ async fn spending_limit(user: &User, has_movements: bool) -> laravel::Result<Opt
 /// Every real movement still without a category, not only this month's.
 async fn categorize(user: &User) -> laravel::Result<Value> {
     let count = movements(user)
-        .filter(Transaction::without_estimates() & Transaction::category_id.is_null())
+        .filter(!estimates_of(user) & Transaction::category_id.is_null())
         .count()
         .await?;
 
@@ -348,6 +347,12 @@ fn present_estimates(first: &Transaction, estimates: &[Transaction]) -> Value {
 /// An onboarding answer the user gave as a whole number.
 fn answer(user: &User, key: &str) -> Option<i64> {
     user.onboarding_answers.as_ref()?.get(key)?.as_i64()
+}
+
+/// The user's [`Transaction::estimates`], found from the user's own label: that leaves a handful of
+/// rows to rule out, where without the owner every movement's labels are looked up.
+fn estimates_of(user: &User) -> Condition {
+    Transaction::labels_with_trashed.exists_where(Label::source.eq(LabelSource::Estimate) & Label::user_id.eq(user.id))
 }
 
 fn movements(user: &User) -> db::Builder<Transaction> {

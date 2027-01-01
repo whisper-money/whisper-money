@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use laravel::db::{self, AssertSqlSafe, Builder, Condition, FromRow, Raw, Row, col};
+use laravel::model::Relation;
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -15,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::enums::{AccountType, CategoryCashflowDirection, CategoryType};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Category, Transaction};
+use crate::models::{Account, Category, Label, Transaction};
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::period::Period;
 use crate::services::transaction_currency::source_currency;
@@ -35,6 +36,8 @@ pub struct CashflowAggregate {
     pub category_direction: Option<CategoryCashflowDirection>,
     pub account_type: Option<AccountType>,
     pub sign: i64,
+    /// Whether the rows are onboarding estimates, only told by [`compared_telling_estimates`].
+    pub is_estimate: bool,
     pub amount: i64,
 }
 
@@ -93,6 +96,7 @@ struct CashflowKey {
     bucket: Option<String>,
     category_id: Option<Uuid>,
     amount_sign: i64,
+    is_estimate: i64,
 }
 
 struct Group<K> {
@@ -150,7 +154,7 @@ pub fn cashflow_side_of(kind: CategoryType, direction: CategoryCashflowDirection
 ///
 /// Fails when the rows, their accounts and categories, or the rates can't be read.
 pub async fn aggregate(window: Condition, currency: &str) -> laravel::Result<Vec<CashflowAggregate>> {
-    Ok(groups(window, currency, Bucket::Unsplit)
+    Ok(groups(window, currency, Bucket::Unsplit, &[])
         .await?
         .into_iter()
         .map(|(_, aggregate)| aggregate)
@@ -164,7 +168,7 @@ pub async fn aggregate(window: Condition, currency: &str) -> laravel::Result<Vec
 /// Fails when the rows, their accounts and categories, or the rates can't be read.
 pub async fn by_month(window: Condition, currency: &str) -> laravel::Result<HashMap<String, Vec<CashflowAggregate>>> {
     let mut months: HashMap<String, Vec<CashflowAggregate>> = HashMap::new();
-    for (bucket, aggregate) in groups(window, currency, Bucket::Month).await? {
+    for (bucket, aggregate) in groups(window, currency, Bucket::Month, &[]).await? {
         months.entry(bucket.unwrap_or_default()).or_default().push(aggregate);
     }
 
@@ -183,11 +187,37 @@ pub async fn compared(
     period: Period,
     previous: Period,
 ) -> laravel::Result<Compared> {
+    compared_groups(window, currency, period, previous, &[]).await
+}
+
+/// As [`compared`], the onboarding estimates (the rows carrying one of `estimate_labels`) in groups
+/// of their own: one read for figures that count them and figures that don't.
+///
+/// # Errors
+///
+/// Fails when the rows, their accounts and categories, or the rates can't be read.
+pub async fn compared_telling_estimates(
+    window: Condition,
+    currency: &str,
+    period: Period,
+    previous: Period,
+    estimate_labels: &[Uuid],
+) -> laravel::Result<Compared> {
+    compared_groups(window, currency, period, previous, estimate_labels).await
+}
+
+async fn compared_groups(
+    window: Condition,
+    currency: &str,
+    period: Period,
+    previous: Period,
+    estimate_labels: &[Uuid],
+) -> laravel::Result<Compared> {
     let mut compared = Compared {
         current: Vec::new(),
         previous: Vec::new(),
     };
-    for (bucket, aggregate) in groups(window, currency, Bucket::Compared(period, previous)).await? {
+    for (bucket, aggregate) in groups(window, currency, Bucket::Compared(period, previous), estimate_labels).await? {
         match bucket.as_deref() {
             Some("current") => compared.current.push(aggregate),
             Some("previous") => compared.previous.push(aggregate),
@@ -210,7 +240,7 @@ pub async fn by_period(
     periods: &[Period],
 ) -> laravel::Result<Vec<Vec<CashflowAggregate>>> {
     let mut by_period: Vec<Vec<CashflowAggregate>> = periods.iter().map(|_| Vec::new()).collect();
-    for (bucket, aggregate) in groups(window, currency, Bucket::Periods(periods.to_vec())).await? {
+    for (bucket, aggregate) in groups(window, currency, Bucket::Periods(periods.to_vec()), &[]).await? {
         let position = bucket.and_then(|position| position.parse::<usize>().ok());
         if let Some(period) = position.and_then(|position| by_period.get_mut(position)) {
             period.push(aggregate);
@@ -224,8 +254,9 @@ async fn groups(
     window: Condition,
     currency: &str,
     bucket: Bucket,
+    estimate_labels: &[Uuid],
 ) -> laravel::Result<Vec<(Option<String>, CashflowAggregate)>> {
-    let sums = converted_sums::<CashflowKey>(grouped_rows(window, bucket), currency).await?;
+    let sums = converted_sums::<CashflowKey>(grouped_rows(window, bucket, estimate_labels), currency).await?;
     let categories = live_categories(&sums).await?;
 
     Ok(sums
@@ -238,6 +269,7 @@ async fn groups(
                 category_direction: category.map(|(_, direction)| direction),
                 account_type: sum.account_type,
                 sign: sum.key.amount_sign,
+                is_estimate: sum.key.is_estimate != 0,
                 amount: sum.amount,
             };
 
@@ -331,12 +363,17 @@ fn unless_exact(column: &'static str, currency: &str) -> Raw {
 pub async fn summary(user_id: Uuid, currency: &str, period: Period, previous: Period) -> laravel::Result<Value> {
     let window = Transaction::user_id.eq(user_id)
         & Transaction::transaction_date.between(previous.transaction_days().0, period.transaction_days().1);
-    let compared = compared(window, currency, period, previous).await?;
 
-    Ok(json!({
+    Ok(summary_of(&compared(window, currency, period, previous).await?))
+}
+
+/// [`summary`]'s answer for groups already read.
+#[must_use]
+pub fn summary_of(compared: &Compared) -> Value {
+    json!({
         "current": summarize(&compared.current),
         "previous": summarize(&compared.previous),
-    }))
+    })
 }
 
 /// The same summary for each calendar month from `from`'s to `to`'s, keyed by `Y-m`, oldest first:
@@ -401,7 +438,14 @@ fn savings_rate(income: i64, expense: i64) -> Value {
     json_float(rate.min(MAX_SAVINGS_RATE))
 }
 
-fn grouped_rows(window: Condition, bucket: Bucket) -> Builder {
+fn grouped_rows(window: Condition, bucket: Bucket, estimate_labels: &[Uuid]) -> Builder {
+    // Without a label to look for, no row's labels are read.
+    let is_estimate = if estimate_labels.is_empty() {
+        db::raw!("0")
+    } else {
+        let estimates = Transaction::labels_with_trashed.exists_where(Label::id.is_in(estimate_labels.to_vec()));
+        db::raw!("{estimates}")
+    };
     let bucket = match bucket {
         Bucket::Unsplit => db::raw!("null"),
         Bucket::Month => db::raw!("date_format(transactions.transaction_date, '%Y-%m')"),
@@ -435,8 +479,9 @@ fn grouped_rows(window: Condition, bucket: Bucket) -> Builder {
             "transactions.category_id",
             db::raw!("case when transactions.category_id is null then sign(transactions.amount) else 0 end")
                 .alias("amount_sign"),
+            is_estimate.alias("is_estimate"),
         ))
-        .group_by(["bucket", "transactions.category_id", "amount_sign"])
+        .group_by(["bucket", "transactions.category_id", "amount_sign", "is_estimate"])
         .order_by(db::raw!("min(concat(transactions.transaction_date, transactions.id))"))
 }
 

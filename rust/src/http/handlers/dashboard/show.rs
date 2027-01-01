@@ -1,6 +1,8 @@
 //! The dashboard, where signing in lands. The dashboard on screen (the system one, or one of the
 //! user's own on the paid plan) and, deferred in one follow-up request, every card's figures.
 
+use std::sync::Arc;
+
 use laravel::inertia::{self, Page, Prop, props};
 use laravel::prelude::*;
 use serde_json::Value;
@@ -8,11 +10,11 @@ use serde_json::Value;
 use crate::features;
 use crate::models::User;
 use crate::services::ai_connector;
-use crate::services::dashboards::{self, setup, widgets};
+use crate::services::dashboards::{self, MonthCashflow, setup, widgets};
 use crate::services::forecast::dashboard_alert;
 use crate::services::label_spending;
 use crate::services::monthly_summary;
-use crate::services::savings_goals::monthly;
+use crate::services::savings_goals::monthly::{self, MonthlyGoals};
 
 /// The deferred group every card's figures arrive in.
 const GROUP: &str = "dashboard";
@@ -32,6 +34,8 @@ pub async fn show(
     let ai_connector_notice = user.features().active(features::ai_connector_notice).await?;
     let owner = || user.clone();
     let asked = || requested.clone();
+    let month = Arc::new(MonthCashflow::default());
+    let goals = Arc::new(MonthlyGoals::default());
 
     Ok(inertia::render(
         "dashboard",
@@ -64,7 +68,10 @@ pub async fn show(
                 let user = owner();
                 deferred(async move || dashboards::net_worth_evolution(&user).await)
             },
-            topCategories => { let user = owner(); deferred(async move || dashboards::top_categories(&user).await) },
+            topCategories => {
+                let (user, month) = (owner(), Arc::clone(&month));
+                deferred(async move || dashboards::top_categories(&user, &month).await)
+            },
             topLabels => {
                 let user = owner();
                 deferred(async move || {
@@ -72,8 +79,8 @@ pub async fn show(
                 })
             },
             cashflowSummary => {
-                let user = owner();
-                deferred(async move || dashboards::cashflow_summary(&user).await)
+                let (user, month) = (owner(), Arc::clone(&month));
+                deferred(async move || dashboards::cashflow_summary(&user, &month).await)
             },
             spendingLimit => { let user = owner(); deferred(async move || dashboards::spending_limit(&user).await) },
             creditCardUsage => {
@@ -81,12 +88,12 @@ pub async fn show(
                 deferred(async move || dashboards::credit_card_usage(&user).await)
             },
             monthlySavingsGoals => {
-                let user = owner();
-                deferred(async move || monthly::running_goals(&user).await)
+                let (user, goals) = (owner(), Arc::clone(&goals));
+                deferred(async move || monthly::running_goals(&user, &goals).await)
             },
             monthlySavingsLastMonth => {
-                let user = owner();
-                deferred(async move || monthly::last_month(&user).await)
+                let (user, goals) = (owner(), Arc::clone(&goals));
+                deferred(async move || monthly::last_month(&user, &goals).await)
             },
             if forecast {
                 forecastAlert => {

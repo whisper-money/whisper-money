@@ -18,7 +18,7 @@ use crate::services::credit_cards::CreditCardStatements;
 use crate::services::label_spending;
 use crate::services::net_worth;
 use crate::services::period::Period;
-use crate::services::savings_goals::monthly;
+use crate::services::savings_goals::monthly::{self, MonthlyGoals};
 use crate::support::dates::year_month;
 
 /// The most months a range may cover, as every month it touches is walked through.
@@ -223,7 +223,8 @@ pub async fn monthly_savings(Authenticated(user): Authenticated<User>) -> larave
 /// `{month, saved, target, days_left, goals, last_month}`.
 pub(crate) async fn current_month_savings(user: &User) -> laravel::Result<Map<String, Value>> {
     let today = user.local_today();
-    let goals = monthly::running_goals(user).await?;
+    let monthly_goals = MonthlyGoals::default();
+    let goals = monthly::running_goals(user, &monthly_goals).await?;
     let added_up: Vec<&Value> = goals
         .iter()
         .map(|goal| &goal["monthly"]["current"])
@@ -256,7 +257,10 @@ pub(crate) async fn current_month_savings(user: &User) -> laravel::Result<Map<St
             json!(i32::from(today.days_in_month()) - i32::from(today.day()) + 1),
         ),
         ("goals".to_owned(), json!(goals)),
-        ("last_month".to_owned(), json!(monthly::last_month(user).await?)),
+        (
+            "last_month".to_owned(),
+            json!(monthly::last_month(user, &monthly_goals).await?),
+        ),
     ]))
 }
 
