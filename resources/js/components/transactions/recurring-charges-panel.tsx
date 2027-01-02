@@ -3,6 +3,7 @@ import {
     store as linkConcept,
     destroy as unlinkConcept,
 } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringLinkController';
+import { store as rejectConcept } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringRejectionController';
 import {
     RecurringChargeBack,
     RecurringChargeDetail,
@@ -20,6 +21,7 @@ import {
     type UnlinkRecurringConcept,
     useLastCharges,
 } from '@/components/transactions/recurring-charge-row';
+import { RecurringChargeSuggestionCard } from '@/components/transactions/recurring-charge-suggestion';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,6 +53,7 @@ import { useBackCloses } from '@/hooks/use-back-closes';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { fetchRecurringChargeHistory } from '@/hooks/use-recurring-charge-history';
 import {
     chargesOfTab,
     nextChargeLabel,
@@ -61,6 +64,7 @@ import {
     type ForecastDismissedRecurringCharge,
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
+    type RecurringChargeSuggestion,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { router } from '@inertiajs/react';
@@ -68,18 +72,41 @@ import { ChevronDown, ChevronRight, Undo2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+type AnswerSuggestion = (
+    suggestion: RecurringChargeSuggestion,
+    viewCharge: (key: string) => void,
+) => void;
+
 /**
- * Says what was done, with a way back. The open panel leaves the page without
- * pointer events: the toast takes them back, so Undo can be clicked.
+ * Says what was done, with a way back and, with `view`, one to the charge. The
+ * open panel leaves the page without pointer events: the toast takes them back,
+ * so its buttons can be clicked.
  */
-function toastWithUndo(message: string, undo: (() => void) | null) {
+function toastWithUndo(
+    message: string,
+    undo: (() => void) | null,
+    view?: () => void,
+) {
     toast.success(message, {
         closeButton: true,
         duration: 10000,
         className: 'pointer-events-auto',
         action:
             undo === null ? undefined : { label: __('Undo'), onClick: undo },
+        cancel:
+            view === undefined
+                ? undefined
+                : { label: __('View charge'), onClick: view },
     });
+}
+
+interface RecurringChargeActions {
+    run: RunRecurringAction;
+    dismiss: DismissRecurringCharge;
+    unlink: UnlinkRecurringConcept;
+    accept: AnswerSuggestion;
+    reject: AnswerSuggestion;
+    busy: boolean;
 }
 
 /**
@@ -87,14 +114,10 @@ function toastWithUndo(message: string, undo: (() => void) | null) {
  * Transactions page, which answers with the charges alone, so the panel and
  * the header's count move together while the rows stay as they are.
  * Dismissing one as not recurring says so in a toast that can undo it,
- * putting back the kind it had, and so does taking a concept out of it.
+ * putting back the kind it had, and so do taking a concept out of it and
+ * answering whether a new concept is the same charge.
  */
-function useRecurringChargeActions(): {
-    run: RunRecurringAction;
-    dismiss: DismissRecurringCharge;
-    unlink: UnlinkRecurringConcept;
-    busy: boolean;
-} {
+function useRecurringChargeActions(): RecurringChargeActions {
     const [busy, setBusy] = useState(false);
 
     const run: RunRecurringAction = (route, data = {}, onSuccess, onError) =>
@@ -141,7 +164,63 @@ function useRecurringChargeActions(): {
             ),
         );
 
-    return { run, dismiss, unlink, busy };
+    /** The charge's history is what names the link that accepting made. */
+    const undoAccept = async (suggestion: RecurringChargeSuggestion) => {
+        const { chargeKey, transactionId, conceptName } = suggestion;
+        // Another answer sent meanwhile would be cut short by the unlinking.
+        setBusy(true);
+        const linkId = await fetchRecurringChargeHistory(chargeKey)
+            .then(
+                ({ transactions }) =>
+                    transactions.find(({ id }) => id === transactionId)?.linkId,
+            )
+            .catch(() => null);
+
+        if (linkId) {
+            unlink(
+                { key: chargeKey },
+                { id: linkId, name: conceptName },
+                transactionId,
+            );
+        } else {
+            setBusy(false);
+            toast.error(__('The change could not be saved.'));
+        }
+    };
+
+    const answerOf = (suggestion: RecurringChargeSuggestion) => ({
+        key: suggestion.chargeKey,
+        transaction_id: suggestion.transactionId,
+    });
+
+    const accept: AnswerSuggestion = (suggestion, viewCharge) =>
+        run(linkConcept(), answerOf(suggestion), () =>
+            toastWithUndo(
+                __('“:name” is now part of “:charge”.', {
+                    name: suggestion.conceptName,
+                    charge: suggestion.chargeName,
+                }),
+                () => void undoAccept(suggestion),
+                () => viewCharge(suggestion.chargeKey),
+            ),
+        );
+
+    // Linking them replaces the rejection, so a wrong "Not the same" has a way back.
+    const reject: AnswerSuggestion = (suggestion, viewCharge) =>
+        run(rejectConcept(), answerOf(suggestion), () =>
+            toastWithUndo(
+                __(
+                    '“:name” is not part of “:charge”. We won’t ask you about these two again.',
+                    {
+                        name: suggestion.conceptName,
+                        charge: suggestion.chargeName,
+                    },
+                ),
+                () => accept(suggestion, viewCharge),
+            ),
+        );
+
+    return { run, dismiss, unlink, accept, reject, busy };
 }
 
 /**
@@ -309,37 +388,65 @@ function PanelBody({
     newKeys,
     onOpenCharge,
     hidden,
+    actions: { run, dismiss, accept, reject, busy },
 }: {
     recurringCharges: ForecastRecurringCharges | undefined;
     highlightedKey: string | null;
     newKeys?: ReadonlySet<string> | null;
-    onOpenCharge: (charge: ForecastRecurringCharge) => void;
+    onOpenCharge: (key: string) => void;
     /** A charge is open in its place. */
     hidden: boolean;
+    actions: RecurringChargeActions;
 }) {
     const data = useLastCharges(recurringCharges);
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
-    const { run, dismiss, busy } = useRecurringChargeActions();
     const [tab, setTab] = useState<RecurringChargeTab>('all');
     const highlightedRow = useRef<HTMLLIElement>(null);
     const list = useRef<HTMLDivElement>(null);
     const scrollTop = useRef(0);
     const opener = useRef<HTMLElement | null>(null);
+    const isHidden = useRef(hidden);
+    const suggestionCard = useRef<HTMLElement>(null);
+    const answering = useRef(false);
     const hasData = data !== undefined;
 
-    const openCharge = (charge: ForecastRecurringCharge) => {
-        scrollTop.current = list.current?.scrollTop ?? 0;
-        opener.current =
-            document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
-        onOpenCharge(charge);
+    const openCharge = (key: string) => {
+        // From a toast, over another charge: the list stays as that one left it.
+        if (!isHidden.current) {
+            scrollTop.current = list.current?.scrollTop ?? 0;
+            opener.current =
+                document.activeElement instanceof HTMLElement
+                    ? document.activeElement
+                    : null;
+        }
+        onOpenCharge(key);
     };
+
+    const answer = (
+        send: AnswerSuggestion,
+        suggestion: RecurringChargeSuggestion,
+    ) => {
+        answering.current = true;
+        send(suggestion, openCharge);
+    };
+
+    // The button pressed is gone, or was disabled: the focus goes to the next
+    // question (or the same one, if it was refused), then to the list.
+    useEffect(() => {
+        if (busy || !answering.current) {
+            return;
+        }
+
+        answering.current = false;
+        (suggestionCard.current ?? list.current)?.focus();
+    }, [busy]);
 
     // Back from a charge: the list where it was (hiding it loses its
     // scroll), with focus on the row that opened it.
     useLayoutEffect(() => {
+        isHidden.current = hidden;
+
         if (hidden) {
             return;
         }
@@ -371,11 +478,27 @@ function PanelBody({
     const dismissed = (
         <DismissedCharges dismissed={data.dismissed} busy={busy} run={run} />
     );
+    const [suggestion] = data.suggestions;
+    const question = suggestion !== undefined && (
+        <RecurringChargeSuggestionCard
+            ref={suggestionCard}
+            suggestion={suggestion}
+            remaining={data.suggestions.length - 1}
+            busy={busy}
+            onAccept={() => answer(accept, suggestion)}
+            onReject={() => answer(reject, suggestion)}
+        />
+    );
 
     if (data.charges.length === 0) {
         return (
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                <div className="px-6 py-4">
+            <div
+                ref={list}
+                tabIndex={-1}
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none"
+            >
+                <div className="flex flex-col gap-4 px-6 py-4">
+                    {question}
                     <RecurringChargesEmpty
                         allDismissed={data.dismissed.length > 0}
                     />
@@ -385,10 +508,20 @@ function PanelBody({
         );
     }
 
+    // All of it scrolls, with the tabs kept in sight: a question over a list
+    // that scrolled alone would leave it no room on a phone.
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <div
+            ref={list}
+            tabIndex={-1}
+            // What the focus moves to stops under the tabs, not behind them.
+            className="min-h-0 flex-1 scroll-pt-20 overflow-y-auto outline-none"
+        >
             <div className="flex flex-col gap-4 px-6">
                 <Totals totals={data.totals} />
+                {question}
+            </div>
+            <div className="sticky top-0 z-10 border-b bg-background px-6 py-4">
                 <ChargeTabs
                     charges={data.charges}
                     tab={tab}
@@ -397,8 +530,7 @@ function PanelBody({
             </div>
             {/* The room of about two more rows under the last, so it can scroll clear of the bottom edge. */}
             <div
-                ref={list}
-                className="min-h-0 flex-1 overflow-y-auto border-t pb-[calc(env(safe-area-inset-bottom)+12rem)] md:pb-32"
+                className="pb-[calc(env(safe-area-inset-bottom)+12rem)] md:pb-32"
                 data-test="recurring-charges-list"
             >
                 <ul className="divide-y">
@@ -420,7 +552,7 @@ function PanelBody({
                                 dismiss={dismiss}
                                 highlighted={highlighted}
                                 showKind={tab === 'all'}
-                                onOpen={openCharge}
+                                onOpen={({ key }) => openCharge(key)}
                                 isNew={newKeys?.has(charge.key) ?? charge.isNew}
                             />
                         );
@@ -457,7 +589,7 @@ function useOpenedCharge(
     recurringCharges: ForecastRecurringCharges | undefined,
 ): {
     charge: ForecastRecurringCharge | null;
-    openCharge: (charge: ForecastRecurringCharge) => void;
+    openCharge: (key: string) => void;
     back: () => void;
 } {
     const latest = useLastCharges(recurringCharges);
@@ -475,15 +607,19 @@ function useOpenedCharge(
 
     return {
         charge,
-        openCharge: (charge) => setOpenedKey(charge.key),
+        openCharge: setOpenedKey,
         back: () => setOpenedKey(null),
     };
 }
 
 /** One opened charge, with the actions that move it to another kind. */
-function ChargeDetailBody({ charge }: { charge: ForecastRecurringCharge }) {
-    const { run, dismiss, unlink, busy } = useRecurringChargeActions();
-
+function ChargeDetailBody({
+    charge,
+    actions: { run, dismiss, unlink, busy },
+}: {
+    charge: ForecastRecurringCharge;
+    actions: RecurringChargeActions;
+}) {
     return (
         <RecurringChargeDetail
             charge={charge}
@@ -509,6 +645,8 @@ export function RecurringChargesPanel({
     newKeys,
 }: RecurringChargesPanelProps) {
     const isMobile = useIsMobile();
+    // One for the list and the detail: what is sent from either disables both.
+    const actions = useRecurringChargeActions();
     const { charge, openCharge, back } = useOpenedCharge(
         open,
         recurringCharges,
@@ -533,12 +671,21 @@ export function RecurringChargesPanel({
                     recurringCharges={recurringCharges}
                     highlightedKey={highlightedKey}
                     newKeys={newKeys}
-                    onOpenCharge={openCharge}
+                    onOpenCharge={(key) => {
+                        // From a toast that outlived the panel, it opens it again.
+                        onOpenChange(true);
+                        openCharge(key);
+                    }}
                     hidden={charge !== null}
+                    actions={actions}
                 />
             </div>
             {charge !== null && (
-                <ChargeDetailBody key={charge.key} charge={charge} />
+                <ChargeDetailBody
+                    key={charge.key}
+                    charge={charge}
+                    actions={actions}
+                />
             )}
         </>
     );
@@ -587,6 +734,11 @@ export function RecurringChargesPanel({
             <SheetContent
                 side="right"
                 className="flex w-full flex-col gap-0 sm:max-w-[560px]"
+                // On the sheet itself: the first button may answer a question.
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    (event.currentTarget as HTMLElement).focus();
+                }}
                 data-test="recurring-charges-panel"
                 onInteractOutside={keepOpenOnToast}
             >

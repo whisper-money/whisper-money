@@ -46,7 +46,7 @@ export type DismissRecurringCharge = (charge: ForecastRecurringCharge) => void;
  * again to undo it; without any there is no undoing it.
  */
 export type UnlinkRecurringConcept = (
-    charge: ForecastRecurringCharge,
+    charge: Pick<ForecastRecurringCharge, 'key'>,
     link: { id: string; name: string },
     transactionId: string | null,
 ) => void;
