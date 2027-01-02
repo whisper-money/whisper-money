@@ -356,7 +356,11 @@ export function StepCategorizeTransactions({
                 onSaved={handleAutomateSaved}
             />
             <PostSaveApplyRulePrompt
-                onApplied={() => router.reload({ only: ['transactions'] })}
+                onApplied={() =>
+                    router.reload({
+                        only: ['transactions', 'rulesFiledTransactions'],
+                    })
+                }
             />
         </StepScreen>
     );
