@@ -4,7 +4,8 @@ import { router } from '@inertiajs/react';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { db, withDb } from '../dexie-db';
 import { isLeavingPage, reloadPage } from '../leave-page';
-import { announcePageRefreshed } from '../page-refresh';
+import { isUserWrite } from '../offline-write-guard';
+import { announceCopyReplaced, announcePageRefreshed } from '../page-refresh';
 import { wasUnattended } from '../unattended-requests';
 import {
     isServerDown,
@@ -16,11 +17,11 @@ import {
 } from './offline-status';
 import {
     cachedPageForVisit,
-    canFillBeforeMount,
     completeCachedHtmlProps,
     currencyOf,
     describesSameData,
     fillDeferredPropsFromShownPage,
+    isKeptView,
     JSON_COMPONENT,
     OFFLINE_COMPONENT,
     PageCache,
@@ -190,6 +191,12 @@ const cachedOnScreen = new Map<string, number>();
  */
 let staleProps = new Set<string>();
 
+/**
+ * The page on screen was drawn from a copy and no full response has landed
+ * since. Unlike {@link staleProps}, not for a fresh page being refreshed.
+ */
+let isCopyOnScreen = false;
+
 /** When the page on screen was asked for to the server, epoch ms. */
 let requestedAt = Date.now();
 
@@ -237,8 +244,11 @@ interface Refresh {
  */
 let refresh: Refresh | null = null;
 
-/** Writes sent through axios and not answered yet. */
-let axiosSavesInFlight = 0;
+/** The user's writes sent through axios or `fetch` and not answered yet. */
+let savesInFlight = 0;
+
+/** When the user last saved something: both when sent and when answered. */
+let lastWriteAt = 0;
 
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
@@ -395,12 +405,14 @@ function markShownFromCache(
     props: string[] = [BASE_PROPS],
 ): void {
     staleProps = new Set(props);
+    isCopyOnScreen = staleProps.has(BASE_PROPS);
     cachedOnScreen.set(pathAndQuery(page.url), cachedAt);
     showingCachedPage(page.url, cachedAt);
 }
 
 function markFresh(page: Page): void {
     staleProps = new Set();
+    isCopyOnScreen = false;
     requestedAtByUrl.set(pathAndQuery(page.url), requestedAt);
     cachedOnScreen.delete(pathAndQuery(page.url));
 
@@ -414,8 +426,9 @@ function markFresh(page: Page): void {
 /**
  * Asks the server for the page on screen. A full, synchronous visit rather
  * than `router.reload()`: a 409 after a deploy reloads the app, which Inertia
- * skips for async visits. Unless `preserveState` is set it remounts the page,
- * so state seeded from cached props is replaced. Offline it fails quietly
+ * skips for async visits. The page stays mounted, with its filters, selection
+ * and scroll, and hears of it through `useCopyReplaced()`; without
+ * `preserveState` it starts over. Offline it fails quietly
  * (failed-navigation-toast).
  *
  * Never under something the user is typing: it waits until they are done, and
@@ -423,7 +436,7 @@ function markFresh(page: Page): void {
  */
 function revalidate({
     url,
-    preserveState = false,
+    preserveState = true,
     isNews = false,
 }: Partial<Pick<Refresh, 'url' | 'preserveState' | 'isNews'>> = {}): void {
     dropRefresh();
@@ -503,11 +516,7 @@ function advanceRefresh(): void {
 
     // Ours would abort another page visit, and bring back what a save through
     // axios is still changing.
-    if (
-        current.cancel !== null ||
-        isPageVisitInFlight() ||
-        axiosSavesInFlight > 0
-    ) {
+    if (current.cancel !== null || isPageVisitInFlight() || savesInFlight > 0) {
         return;
     }
 
@@ -517,6 +526,7 @@ function advanceRefresh(): void {
 
     if (wasFresh) {
         markShownFromCache(page, requestedAt);
+        isCopyOnScreen = false;
     }
 
     router.visit(current.url ?? window.location.href, {
@@ -567,19 +577,55 @@ function isPageVisitInFlight(): boolean {
     return [...visits.values()].some((visit) => !visit.async);
 }
 
-/**
- * Right after entering the app a page the stored copy could fill stays mounted:
- * its charts move to the fresh figures instead of replaying.
- */
-function revalidateFirstPage(page: Page): void {
+/** Right after entering the app. */
+function revalidateFirstPage(): void {
     if (requestedUrl !== null) {
         // Another month or filter than the copy's: the page starts over.
-        revalidate({ url: requestedUrl });
+        revalidate({ url: requestedUrl, preserveState: false });
 
         return;
     }
 
-    revalidate({ preserveState: canFillBeforeMount(page.component) });
+    revalidate();
+}
+
+/**
+ * Whether what was asked for at `askedAt` may have been answered without the
+ * user's last save, still on its way then.
+ */
+function mayMissSave(askedAt: number): boolean {
+    return savesInFlight > 0 || lastWriteAt >= askedAt;
+}
+
+function countSave(change: 1 | -1): void {
+    savesInFlight += change;
+    lastWriteAt = Date.now();
+
+    if (change === -1) {
+        // Later: the caller first puts the answer on screen.
+        window.setTimeout(advanceRefresh);
+    }
+}
+
+function trackFetchSaves(): void {
+    const originalFetch = window.fetch;
+
+    window.fetch = async (input, init) => {
+        const request = input instanceof Request ? input : null;
+        const method = init?.method ?? request?.method ?? 'get';
+
+        if (!isUserWrite(method, request?.url ?? String(input))) {
+            return originalFetch(input, init);
+        }
+
+        countSave(1);
+
+        try {
+            return await originalFetch(input, init);
+        } finally {
+            countSave(-1);
+        }
+    };
 }
 
 function trackAxiosSaves(): void {
@@ -587,15 +633,15 @@ function trackAxiosSaves(): void {
         config: InternalAxiosRequestConfig | undefined,
         change: 1 | -1,
     ) => {
-        if (config !== undefined && config.method !== 'get') {
-            axiosSavesInFlight += change;
+        if (
+            config !== undefined &&
+            isUserWrite(config.method ?? 'get', axios.getUri(config))
+        ) {
+            countSave(change);
         }
     };
-    const settle = (config: InternalAxiosRequestConfig | undefined) => {
+    const settle = (config: InternalAxiosRequestConfig | undefined) =>
         count(config, -1);
-        // Later: the caller first puts the answer on screen.
-        window.setTimeout(advanceRefresh);
-    };
 
     axios.interceptors.request.use((config) => {
         count(config, 1);
@@ -775,7 +821,7 @@ export async function fillInitialPage(page: Page): Promise<void> {
 
     const { userId } = pageOwner(page);
 
-    if (userId === null || !canFillBeforeMount(page.component)) {
+    if (userId === null || !isKeptView(page.component)) {
         return;
     }
 
@@ -868,7 +914,15 @@ async function revalidateServiceWorkerPage(
         markShownFromCache(page, entry.cached_at);
     }
 
-    revalidateFirstPage(page);
+    revalidateFirstPage();
+}
+
+/**
+ * Whether the page on screen is a copy whose fresh response has not landed:
+ * what follows from it, like its next page of rows, would not match.
+ */
+export function isShowingCopy(): boolean {
+    return isCopyOnScreen;
 }
 
 /**
@@ -885,6 +939,7 @@ export function installOfflinePageCache(): void {
 
     keepStorage();
     trackAxiosSaves();
+    trackFetchSaves();
     window.addEventListener('offline', () => setBrowserOnline(false));
     window.addEventListener('online', () => {
         setBrowserOnline(true);
@@ -909,6 +964,11 @@ export function installOfflinePageCache(): void {
             return;
         }
 
+        // Its own response already has the change, so only when it was sent.
+        if (isUserWrite(visit.method, visit.url)) {
+            lastWriteAt = Date.now();
+        }
+
         visits.set(visit.id, {
             url: visit.url,
             method: visit.method,
@@ -926,6 +986,7 @@ export function installOfflinePageCache(): void {
             currentPage,
             pageCache,
             navigator.onLine,
+            lastWriteAt,
         );
 
         if (entry === null) {
@@ -964,7 +1025,7 @@ export function installOfflinePageCache(): void {
             markShownFromCache(page, initialFill.cachedAt, initialFill.props);
 
             if (swCachedAt !== null || isAwaitingServer) {
-                revalidateFirstPage(page);
+                revalidateFirstPage();
             }
 
             return;
@@ -972,7 +1033,7 @@ export function installOfflinePageCache(): void {
 
         if (isFirst && isAwaitingServer && initialFill !== null) {
             markShownFromCache(page, initialFill.cachedAt);
-            revalidateFirstPage(page);
+            revalidateFirstPage();
 
             return;
         }
@@ -1059,7 +1120,26 @@ export function installOfflinePageCache(): void {
             return;
         }
 
+        // The user saved something while this was on its way: what they see
+        // has it and the response may not.
+        if (
+            visit.full &&
+            visit.method === 'get' &&
+            isCopyOnScreen &&
+            mayMissSave(visit.startedAt)
+        ) {
+            // Later: this visit has not finished.
+            window.setTimeout(() => isCopyOnScreen && revalidate());
+
+            return;
+        }
+
         if (visit.full) {
+            if (isCopyOnScreen) {
+                isCopyOnScreen = false;
+                announceCopyReplaced(page.props);
+            }
+
             staleProps.delete(BASE_PROPS);
             loadedUrl = page.url;
             requestedAt = visit.startedAt;

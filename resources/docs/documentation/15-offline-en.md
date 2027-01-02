@@ -15,7 +15,7 @@ The screens that open without a connection are the ones you have already visited
 
 They open even if you had closed the app completely, and show what they had the last time they loaded. A screen you never opened there has no copy, and the rest of the app, such as Budgets, Connections and Settings, needs a connection. If you open the app on one of those, it says so and lists the screens you can look at; from the menu, a notice tells you it could not load.
 
-The same copy makes these screens open faster when you are online: most of them show it straight away and replace it with fresh figures as soon as they arrive. And if the signal is there but nothing loads, they open from the copy after a few seconds.
+The same copy makes these screens open faster when you are online: they show it straight away and replace it with fresh figures as soon as they arrive. Right after you change something, Transactions waits for the fresh list, so your change never seems undone. And if the signal is there but nothing loads, they open from the copy after a few seconds.
 
 ## How to tell
 

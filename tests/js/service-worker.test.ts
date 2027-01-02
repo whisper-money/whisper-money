@@ -642,9 +642,10 @@ describe('service worker', () => {
                 await open('/cashflow?period=2026-12', 'no-cache'),
             ).toContain(hidden);
 
-            await open('/forecast');
-            await store('/forecast');
-            expect(await open('/forecast')).not.toContain(hidden);
+            // Its chart asks for figures that may not be stored.
+            await open('/accounts/1');
+            await store('/accounts/1');
+            expect(await open('/accounts/1')).not.toContain(hidden);
         });
 
         it('still hides them on the first entry after a write dropped the page', async () => {

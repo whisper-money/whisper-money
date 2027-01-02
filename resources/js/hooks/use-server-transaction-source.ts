@@ -1,6 +1,7 @@
 import { summary as transactionsSummary } from '@/actions/App/Http/Controllers/Api/TransactionController';
 import { index as transactionsIndex } from '@/actions/App/Http/Controllers/TransactionController';
 import { useServerDaySummaries } from '@/hooks/use-day-summaries';
+import { useReadOnly } from '@/hooks/use-read-only';
 import {
     cashflowBlockFromParam,
     withoutDatelessCashflowBlock,
@@ -10,7 +11,8 @@ import {
     type CursorPaginatedResponse,
 } from '@/lib/cursor-pagination';
 import { normalizeTransaction } from '@/lib/normalize-transaction';
-import { usePageRefreshed } from '@/lib/page-refresh';
+import { isShowingCopy } from '@/lib/offline/install-offline-page-cache';
+import { useCopyReplaced, usePageRefreshed } from '@/lib/page-refresh';
 import { type ServerDayTotal } from '@/lib/transaction-day-groups';
 import { serializeFilters } from '@/lib/transaction-filter-serialization';
 import { type CategoryType } from '@/types/category';
@@ -156,6 +158,8 @@ export function useServerTransactionSource({
         dayTotals: initialDayTotals,
     }));
     const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [isWaitingForFresh, setIsWaitingForFresh] = useState(false);
+    const isReadOnly = useReadOnly();
     const [isNavigating, setIsNavigating] = useState(false);
     const [queryKey, setQueryKey] = useState(0);
 
@@ -169,12 +173,16 @@ export function useServerTransactionSource({
         const rows = txns.data.map(normalizeTransaction);
         setAllTransactions(rows);
         setNextCursor(txns.next_cursor);
+        setIsWaitingForFresh(false);
         setServed({
             transactions: rows,
             dayTotals:
                 (props.dayTotals as Record<string, ServerDayTotal>) ?? {},
         });
     }, []);
+
+    // None of the copy's rows stay: any of them may have changed since.
+    useCopyReplaced(replaceLoadedRows);
 
     // The fresh first page goes over the rows it covers; the older ones loaded
     // after it stay, as does the cursor that follows them.
@@ -313,7 +321,15 @@ export function useServerTransactionSource({
     // Load More with cursor pagination (fetch directly to avoid cursor in URL)
     const { component, version } = usePage();
     const loadMore = useCallback(async () => {
-        if (!nextCursor || isLoadingMore) {
+        if (!nextCursor || isLoadingMore || isWaitingForFresh) {
+            return;
+        }
+
+        // The next page of a copy may not follow the fresh rows on their way:
+        // it is asked for once they are here.
+        if (isShowingCopy()) {
+            setIsWaitingForFresh(true);
+
             return;
         }
 
@@ -354,7 +370,14 @@ export function useServerTransactionSource({
         } finally {
             setIsLoadingMore(false);
         }
-    }, [nextCursor, isLoadingMore, filters, component, version]);
+    }, [
+        nextCursor,
+        isLoadingMore,
+        isWaitingForFresh,
+        filters,
+        component,
+        version,
+    ]);
 
     const matchingFilters = useMemo(
         () => clientFiltersToBackendFilters(filters),
@@ -378,7 +401,7 @@ export function useServerTransactionSource({
                           count: allTransactions.length,
                       }),
             hasMore: nextCursor !== null,
-            isLoadingMore,
+            isLoadingMore: isLoadingMore || (isWaitingForFresh && !isReadOnly),
             loadMore,
             loadsOnScroll: true,
         },

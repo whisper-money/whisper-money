@@ -96,7 +96,10 @@ async function install() {
         cachedJson,
         storeJson,
         refreshShownPage,
+        isShowingCopy,
     } = await import('./install-offline-page-cache');
+    const refreshes = await import('../page-refresh');
+    const replaced = vi.spyOn(refreshes, 'announceCopyReplaced');
     const status = await import('./offline-status');
 
     installOfflinePageCache();
@@ -124,6 +127,8 @@ async function install() {
         cachedJson,
         storeJson,
         refreshShownPage,
+        isShowingCopy,
+        replaced,
     };
 }
 
@@ -747,14 +752,20 @@ describe('installOfflinePageCache', () => {
             return installed;
         }
 
-        // Asked for with the URL wanted, not that of the copy standing in.
+        // Asked for with the URL wanted, not that of the copy standing in, and
+        // then starting over: it is another list.
         it.each([
-            ['its own copy', '/transactions', {}],
-            ['the plain copy', '/transactions?search=x', {}],
-            ['a copy from before a deploy', '/transactions', { version: 'v0' }],
+            ['its own copy', '/transactions', {}, true],
+            ['the plain copy', '/transactions?search=x', {}, false],
+            [
+                'a copy from before a deploy',
+                '/transactions',
+                { version: 'v0' },
+                true,
+            ],
         ])(
             'shows %s with the session it was seen in, then asks the server',
-            async (_, url, overrides) => {
+            async (_, url, overrides, preserveState) => {
                 const { emit, open, fill, router, status } = await installWith(
                     dashboardRow(),
                     { ...transactions, ...overrides },
@@ -776,7 +787,7 @@ describe('installOfflinePageCache', () => {
                     expect.stringMatching(
                         new RegExp(`${url.replace('?', '\\?')}$`),
                     ),
-                    expect.objectContaining({ preserveState: false }),
+                    expect.objectContaining({ preserveState }),
                 );
             },
         );
@@ -983,34 +994,6 @@ describe('installOfflinePageCache', () => {
             expect(initial.props).not.toHaveProperty('netWorth');
         });
 
-        it('leaves views that seed state from props alone, and remounts them', async () => {
-            serviceWorkerHtml(CACHED_AT - 1);
-            const { emit, rows, router, fill } = await install();
-            const initial = page('forecast/index', '/forecast', {
-                month: null,
-            });
-            rows.set(
-                'row',
-                dashboardRow({
-                    key: 'user-1:space-1:/forecast',
-                    component: 'forecast/index',
-                    url: '/forecast',
-                    props: { month: '2025-12' },
-                }),
-            );
-
-            await fill(initial);
-            expect(initial.props).toMatchObject({ month: null });
-
-            emit('navigate', { page: initial, type: 'initial' });
-            await vi.waitFor(() =>
-                expect(router.visit).toHaveBeenCalledWith(
-                    window.location.href,
-                    expect.objectContaining({ preserveState: false }),
-                ),
-            );
-        });
-
         it('has the stored JSON of cashflow ready, and keeps it mounted', async () => {
             serviceWorkerHtml(CACHED_AT);
             const { emit, rows, router, fill, cachedJson } = await install();
@@ -1076,6 +1059,80 @@ describe('installOfflinePageCache', () => {
 
             expect(initial.props).not.toHaveProperty('netWorth');
         });
+    });
+});
+
+describe('the fresh page landing on a copy of it', () => {
+    const rows = (...ids: string[]) =>
+        page('transactions/index', '/transactions', { rows: ids });
+
+    /** The transactions, seen before, opened again from the menu. */
+    async function showCopy() {
+        const app = await install();
+        app.emit('navigate', { page: rows('old'), type: 'initial' });
+        await vi.waitFor(() => expect(app.rows.size).toBe(1));
+        app.emit('navigate', { page: page('settings', '/settings') });
+        const opening = visit('open', '/transactions');
+        app.emit('before', { visit: opening });
+        expect(opening.component).toBe('transactions/index');
+        app.emit('navigate', { page: rows('old'), visitId: 'open' });
+
+        return app;
+    }
+
+    const save = async (respond: Promise<void>) => {
+        const { default: axios } = await import('axios');
+
+        return axios.patch('/transactions/1', null, {
+            adapter: async (config) => {
+                await respond;
+
+                return {
+                    config,
+                    data: null,
+                    headers: {},
+                    status: 200,
+                    statusText: 'OK',
+                };
+            },
+        });
+    };
+
+    it('tells the page, once, that what it holds is old', async () => {
+        const app = await showCopy();
+        expect(app.isShowingCopy()).toBe(true);
+
+        const fresh = rows('new');
+        app.emit('success', { page: fresh, visitId: 'open' });
+
+        expect(app.replaced).toHaveBeenCalledExactlyOnceWith(fresh.props);
+        expect(app.isShowingCopy()).toBe(false);
+    });
+
+    it('asks again when the user saved something meanwhile', async () => {
+        const app = await showCopy();
+        await save(Promise.resolve());
+
+        app.emit('success', { page: rows('new'), visitId: 'open' });
+        app.emit('finish', { visit: { id: 'open' } });
+
+        expect(app.replaced).not.toHaveBeenCalled();
+        await vi.waitFor(() =>
+            expect(app.router.visit).toHaveBeenCalledExactlyOnceWith(
+                window.location.href,
+                expect.objectContaining({ preserveState: true }),
+            ),
+        );
+    });
+
+    it('is not taken for a copy while the fresh page on screen is refreshed', async () => {
+        const app = await install();
+        app.emit('navigate', { page: rows('a'), type: 'initial' });
+
+        app.refreshShownPage();
+
+        expect(app.status.getOfflineStatus().cachedAt).not.toBeNull();
+        expect(app.isShowingCopy()).toBe(false);
     });
 });
 

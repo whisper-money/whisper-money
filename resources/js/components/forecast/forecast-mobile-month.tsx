@@ -408,14 +408,15 @@ export function ForecastMonthCard({
     threshold: number | null;
     currencyCode: string;
     groups: MobileMonthGroup[];
-    /** The rows open on the first render, by id. */
+    /** The rows open until the user opens or closes one, by id. */
     initiallyOpen: string[];
 }) {
     const locale = useLocale();
-    const [open, setOpen] = useState<Set<string>>(() => new Set(initiallyOpen));
+    const [toggled, setToggled] = useState<Set<string> | null>(null);
+    const open = toggled ?? new Set(initiallyOpen);
     const toggle = (id: string) =>
-        setOpen((current) => {
-            const next = new Set(current);
+        setToggled((current) => {
+            const next = new Set(current ?? initiallyOpen);
 
             if (!next.delete(id)) {
                 next.add(id);

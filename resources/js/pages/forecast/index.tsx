@@ -71,6 +71,17 @@ function defaultMonth(forecast: ForecastData | ForecastAllData): string | null {
 }
 
 /**
+ * The month picked by the user, or the default one until they pick: it then
+ * follows the fresh forecast that takes the place of a stored copy.
+ */
+function useSelectedMonth(forecast: ForecastData | ForecastAllData) {
+    const [picked, setPicked] = useState<string | null>(null);
+    const isListed = forecast.months.some(({ month }) => month === picked);
+
+    return [isListed ? picked : defaultMonth(forecast), setPicked] as const;
+}
+
+/**
  * The header's "Add to the plan": the add sheet, once there is an account,
  * which adds the line or shows it in the forecast first.
  */
@@ -337,9 +348,7 @@ function ForecastContent({
         invitation,
         simulation,
     } = review;
-    const [selectedMonth, setSelectedMonth] = useState(() =>
-        defaultMonth(forecast),
-    );
+    const [selectedMonth, setSelectedMonth] = useSelectedMonth(forecast);
     const planRef = useRef<HTMLDivElement>(null);
 
     return (
@@ -404,9 +413,7 @@ function MobileForecastContent({
     forecast,
     ...review
 }: ReviewProps & { forecast: ForecastData | ForecastAllData }) {
-    const [selectedMonth, setSelectedMonth] = useState(() =>
-        defaultMonth(forecast),
-    );
+    const [selectedMonth, setSelectedMonth] = useSelectedMonth(forecast);
 
     return (
         <>
@@ -435,9 +442,7 @@ function ForecastAllContent({
     forecast,
     ...review
 }: ReviewProps & { forecast: ForecastAllData }) {
-    const [selectedMonth, setSelectedMonth] = useState(() =>
-        defaultMonth(forecast),
-    );
+    const [selectedMonth, setSelectedMonth] = useSelectedMonth(forecast);
 
     return (
         <>

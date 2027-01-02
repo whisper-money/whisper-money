@@ -22,6 +22,7 @@ import { useRecurringChargesPanel } from '@/hooks/use-recurring-charges-panel';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { type CursorPaginatedResponse } from '@/lib/cursor-pagination';
 import { isNewSince } from '@/lib/new-transactions';
+import { useCopyReplaced } from '@/lib/page-refresh';
 import { type ServerDayTotal } from '@/lib/transaction-day-groups';
 import { describeActiveFilters } from '@/lib/transaction-filter-chips';
 import { facetChips } from '@/lib/transaction-filter-facets';
@@ -123,7 +124,13 @@ export default function Transactions({
     // Frozen at mount so per-row "new" marks stay stable for the whole visit.
     // The marker is server-side (per user), so it's shared across devices; the
     // controller advances it on load using the newest created_at it served.
-    const [lastVisitAtMount] = useState<string | null>(() => lastVisitAt);
+    const [lastVisitAtMount, setLastVisitAtMount] = useState<string | null>(
+        () => lastVisitAt,
+    );
+    // The visit starts with the server's answer: a stored copy has no marks.
+    useCopyReplaced((props) =>
+        setLastVisitAtMount((props as unknown as Props).lastVisitAt),
+    );
     const isNewRow = useCallback(
         (transaction: ServerTransaction) =>
             isNewSince(transaction, lastVisitAtMount),
