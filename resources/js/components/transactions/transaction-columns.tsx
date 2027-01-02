@@ -18,7 +18,10 @@ import {
     DropdownMenu,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { getTransactionRowActions } from '@/lib/transaction-row-actions';
+import {
+    getTransactionRowActions,
+    type RecurringPanel,
+} from '@/lib/transaction-row-actions';
 import {
     type Account,
     type Bank,
@@ -48,6 +51,8 @@ interface CreateColumnsOptions {
     onSplit: (transaction: ServerTransaction) => void;
     onUnsplit: (transaction: ServerTransaction) => void;
     onShare: (transaction: ServerTransaction) => void;
+    onAddToRecurringCharge: (transaction: ServerTransaction) => void;
+    recurringPanel?: RecurringPanel;
     /** Ids of transactions AI is categorizing in the background right now. */
     categorizingIds?: Set<string>;
     /** A label every row already carries, so showing it would say nothing. */
@@ -83,6 +88,8 @@ export function createTransactionColumns({
     onSplit,
     onUnsplit,
     onShare,
+    onAddToRecurringCharge,
+    recurringPanel,
     categorizingIds,
     hiddenLabelId,
     statementPayments,
@@ -198,6 +205,7 @@ export function createTransactionColumns({
                                     variant="ghost"
                                     className="h-[24px] w-8 p-0"
                                     onClick={(e) => e.stopPropagation()}
+                                    data-transaction-menu={transaction.id}
                                 >
                                     <span className="sr-only">
                                         {__('Open menu')}
@@ -217,6 +225,8 @@ export function createTransactionColumns({
                                     onSplit,
                                     onUnsplit,
                                     onShare,
+                                    onAddToRecurringCharge,
+                                    recurringPanel,
                                 })}
                             />
                         </DropdownMenu>

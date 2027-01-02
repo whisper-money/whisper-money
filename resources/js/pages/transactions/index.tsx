@@ -168,6 +168,7 @@ export default function Transactions({
                         categorizingIds={ai.categorizingIds}
                         isNewRow={isNewRow}
                         markOf={recurring.markOf}
+                        recurringPanel={recurring.panel}
                         rowCellClassName="pt-2.5 pb-2"
                         confirmBulkByTyping
                         announceBulkOutcome

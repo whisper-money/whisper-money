@@ -1,24 +1,16 @@
 import { update as moveKind } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKindController';
 import {
-    store as linkConcept,
-    destroy as unlinkConcept,
-} from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringLinkController';
-import { store as rejectConcept } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringRejectionController';
-import {
     RecurringChargeBack,
     RecurringChargeDetail,
     RecurringChargeHeading,
 } from '@/components/transactions/recurring-charge-detail';
 import {
     chargeDetails,
-    type DismissRecurringCharge,
     frequencyLabel,
-    keepOpenOnToast,
     RecurringChargeRow,
     RecurringChargesEmpty,
     RecurringChargesSkeleton,
     type RunRecurringAction,
-    type UnlinkRecurringConcept,
     useLastCharges,
 } from '@/components/transactions/recurring-charge-row';
 import { RecurringChargeSuggestionCard } from '@/components/transactions/recurring-charge-suggestion';
@@ -53,7 +45,12 @@ import { useBackCloses } from '@/hooks/use-back-closes';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { fetchRecurringChargeHistory } from '@/hooks/use-recurring-charge-history';
+import {
+    type AnswerSuggestion,
+    type RecurringChargeActions,
+    useRecurringChargeActions,
+} from '@/hooks/use-recurring-charge-actions';
+import { keepOpenOnToast } from '@/lib/keep-open-on-toast';
 import {
     chargesOfTab,
     nextChargeLabel,
@@ -67,161 +64,8 @@ import {
     type RecurringChargeSuggestion,
 } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
-import { router } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Undo2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
-
-type AnswerSuggestion = (
-    suggestion: RecurringChargeSuggestion,
-    viewCharge: (key: string) => void,
-) => void;
-
-/**
- * Says what was done, with a way back and, with `view`, one to the charge. The
- * open panel leaves the page without pointer events: the toast takes them back,
- * so its buttons can be clicked.
- */
-function toastWithUndo(
-    message: string,
-    undo: (() => void) | null,
-    view?: () => void,
-) {
-    toast.success(message, {
-        closeButton: true,
-        duration: 10000,
-        className: 'pointer-events-auto',
-        action:
-            undo === null ? undefined : { label: __('Undo'), onClick: undo },
-        cancel:
-            view === undefined
-                ? undefined
-                : { label: __('View charge'), onClick: view },
-    });
-}
-
-interface RecurringChargeActions {
-    run: RunRecurringAction;
-    dismiss: DismissRecurringCharge;
-    unlink: UnlinkRecurringConcept;
-    accept: AnswerSuggestion;
-    reject: AnswerSuggestion;
-    busy: boolean;
-}
-
-/**
- * Classifying a charge from the panel: the request redirects back to the
- * Transactions page, which answers with the charges alone, so the panel and
- * the header's count move together while the rows stay as they are.
- * Dismissing one as not recurring says so in a toast that can undo it,
- * putting back the kind it had, and so do taking a concept out of it and
- * answering whether a new concept is the same charge.
- */
-function useRecurringChargeActions(): RecurringChargeActions {
-    const [busy, setBusy] = useState(false);
-
-    const run: RunRecurringAction = (route, data = {}, onSuccess, onError) =>
-        router.visit(route.url, {
-            method: route.method,
-            data,
-            only: ['recurringCharges'],
-            preserveScroll: true,
-            preserveState: true,
-            onStart: () => setBusy(true),
-            onFinish: () => setBusy(false),
-            onSuccess,
-            onError: (errors) => {
-                (onError ?? toast.error)(
-                    Object.values(errors)[0] ??
-                        __('The change could not be saved.'),
-                );
-            },
-        });
-
-    const dismiss: DismissRecurringCharge = (charge) =>
-        run(moveKind(), { key: charge.key, kind: 'not_recurring' }, () =>
-            toastWithUndo(
-                __(':name is no longer listed as a recurring charge.', {
-                    name: charge.name,
-                }),
-                () => run(moveKind(), { key: charge.key, kind: charge.kind }),
-            ),
-        );
-
-    const unlink: UnlinkRecurringConcept = (charge, link, transactionId) =>
-        run(unlinkConcept(link.id), {}, () =>
-            toastWithUndo(
-                __('“:name” is no longer part of this recurring charge.', {
-                    name: link.name,
-                }),
-                transactionId === null
-                    ? null
-                    : () =>
-                          run(linkConcept(), {
-                              key: charge.key,
-                              transaction_id: transactionId,
-                          }),
-            ),
-        );
-
-    /** The charge's history is what names the link that accepting made. */
-    const undoAccept = async (suggestion: RecurringChargeSuggestion) => {
-        const { chargeKey, transactionId, conceptName } = suggestion;
-        // Another answer sent meanwhile would be cut short by the unlinking.
-        setBusy(true);
-        const linkId = await fetchRecurringChargeHistory(chargeKey)
-            .then(
-                ({ transactions }) =>
-                    transactions.find(({ id }) => id === transactionId)?.linkId,
-            )
-            .catch(() => null);
-
-        if (linkId) {
-            unlink(
-                { key: chargeKey },
-                { id: linkId, name: conceptName },
-                transactionId,
-            );
-        } else {
-            setBusy(false);
-            toast.error(__('The change could not be saved.'));
-        }
-    };
-
-    const answerOf = (suggestion: RecurringChargeSuggestion) => ({
-        key: suggestion.chargeKey,
-        transaction_id: suggestion.transactionId,
-    });
-
-    const accept: AnswerSuggestion = (suggestion, viewCharge) =>
-        run(linkConcept(), answerOf(suggestion), () =>
-            toastWithUndo(
-                __('“:name” is now part of “:charge”.', {
-                    name: suggestion.conceptName,
-                    charge: suggestion.chargeName,
-                }),
-                () => void undoAccept(suggestion),
-                () => viewCharge(suggestion.chargeKey),
-            ),
-        );
-
-    // Linking them replaces the rejection, so a wrong "Not the same" has a way back.
-    const reject: AnswerSuggestion = (suggestion, viewCharge) =>
-        run(rejectConcept(), answerOf(suggestion), () =>
-            toastWithUndo(
-                __(
-                    '“:name” is not part of “:charge”. We won’t ask you about these two again.',
-                    {
-                        name: suggestion.conceptName,
-                        charge: suggestion.chargeName,
-                    },
-                ),
-                () => accept(suggestion, viewCharge),
-            ),
-        );
-
-    return { run, dismiss, unlink, accept, reject, busy };
-}
 
 /**
  * The charges the user dismissed as not recurring, collapsed at the bottom

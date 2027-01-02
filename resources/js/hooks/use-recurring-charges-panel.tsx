@@ -1,6 +1,7 @@
 import { store as markSeen } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringViewController';
 import { RecurringChargeMark } from '@/components/transactions/recurring-charge-mark';
 import { chargesByTransactionId } from '@/lib/recurring-charges';
+import { type RecurringPanel } from '@/lib/transaction-row-actions';
 import {
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
@@ -29,6 +30,8 @@ export interface RecurringChargesPanelState {
     newKeys: ReadonlySet<string> | null;
     /** The mark after the description of a row that makes up a charge. */
     markOf: (transaction: ServerTransaction) => ReactNode;
+    /** The same, for the row menus. */
+    panel: RecurringPanel;
     /** The header's "Recurring" button. */
     headerButton: {
         unreviewedCount: number | undefined;
@@ -122,17 +125,28 @@ export function useRecurringChargesPanel(
         [chargesKey],
     );
 
-    const openOn = useCallback((charge: ForecastRecurringCharge) => {
-        setHighlightedKey(charge.key);
+    const openOn = useCallback((chargeKey: string) => {
+        setHighlightedKey(chargeKey);
         setOpen(true);
     }, []);
+
+    const panel = useMemo<RecurringPanel>(
+        () => ({
+            chargeKeyOf: ({ id }) => byTransactionId.get(id)?.key ?? null,
+            open: openOn,
+        }),
+        [byTransactionId, openOn],
+    );
 
     const markOf = useCallback(
         (transaction: ServerTransaction) => {
             const charge = byTransactionId.get(transaction.id);
 
             return charge ? (
-                <RecurringChargeMark charge={charge} onOpen={openOn} />
+                <RecurringChargeMark
+                    charge={charge}
+                    onOpen={({ key }) => openOn(key)}
+                />
             ) : null;
         },
         [byTransactionId, openOn],
@@ -144,6 +158,7 @@ export function useRecurringChargesPanel(
         highlightedKey,
         newKeys,
         markOf,
+        panel,
         headerButton: {
             unreviewedCount: recurringCharges?.unreviewedCount,
             onOpen: () => {

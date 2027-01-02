@@ -688,6 +688,31 @@ export interface RecurringLinkCandidates {
     others: RecurringLinkCandidate[];
 }
 
+/** A charge a transaction can be added to. */
+export type RecurringChargeCandidate = Pick<
+    ForecastRecurringCharge,
+    'key' | 'name' | 'frequency' | 'amount' | 'currencyCode' | 'lastChargedOn'
+>;
+
+/**
+ * What the picker of a transaction's menu offers, as present() in
+ * rust/src/services/forecast/recurring_charge_candidates.rs builds it.
+ */
+export interface RecurringChargeCandidates {
+    /** What gets linked; null when its text has no words to tell it by. */
+    concept:
+        | (Pick<RecurringLinkCandidate, 'sourceText' | 'count'> & {
+              /** The charge it is in now, by a link or because it makes it up. */
+              charge: { key: string; name: string; isLinked: boolean } | null;
+          })
+        | null;
+    /** The one the transaction looks like the next payment of. */
+    match:
+        (RecurringChargeCandidate & Pick<RecurringLinkMatch, 'reason'>) | null;
+    /** The most expensive a month first. */
+    others: RecurringChargeCandidate[];
+}
+
 /**
  * One charge opened from the "Recurring charges" panel, as
  * history_of() in rust/src/services/forecast/recurring.rs builds it: the last

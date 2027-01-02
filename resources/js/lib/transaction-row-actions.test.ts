@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { getTransactionRowActions } from '@/lib/transaction-row-actions';
 import type { ServerTransaction } from '@/types/transaction';
@@ -33,6 +33,7 @@ const handlers = {
     onSplit: () => {},
     onUnsplit: () => {},
     onShare: () => {},
+    onAddToRecurringCharge: () => {},
 };
 
 describe('getTransactionRowActions', () => {
@@ -47,6 +48,7 @@ describe('getTransactionRowActions', () => {
             'duplicate',
             'split',
             'share',
+            'add-to-recurring-charge',
             're-evaluate-rules',
             'automate',
             'delete',
@@ -62,6 +64,7 @@ describe('getTransactionRowActions', () => {
         expect(ids).toEqual([
             'edit',
             'share',
+            'add-to-recurring-charge',
             're-evaluate-rules',
             'automate',
             'unsplit',
@@ -115,5 +118,48 @@ describe('getTransactionRowActions', () => {
         expect(share?.percentage).toBe(25);
         share?.onSelect();
         expect(shared).toEqual([source]);
+    });
+
+    it('offers a recurring charge only for money going out with a description', () => {
+        for (const overrides of [
+            { amount: 5340 },
+            { amount: 0 },
+            { description: ' ' },
+        ]) {
+            expect(
+                getTransactionRowActions({
+                    transaction: transaction(overrides),
+                    ...handlers,
+                }).map((action) => action.id),
+            ).not.toContain('add-to-recurring-charge');
+        }
+    });
+
+    it('opens the charge a transaction is in, in place of adding it to one', () => {
+        const open = vi.fn();
+        const recurringPanel = {
+            chargeKeyOf: ({ id }: ServerTransaction) =>
+                id === 'txn-1' ? 'netflix' : null,
+            open,
+        };
+        const actionsOf = (id: string) =>
+            getTransactionRowActions({
+                transaction: transaction({ id }),
+                ...handlers,
+                recurringPanel,
+            });
+
+        const inCharge = actionsOf('txn-1');
+        expect(inCharge.map((action) => action.id)).not.toContain(
+            'add-to-recurring-charge',
+        );
+        inCharge
+            .find((action) => action.id === 'view-recurring-charge')!
+            .onSelect();
+        expect(open).toHaveBeenCalledWith('netflix');
+
+        expect(actionsOf('txn-2').map((action) => action.id)).toContain(
+            'add-to-recurring-charge',
+        );
     });
 });

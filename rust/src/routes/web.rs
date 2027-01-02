@@ -414,6 +414,10 @@ pub fn routes(route: &mut Router) {
             "/forecast/recurring-charges/{key}/link-candidates",
             forecast::recurring_link_candidates::index,
         );
+        route.get(
+            "/transactions/{transaction}/recurring-charges",
+            forecast::recurring_charge_candidates::index,
+        );
         route.middleware(block_shared).group(|route| {
             route.put(
                 "/forecast/recurring-charges/kinds",

@@ -25,7 +25,7 @@ const AMOUNT_SHARE: i64 = 10;
 /// Why a payment looks like the charge's next one.
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
-enum MatchReason {
+pub(super) enum MatchReason {
     SameAmount,
     SimilarAmount,
 }
@@ -124,7 +124,7 @@ pub async fn present(user: &User, space_id: Uuid, charge: &RecurringCharge, sear
 }
 
 /// The text the bank sent that the concept is taken from: the creditor, else the description.
-fn source_text(transaction: &Transaction) -> &str {
+pub(super) fn source_text(transaction: &Transaction) -> &str {
     transaction
         .creditor_name
         .as_deref()

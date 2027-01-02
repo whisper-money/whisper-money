@@ -4,7 +4,7 @@ import type { AutomationRule } from '@/types/automation-rule';
  * Lower case, no accents, every run of anything that is not a letter or a
  * digit (in any script) as one space.
  */
-function foldForSearch(value: string | undefined): string {
+export function foldForSearch(value: string | undefined): string {
     return (value ?? '')
         .normalize('NFD')
         .replace(/\p{M}/gu, '')

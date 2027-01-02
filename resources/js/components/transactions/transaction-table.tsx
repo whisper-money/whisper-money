@@ -18,6 +18,7 @@ import { useTransactionBulkActions } from '@/hooks/use-transaction-bulk-actions'
 import { useTransactionRowEditing } from '@/hooks/use-transaction-row-editing';
 import { PHONE_INSET } from '@/lib/compact-list-style';
 import { type AppRow, appTableOptions } from '@/lib/table-features';
+import { type RecurringPanel } from '@/lib/transaction-row-actions';
 import {
     type Account,
     type Bank,
@@ -90,6 +91,8 @@ interface TransactionTableProps {
      * or nothing.
      */
     markOf?: (transaction: ServerTransaction) => ReactNode;
+    /** The page's recurring charges panel, for the row menus to open it. */
+    recurringPanel?: RecurringPanel;
     /** False leaves every day header without its total. Default true. */
     showDayTotals?: boolean;
     /** See `useTransactionRowEditing`: the row a dialog opens on. */
@@ -166,6 +169,7 @@ export function TransactionTable({
     displayRow,
     badgeOf,
     markOf,
+    recurringPanel,
     showDayTotals = true,
     resolveRow,
     onSelectionChange,
@@ -215,6 +219,7 @@ export function TransactionTable({
         setRows: source.setRows,
         onRowUpdated: onTransactionsChanged,
         resolveRow,
+        recurringPanel,
     });
     const {
         labels,

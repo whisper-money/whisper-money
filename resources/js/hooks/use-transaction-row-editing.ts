@@ -7,7 +7,10 @@ import {
 import { consoleDebug } from '@/lib/debug';
 import { captureEvent } from '@/lib/posthog';
 import { mergeReEvaluatedTransaction } from '@/lib/transaction-re-evaluation';
-import { type TransactionRowActionHandlers } from '@/lib/transaction-row-actions';
+import {
+    type RecurringPanel,
+    type TransactionRowActionHandlers,
+} from '@/lib/transaction-row-actions';
 import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
 import { type ServerTransaction, type Transaction } from '@/types/transaction';
@@ -153,6 +156,7 @@ export function useTransactionRowEditing({
     setRows,
     onRowUpdated,
     resolveRow,
+    recurringPanel,
 }: {
     initialLabels: Label[];
     setRows: Dispatch<SetStateAction<ServerTransaction[]>>;
@@ -163,6 +167,7 @@ export function useTransactionRowEditing({
      * server does (a dashboard widget's). Rejects when it cannot be had.
      */
     resolveRow?: (transaction: ServerTransaction) => Promise<ServerTransaction>;
+    recurringPanel?: RecurringPanel;
 }) {
     const [labels, setLabels] = useState<Label[]>(() => initialLabels);
 
@@ -186,6 +191,10 @@ export function useTransactionRowEditing({
         useState<ServerTransaction | null>(null);
     const [shareTransaction, setShareTransaction] =
         useState<ServerTransaction | null>(null);
+    // Kept while its picker closes, so what it shows doesn't go first.
+    const [recurringTransaction, setRecurringTransaction] =
+        useState<ServerTransaction | null>(null);
+    const [recurringPickerOpen, setRecurringPickerOpen] = useState(false);
     const [isReEvaluating, setIsReEvaluating] = useState(false);
     const [automateDialogOpen, setAutomateDialogOpen] = useState(false);
     const [automateCandidate, setAutomateCandidate] =
@@ -305,8 +314,13 @@ export function useTransactionRowEditing({
             onSplit: opening(setSplitTransaction),
             onUnsplit: opening(setUnsplitTransaction),
             onShare: opening(setShareTransaction),
+            onAddToRecurringCharge: opening((transaction) => {
+                setRecurringTransaction(transaction);
+                setRecurringPickerOpen(true);
+            }),
+            recurringPanel,
         };
-    }, [handleReEvaluateRules, openAutomateDialog, resolveRow]);
+    }, [handleReEvaluateRules, openAutomateDialog, resolveRow, recurringPanel]);
 
     /** The same actions, offered from the edit dialog's own menu. */
     const dialogRowActions = useMemo<TransactionRowActionHandlers>(
@@ -339,6 +353,9 @@ export function useTransactionRowEditing({
         setUnsplitTransaction,
         shareTransaction,
         setShareTransaction,
+        recurringTransaction,
+        recurringPickerOpen,
+        setRecurringPickerOpen,
         isReEvaluating,
         automateDialogOpen,
         setAutomateDialogOpen,
