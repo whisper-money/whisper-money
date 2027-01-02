@@ -61,7 +61,7 @@ pub fn routes(route: &mut Router) {
     route.get("/integraciones.md", marketing::integraciones_markdown);
     // Outside the gates below, so a guest gets the `405` or the `404` too: see `other_method`.
     route.on(
-        &[Method::POST, Method::PUT, Method::PATCH, Method::DELETE],
+        &[Method::POST, Method::PATCH],
         "/forecast/recurring-charges/{key}",
         forecast::recurring_charges::other_method,
     );
@@ -86,6 +86,11 @@ pub fn routes(route: &mut Router) {
     route.on(
         &[Method::GET, Method::PUT, Method::PATCH, Method::DELETE],
         "/forecast/recurring-charges/rejections",
+        forecast::recurring_charges::method_not_allowed,
+    );
+    route.on(
+        &[Method::GET, Method::PUT, Method::PATCH, Method::DELETE],
+        "/forecast/recurring-charges/preview",
         forecast::recurring_charges::method_not_allowed,
     );
 
@@ -419,7 +424,23 @@ pub fn routes(route: &mut Router) {
             "/transactions/{transaction}/recurring-charges",
             forecast::recurring_charge_candidates::index,
         );
+        route.post(
+            "/forecast/recurring-charges/preview",
+            forecast::recurring_created_charges::preview,
+        );
         route.middleware(block_shared).group(|route| {
+            route.post(
+                "/forecast/recurring-charges",
+                forecast::recurring_created_charges::store,
+            );
+            route.put(
+                "/forecast/recurring-charges/{key}",
+                forecast::recurring_created_charges::update,
+            );
+            route.delete(
+                "/forecast/recurring-charges/{key}",
+                forecast::recurring_created_charges::destroy,
+            );
             route.put(
                 "/forecast/recurring-charges/kinds",
                 forecast::recurring_charges::update_kind,

@@ -53,8 +53,9 @@ pub async fn present(user: &User, space_id: Uuid, transaction: &Transaction) -> 
     let links = &history.links;
     let key = concept.key();
     let concepts: Vec<(Uuid, String)> = history
-        .transactions
+        .older
         .iter()
+        .chain(&history.transactions)
         .filter_map(|payment| Some((payment.id, Concept::of(payment)?.key())))
         .collect();
     // An older one is added, and that undone, through the last payment that shares its concept.
@@ -88,14 +89,16 @@ pub async fn present(user: &User, space_id: Uuid, transaction: &Transaction) -> 
         Some(matched)
     });
     // The link says where it is even when that charge isn't listed: undoing a new one brings it back.
+    let listed = history.charges(today);
+    let listed = |key: &str| listed.iter().find(|charge| charge.key == key);
     let current = match links.link_to_root(&key) {
-        Some(link) => Some(
-            json!({ "key": link.charge_key, "name": link.charge_name, "linkId": links.link_of(&key).map(|link| link.id) }),
-        ),
-        None => history
-            .charges(today)
-            .iter()
-            .find(|charge| charge.key == key && !not_recurring.contains(&key))
+        Some(link) => Some(json!({
+            "key": link.charge_key,
+            "name": listed(&link.charge_key).map_or(&link.charge_name, |charge| &charge.name),
+            "linkId": links.link_of(&key).map(|link| link.id),
+        })),
+        None => listed(&key)
+            .filter(|_| !not_recurring.contains(&key))
             .map(|charge| json!({ "key": charge.key, "name": charge.name, "linkId": null })),
     };
 

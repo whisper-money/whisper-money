@@ -6,8 +6,8 @@ use app::enums::{
     RecurringLinkSource, RecurringLinkStatus,
 };
 use app::models::{
-    Account, ForecastAlert, ForecastItem, ForecastRecurringKind, ForecastRecurringLink, ForecastRecurringView,
-    Transaction, User,
+    Account, ForecastAlert, ForecastItem, ForecastRecurringCharge, ForecastRecurringKind, ForecastRecurringLink,
+    ForecastRecurringView, Transaction, User,
 };
 use app::services::forecast::recurring::{self, RecurringCharge};
 use app::services::wayfinder::routes::known_to_the_frontend;
@@ -106,6 +106,8 @@ async fn average_on(
         key: RecurringCharge::key_of(account.id, "gym"),
         fingerprint: Some("gym".to_owned()),
         name: "GYM".to_owned(),
+        concept_name: "GYM".to_owned(),
+        created_by_user: false,
         account_id: account.id,
         currency_code: "EUR".to_owned(),
         category_id: None,
@@ -272,6 +274,19 @@ async fn every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_
         source: RecurringLinkSource::Auto,
     })
     .await?;
+    // Without it, changing and deleting the charge would be a `404` of its own.
+    create!(ForecastRecurringCharge {
+        user_id: user.id,
+        account_id: account.id,
+        charge_key: key.clone(),
+        fingerprint: "netflix",
+        name: "Netflix",
+        frequency: ForecastFrequency::Monthly,
+        amount: 1299,
+        next_charge_on: date(2026, 12, 5),
+        last_charged_on: date(2026, 11, 5),
+    })
+    .await?;
     // By method, then path: a later request may undo what an earlier one needs (`start-over`).
     let mut signatures: Vec<(String, String)> = known_to_the_frontend(app.routes())?
         .into_iter()
@@ -313,7 +328,7 @@ async fn every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_
             }
             let response = app.request(method.clone(), path).acting_as(&user).await;
             let status = response.status().as_u16();
-            let hidden = !flag && !path.starts_with("/forecast/recurring-charges/");
+            let hidden = !flag && !path.starts_with("/forecast/recurring-charges");
             assert_eq!(status == 404, hidden, "{method} {path}, flag {flag}: {status}");
         }
     }
@@ -472,7 +487,8 @@ async fn other_methods_are_refused(app: Application) -> laravel::Result<()> {
         (Method::DELETE, "/forecast/recurring-charges/views".to_owned(), 405),
         (Method::GET, "/forecast/recurring-charges/links".to_owned(), 405),
         (Method::GET, "/forecast/recurring-charges/rejections".to_owned(), 405),
-        (Method::PUT, format!("/forecast/recurring-charges/{key}"), 405),
+        (Method::GET, "/forecast/recurring-charges/preview".to_owned(), 405),
+        (Method::PATCH, format!("/forecast/recurring-charges/{key}"), 405),
         (Method::POST, "/forecast/recurring-charges/drops".to_owned(), 404),
     ] {
         let response = app.request(method.clone(), &path).acting_as(&user).await;
@@ -492,7 +508,7 @@ async fn still_kept_after(user: &User, request: TestRequest) -> laravel::Result<
     let status = request.acting_as(user).await.status().as_u16();
     assert!((200..400).contains(&status), "answered {status}");
 
-    let key = format!("forecast:recurring-charges:v4:{}:{space_id}", user.id);
+    let key = format!("forecast:recurring-charges:v5:{}:{space_id}", user.id);
     Ok(SerializedValues::database()?.array(&key).await?.is_some())
 }
 

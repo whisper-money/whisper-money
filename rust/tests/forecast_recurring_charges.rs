@@ -413,7 +413,7 @@ async fn recurring_charges_are_kept_serialized(app: Application) -> laravel::Res
     let fresh = recurring::kept(&world.user, world.space_id).await?;
 
     assert_eq!(recurring::kept(&world.user, world.space_id).await?, fresh);
-    let key = format!("forecast:recurring-charges:v4:{}:{}", world.user.id, world.space_id);
+    let key = format!("forecast:recurring-charges:v5:{}:{}", world.user.id, world.space_id);
     let kept = SerializedValues::database()?.array(&key).await?.expect("an array");
     let kept = kept["charges"].as_array().expect("a list");
     assert_eq!(kept.len(), 3);

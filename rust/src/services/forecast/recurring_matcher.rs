@@ -32,7 +32,7 @@ const MIN_CONTAINED_LENGTH: usize = 5;
 
 /// Words of four letters or more that say how something was paid, what kind of thing it is or where
 /// it is billed from, in the languages the app speaks. They don't tell who is paid.
-const GENERIC_WORDS: &[&str] = &[
+pub(super) const GENERIC_WORDS: &[&str] = &[
     // Spanish
     "pago",
     "pagos",
@@ -329,6 +329,8 @@ fn pairs<'a>(history: &'a History, rejections: &Rejections, today: Date) -> Vec<
             payments[0].transaction_date >= since
                 && !history.legs.contains_key(&payments[0].id)
                 && history.links.into_charge(key).is_empty()
+                // The user said it is a charge of its own.
+                && !history.is_created(key)
         })
         .collect();
     if arrivals.is_empty() {
@@ -375,7 +377,7 @@ fn pairs<'a>(history: &'a History, rejections: &Rejections, today: Date) -> Vec<
                     .iter()
                     .any(|own| share_a_distinctive_word(own, fingerprint, &others)),
             };
-            if pair.is_plausible() && goes_on(history, &original, paid, arrived, today) {
+            if pair.is_plausible() && (charge.created_by_user || goes_on(history, &original, paid, arrived, today)) {
                 pairs.push(pair);
             }
         }

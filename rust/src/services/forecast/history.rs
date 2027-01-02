@@ -12,6 +12,7 @@ use laravel::time::civil::Date;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Category, ForecastExcludedTransaction, ForecastItem, ForecastMatch, Transaction};
 use crate::services::category_spending::CategoryTree;
+use crate::services::forecast::suggestions::fingerprint_of;
 
 /// The space's transactions between `from` and `to`, of `account_ids` or of every account.
 ///
@@ -25,7 +26,7 @@ pub async fn transactions(
     to: Date,
     account_ids: Option<&[Uuid]>,
 ) -> laravel::Result<Vec<Transaction>> {
-    let mut condition = counting(user_id, space_id, from, to);
+    let mut condition = counting(user_id, space_id, Some(from), to);
     if let Some(ids) = account_ids {
         condition &= Transaction::account_id.is_in(ids.to_vec());
     }
@@ -49,7 +50,7 @@ pub async fn unplanned_transactions(
     let excluded = ForecastExcludedTransaction::query()
         .filter(col("forecast_excluded_transactions.transaction_id").eq(col("transactions.id")));
 
-    read(counting(user_id, space_id, from, to) & !db::exists(matched) & !db::exists(excluded)).await
+    read(counting(user_id, space_id, Some(from), to) & !db::exists(matched) & !db::exists(excluded)).await
 }
 
 /// Like [`transactions`], leaving out what the category estimates must not count: what paid a line
@@ -73,15 +74,47 @@ pub async fn estimable_transactions(
     let excluded = ForecastExcludedTransaction::query()
         .filter(col("forecast_excluded_transactions.transaction_id").eq(col("transactions.id")));
 
-    read(counting(user_id, space_id, from, to) & !db::exists(projected_match) & !db::exists(excluded)).await
+    read(counting(user_id, space_id, Some(from), to) & !db::exists(projected_match) & !db::exists(excluded)).await
+}
+
+/// The payments until `to`, however old, of each concept: an account and a fingerprint. Only the
+/// rows with a concept's longest word are read, not the whole history.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be read.
+pub async fn payments_of_concepts(
+    user_id: Uuid,
+    space_id: Uuid,
+    to: Date,
+    concepts: &[(Uuid, &str)],
+) -> laravel::Result<Vec<Transaction>> {
+    let Some(with_the_word) = concepts
+        .iter()
+        .map(|(account_id, fingerprint)| {
+            let word = fingerprint.split(' ').max_by_key(|word| word.len()).unwrap_or_default();
+            let pattern = format!("%{word}%");
+            Transaction::account_id.eq(*account_id)
+                & (Transaction::description.like(pattern.clone())
+                    | Transaction::source_description.like(pattern.clone())
+                    | Transaction::creditor_name.like(pattern))
+        })
+        .reduce(|one, other| one | other)
+    else {
+        return Ok(Vec::new());
+    };
+    let mut payments = read(counting(user_id, space_id, None, to) & Transaction::amount.lt(0) & with_the_word).await?;
+    payments.retain(|payment| concepts.contains(&(payment.account_id, fingerprint_of(payment).as_str())));
+
+    Ok(payments)
 }
 
 /// The user's transactions in the space between `from` and `to` that count towards totals.
-fn counting(user_id: Uuid, space_id: Uuid, from: Date, to: Date) -> Condition {
+fn counting(user_id: Uuid, space_id: Uuid, from: Option<Date>, to: Date) -> Condition {
     Transaction::user_id.eq(user_id)
         & Transaction::for_space(space_id)
         & Transaction::not_deleted()
-        & Transaction::transaction_date_within(Some(from), Some(to))
+        & Transaction::transaction_date_within(from, Some(to))
         & Transaction::account.exists_where(Transaction::without_archived_account_activity())
 }
 

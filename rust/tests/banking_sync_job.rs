@@ -221,7 +221,7 @@ async fn keep_charges(user: &User, space_id: Uuid) -> laravel::Result<()> {
 }
 
 async fn are_kept(user: &User, space_id: Uuid) -> laravel::Result<bool> {
-    let key = format!("forecast:recurring-charges:v4:{}:{space_id}", user.id);
+    let key = format!("forecast:recurring-charges:v5:{}:{space_id}", user.id);
 
     Ok(SerializedValues::database()?.array(&key).await?.is_some())
 }

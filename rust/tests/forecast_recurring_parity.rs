@@ -14,6 +14,7 @@ fn as_recorded(mut history: Value) -> Value {
     let fields = history.as_object_mut().expect("an object");
     fields.remove("concepts");
     fields.remove("canLinkConcepts");
+    fields.remove("createdByUser");
     for transaction in fields["transactions"].as_array_mut().expect("transactions") {
         transaction.as_object_mut().expect("an object").remove("linkId");
     }
@@ -26,8 +27,9 @@ fn panel_as_recorded(mut panel: Value) -> Value {
     let fields = panel.as_object_mut().expect("an object");
     assert_eq!(fields.remove("suggestions"), Some(serde_json::json!([])));
     for charge in fields["charges"].as_array_mut().expect("charges") {
-        let changed = charge.as_object_mut().expect("an object").remove("changedConcept");
-        assert_eq!(changed, Some(Value::Null));
+        let charge = charge.as_object_mut().expect("an object");
+        assert_eq!(charge.remove("changedConcept"), Some(Value::Null));
+        assert_eq!(charge.remove("createdByUser"), Some(Value::Bool(false)));
     }
 
     panel

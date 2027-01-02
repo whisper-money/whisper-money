@@ -80,16 +80,22 @@ impl RecurringLinks {
     /// The last link on the way from a concept to the charge it ends up in, `None` for one that is
     /// its own.
     pub(super) fn link_to_root(&self, concept_key: &str) -> Option<&ForecastRecurringLink> {
-        let mut link = self.link_of(concept_key)?;
-        // Bounded, so rows that made a cycle couldn't hang the page.
-        for _ in 0..self.0.len() {
-            match self.link_of(&link.charge_key) {
-                Some(next) => link = next,
-                None => break,
-            }
-        }
+        self.path(concept_key).last()
+    }
 
-        Some(link)
+    /// The links from a concept to the charge it ends up in.
+    pub(super) fn path(&self, concept_key: &str) -> impl Iterator<Item = &ForecastRecurringLink> {
+        std::iter::successors(self.link_of(concept_key), |link| self.link_of(&link.charge_key))
+            // Bounded, so rows that made a cycle couldn't hang the page.
+            .take(self.0.len())
+    }
+
+    /// The links that go through the concept: what moves with it to another charge.
+    pub(super) fn through(&self, concept_key: &str) -> Vec<&ForecastRecurringLink> {
+        self.0
+            .iter()
+            .filter(|link| self.path(&link.concept_key).any(|step| step.charge_key == concept_key))
+            .collect()
     }
 
     /// The key of the charge a concept ends up in: its own when it isn't linked.
@@ -199,11 +205,7 @@ pub async fn link(
     let stored = db::transaction(async |_| {
         // One link at a time per account: two at once could link each charge to the other, or a
         // concept to both.
-        Account::query()
-            .filter(Account::id.eq(charge.account_id))
-            .lock_for_update()
-            .first()
-            .await?;
+        lock_account(charge.account_id).await?;
         store_link(user, space_id, charge, concept, source).await
     })
     .await;
@@ -215,6 +217,17 @@ pub async fn link(
         Err(error) if error.downcast_ref::<BreaksTheCharge>().is_some() => Ok(false),
         Err(error) => Err(error),
     }
+}
+
+/// Holds the account's row, so its links and created charges change one at a time.
+pub(super) async fn lock_account(account_id: Uuid) -> laravel::Result<()> {
+    Account::query()
+        .filter(Account::id.eq(account_id))
+        .lock_for_update()
+        .first()
+        .await?;
+
+    Ok(())
 }
 
 async fn store_link(
@@ -243,10 +256,7 @@ async fn store_link(
     {
         return Ok(false);
     }
-    if let Some(current) = current {
-        let mut current = current.clone();
-        mark_rejected(&mut current).await?;
-    }
+    take_out(&links, &concept_key).await?;
     store(user.id, space_id, &root, concept, RecurringLinkStatus::Linked, source).await?;
     keep_kind(user.id, space_id, &root_key, &concept_key).await?;
 
@@ -268,6 +278,32 @@ async fn store_link(
     }
 
     Ok(true)
+}
+
+/// Makes the charge of `main` out of it and the other concepts, each taken out of the one it was in.
+/// For a transaction that holds the account's row, as [`link`]'s does.
+pub(super) async fn gather(user_id: Uuid, space_id: Uuid, main: &Concept, others: &[Concept]) -> laravel::Result<()> {
+    let main_key = main.key();
+    take_out(&RecurringLinks::of_space(user_id, space_id).await?, &main_key).await?;
+    for concept in others {
+        let links = RecurringLinks::of_space(user_id, space_id).await?;
+        let concept_key = concept.key();
+        if links.root_key(&concept_key) == main_key {
+            continue;
+        }
+        take_out(&links, &concept_key).await?;
+        let (status, source) = (RecurringLinkStatus::Linked, RecurringLinkSource::User);
+        store(user_id, space_id, main, concept, status, source).await?;
+    }
+
+    Ok(())
+}
+
+async fn take_out(links: &RecurringLinks, concept_key: &str) -> laravel::Result<()> {
+    match links.link_of(concept_key) {
+        Some(link) => mark_rejected(&mut link.clone()).await,
+        None => Ok(()),
+    }
 }
 
 /// The charge some concept is or was linked to, by its key, whether or not it is still paid.
@@ -319,19 +355,7 @@ async fn keep_kind(user_id: Uuid, space_id: Uuid, charge_key: &str, concept_key:
         return Ok(());
     };
 
-    ForecastRecurringKind::update_or_create(
-        ForecastRecurringKind::user_id.eq(user_id)
-            & ForecastRecurringKind::space_id.eq(Some(space_id))
-            & ForecastRecurringKind::charge_key.eq(charge_key),
-        create!(ForecastRecurringKind {
-            kind: Some(kind),
-            source: RecurringChargeKindSource::User,
-            ..
-        }),
-    )
-    .await?;
-
-    Ok(())
+    recurring::set_kind(user_id, space_id, charge_key, Some(kind)).await
 }
 
 /// The pairs the user said aren't the same charge.
@@ -430,11 +454,7 @@ pub async fn move_back(link: &ForecastRecurringLink, previous_id: Uuid) -> larav
     };
     let moved = db::transaction(async |_| {
         // As when linking: one change at a time per account.
-        Account::query()
-            .filter(Account::id.eq(link.account_id))
-            .lock_for_update()
-            .first()
-            .await?;
+        lock_account(link.account_id).await?;
         let links = RecurringLinks::of_space(link.user_id, space_id).await?;
         let Some(mut current) = links
             .link_of(&link.concept_key)
