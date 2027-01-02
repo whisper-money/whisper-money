@@ -1,6 +1,7 @@
 import {
     config,
     expect,
+    iPhone15,
     loginAs,
     type Row,
     see,
@@ -107,4 +108,51 @@ test('walks the uncategorized queue and assigns a category to each movement', as
     expect(
         (await fixture.movementNamed('Hardware store tools')).category_id,
     ).toBe(fixture.groceries.id);
+});
+
+test.describe('on a phone', () => {
+    test.use(iPhone15);
+
+    // 700px: sonner's own mobile styles end at 600px, the page's at 768px.
+    for (const width of [390, 700]) {
+        test(`confirms one at a time, clear of what the next one needs, at ${width}px`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 600 });
+            await page.goto('/transactions/categorize');
+            const confirmation = page.locator('[data-sonner-toast]', {
+                hasText: 'Transaction categorized',
+            });
+
+            for (const next of [
+                'Bakery visit Tuesday',
+                'Bookshop purchase',
+                'Pharmacy pickup',
+            ]) {
+                await page.locator('[cmdk-item]:has-text("Groceries")').click();
+                await see(page, next);
+            }
+            // Sooner than a stack would run out by itself.
+            await expect(confirmation).toHaveCount(1, { timeout: 500 });
+
+            // Nor does the page scroll under it.
+            await page.evaluate(() => window.scrollTo(0, 9999));
+            const header = page.locator('header');
+            await expect(async () => {
+                const [toast, bar, skip] = (await Promise.all([
+                    confirmation.boundingBox(),
+                    header.boundingBox(),
+                    page.getByRole('button', { name: 'Skip' }).boundingBox(),
+                ]))!;
+                expect(toast!.y).toBeGreaterThanOrEqual(skip!.y + skip!.height);
+                expect(toast!.y + toast!.height).toBeLessThanOrEqual(
+                    bar!.y + bar!.height,
+                );
+            }).toPass({ timeout: 2_000 });
+
+            await page.locator('header a').first().click();
+            await expect(page).toHaveURL(/\/transactions$/);
+            await expect(confirmation).toHaveCount(0, { timeout: 1_000 });
+        });
+    }
 });

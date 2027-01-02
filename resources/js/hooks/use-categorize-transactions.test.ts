@@ -1,5 +1,9 @@
 import { useCategorizeTransactions } from '@/hooks/use-categorize-transactions';
 import {
+    dismissAutomatizeToast,
+    showAutomatizeToast,
+} from '@/lib/automatize-toast';
+import {
     onCategorized,
     onManualCategorization,
 } from '@/lib/manual-categorization';
@@ -12,8 +16,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/services/transaction-sync', () => ({
     transactionSyncService: { update: vi.fn() },
 }));
-vi.mock('@/lib/automatize-toast', () => ({ showAutomatizeToast: vi.fn() }));
-vi.mock('sonner', () => ({ toast: { dismiss: vi.fn() } }));
+vi.mock('@/lib/automatize-toast', () => ({
+    dismissAutomatizeToast: vi.fn(),
+    showAutomatizeToast: vi.fn(),
+}));
+
+const isMobileViewport = vi.hoisted(() => vi.fn(() => false));
+vi.mock('@/hooks/use-mobile', () => ({ isMobileViewport }));
 
 const CATEGORY = { id: 'food', name: 'Food' } as Category;
 const TRANSACTIONS = ['a', 'b', 'c'].map(
@@ -32,7 +41,12 @@ const OPTIONS = {
     transactions: TRANSACTIONS,
 };
 
-function setup(options: { recycleSkipped?: boolean } = {}) {
+function setup(
+    options: {
+        recycleSkipped?: boolean;
+        source?: 'categorize_flow' | 'onboarding';
+    } = {},
+) {
     const view = renderHook(() =>
         useCategorizeTransactions({ ...OPTIONS, ...options }),
     );
@@ -147,7 +161,7 @@ describe('useCategorizeTransactions animation', () => {
         },
     );
 
-    it('starts no timer when the save lands after unmounting', async () => {
+    it('starts no timer and shows no toast when the save lands after unmounting', async () => {
         let saved = () => {};
         vi.mocked(transactionSyncService.update).mockReturnValue(
             new Promise<void>((resolve) => {
@@ -165,5 +179,35 @@ describe('useCategorizeTransactions animation', () => {
         await selecting;
 
         expect(vi.getTimerCount()).toBe(0);
+        expect(showAutomatizeToast).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { mobile: true, source: 'categorize_flow', position: 'top-center' },
+        { mobile: false, source: 'categorize_flow', position: undefined },
+        { mobile: true, source: 'onboarding', position: undefined },
+    ] as const)(
+        'confirms at $position in $source (mobile: $mobile)',
+        async ({ mobile, source, position }) => {
+            isMobileViewport.mockReturnValue(mobile);
+            const { result } = setup({ source });
+
+            await act(() => result.current.handleCategorySelect(CATEGORY));
+
+            expect(showAutomatizeToast).toHaveBeenCalledWith(
+                expect.objectContaining({ source, position }),
+            );
+        },
+    );
+
+    it('takes its confirmation with it when it goes', async () => {
+        const { result, unmount } = setup();
+        await act(() => result.current.handleCategorySelect(CATEGORY));
+        expect(showAutomatizeToast).toHaveBeenCalledOnce();
+        vi.mocked(dismissAutomatizeToast).mockClear();
+
+        unmount();
+
+        expect(dismissAutomatizeToast).toHaveBeenCalledOnce();
     });
 });

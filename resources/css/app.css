@@ -308,14 +308,22 @@ body:not(:has([data-slot='sidebar-wrapper'])) [data-sonner-toaster],
  * above the tab bar for as long as that shows (`md:hidden`).
  */
 [data-sonner-toaster] {
+    --toast-top: 24px;
     --toast-bottom: 24px;
     --toast-right: 24px;
 }
 
 @variant max-md {
     [data-sonner-toaster] {
+        /* The room under the buttons of the categorize page's header. */
+        --toast-top: 56px;
         --toast-bottom: 110px;
         --toast-right: calc(50% - var(--width) / 2);
+    }
+
+    /* What takes the focus there stops short of that header, which sticks. */
+    html:has([data-slot='categorize-header']) {
+        scroll-padding-top: 120px;
     }
 
     /* Unlike the tab bar, the selection bar sits above the safe area. */

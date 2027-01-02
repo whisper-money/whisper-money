@@ -232,7 +232,13 @@ export default function CategorizeTransactions({
 
             <div className="flex min-h-screen flex-col bg-white dark:bg-zinc-950">
                 <OfflineBanner />
-                <header className="flex items-center justify-between gap-6 px-4 py-3 dark:border-zinc-800">
+                {/* On a phone the confirmation shows under the buttons
+                    (`--toast-top`): the header keeps that room, and sticks so
+                    that the page never scrolls under it. */}
+                <header
+                    data-slot="categorize-header"
+                    className="flex items-center justify-between gap-6 px-4 py-3 max-md:sticky max-md:top-0 max-md:z-10 max-md:bg-white max-md:pb-[76px] dark:border-zinc-800 max-md:dark:bg-zinc-950"
+                >
                     <Link
                         href={backHref}
                         onClick={() => trigger('light')}
@@ -297,7 +303,7 @@ export default function CategorizeTransactions({
                     </div>
                 </header>
 
-                <main className="flex flex-1 flex-col items-center justify-start p-4 sm:justify-center">
+                <main className="flex flex-1 flex-col items-center justify-start p-4 max-md:pt-2 sm:justify-center">
                     <div className="w-full max-w-xl space-y-8">
                         <CategorizerCard
                             transaction={currentTransaction}

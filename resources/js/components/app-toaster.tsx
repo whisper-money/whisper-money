@@ -18,6 +18,8 @@ export const NOTICE_TOASTER_ID = 'notice';
  */
 const BOTTOM = 'var(--toast-bottom)';
 const RIGHT = 'var(--toast-right)';
+/** For a toast that asks for the top itself: the categorize page's, on a phone. */
+const TOP = 'var(--toast-top)';
 
 const isOnboardingPath = () =>
     typeof window !== 'undefined' &&
@@ -60,6 +62,7 @@ export function AppToaster() {
                 richColors
                 position={isOnboarding ? 'top-center' : undefined}
                 offset={{
+                    top: isOnboarding ? undefined : TOP,
                     bottom: `calc(${BOTTOM} + var(--notice-room))`,
                     right: RIGHT,
                 }}
@@ -67,6 +70,7 @@ export function AppToaster() {
                     isOnboarding
                         ? undefined
                         : {
+                              top: TOP,
                               bottom: `calc(${BOTTOM} + var(--notice-room))`,
                           }
                 }
