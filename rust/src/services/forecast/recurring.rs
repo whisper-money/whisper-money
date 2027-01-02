@@ -745,10 +745,7 @@ pub async fn history_of(user: &User, space_id: Uuid, charge: &RecurringCharge) -
         }
     }
     let total: i64 = months.iter().map(|month| month.amount).sum();
-    let average = months
-        .iter()
-        .position(|month| month.count > 0)
-        .map_or(0, |first| average_of(total, months.len() - first));
+    let average = average_of(&months, charge.frequency);
 
     let links = RecurringLinks::of_space(user.id, space_id).await?;
     // One linked to another charge that is listed apart takes none: they would go to that one.
@@ -811,14 +808,34 @@ pub async fn history_of(user: &User, space_id: Uuid, charge: &RecurringCharge) -
 struct HistoryMonth {
     month: String,
     amount: i64,
-    count: i64,
+    count: usize,
 }
 
+/// What a charge comes to a month over `months`, the last one in progress; 0 without payments. Each
+/// payment covers its period from its month on, or from where the one before ends when it lands
+/// early, and a month counts once it is over or covered. A weekly charge's month in progress is
+/// partial, so it only counts when there is no other.
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     reason = "a sum of minor units over a few months, far below 2^52"
 )]
-fn average_of(total: i64, months: usize) -> i64 {
-    round_half_away(total as f64 / months as f64) as i64
+fn average_of(months: &[HistoryMonth], frequency: ForecastFrequency) -> i64 {
+    let paid = |month: &HistoryMonth| month.count > 0;
+    let (Some(first), Some(last)) = (months.iter().position(paid), months.iter().rposition(paid)) else {
+        return 0;
+    };
+    let finished = months.len() - 1;
+    let (paid_until, covered_until) = match frequency.months() {
+        Some(period) => {
+            let period = period.unsigned_abs() as usize;
+            let payments: usize = months.iter().map(|month| month.count).sum();
+            let covered_by_count = (first + payments * period).min(months.len());
+            (months.len(), finished.max(last + period).max(covered_by_count))
+        }
+        None => (finished.max(first + 1), finished.max(first + 1)),
+    };
+    let total: i64 = months[first..paid_until].iter().map(|month| month.amount).sum();
+
+    round_half_away(total as f64 / (covered_until - first) as f64) as i64
 }

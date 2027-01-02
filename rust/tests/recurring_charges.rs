@@ -2,14 +2,14 @@
 //! last months, its kind and the charges seen.
 
 use app::enums::{
-    AccountType, ForecastAlertLevel, RecurringChargeKind, RecurringChargeKindSource, RecurringLinkSource,
-    RecurringLinkStatus,
+    AccountType, ForecastAlertLevel, ForecastFrequency, RecurringChargeKind, RecurringChargeKindSource,
+    RecurringLinkSource, RecurringLinkStatus,
 };
 use app::models::{
     Account, ForecastAlert, ForecastItem, ForecastRecurringKind, ForecastRecurringLink, ForecastRecurringView,
     Transaction, User,
 };
-use app::services::forecast::recurring;
+use app::services::forecast::recurring::{self, RecurringCharge};
 use app::services::wayfinder::routes::known_to_the_frontend;
 use app::support::cache_store::SerializedValues;
 use laravel::http::Method;
@@ -72,6 +72,171 @@ async fn a_charge_shows_its_last_twelve_months(app: Application) -> laravel::Res
         .acting_as(&user)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+/// The monthly average, seen on `today`, of a charge that took 29.99 on each of `paid`.
+async fn average_on(
+    app: &Application,
+    today: &str,
+    frequency: ForecastFrequency,
+    paid: &[&str],
+) -> laravel::Result<serde_json::Value> {
+    app.travel_to(format!("{today}T12:00:00Z").parse::<Timestamp>()?);
+    let user = create!(User::factory().onboarded() { currency_code: "EUR" }).await?;
+    let user = User::find(user.id).await?.expect("the user");
+    let space_id = user.current_space_id.expect("a space");
+    let account = create!(Account::factory() { user_id: user.id, currency_code: "EUR" }).await?;
+    let mut transaction_ids = Vec::new();
+    for day in paid {
+        let transaction = create!(Transaction::factory() {
+            user_id: user.id,
+            space_id: user.current_space_id,
+            account_id: account.id,
+            category_id: None::<laravel::str::Uuid>,
+            transaction_date: day.parse::<laravel::time::civil::Date>()?,
+            amount: -2999_i64,
+            currency_code: "EUR",
+        })
+        .await?;
+        transaction_ids.push(transaction.id);
+    }
+    let charge = RecurringCharge {
+        key: RecurringCharge::key_of(account.id, "gym"),
+        fingerprint: Some("gym".to_owned()),
+        name: "GYM".to_owned(),
+        account_id: account.id,
+        currency_code: "EUR".to_owned(),
+        category_id: None,
+        frequency,
+        amount: 2999,
+        monthly: 0,
+        yearly: 0,
+        last_charged_on: date(2026, 1, 1),
+        next_charge_on: date(2026, 1, 1),
+        transaction_ids,
+    };
+
+    Ok(recurring::history_of(&user, space_id, &charge).await?["average"].clone())
+}
+
+#[laravel::test]
+async fn the_monthly_average_counts_the_months_that_are_over_or_paid_for(app: Application) -> laravel::Result<()> {
+    use ForecastFrequency::{Monthly, Quarterly, Semiannual, Weekly, Yearly};
+
+    let seven = [
+        "2026-04-20",
+        "2026-05-20",
+        "2026-06-20",
+        "2026-07-20",
+        "2026-08-20",
+        "2026-09-20",
+        "2026-10-20",
+    ];
+    let quarters = ["2026-01-10", "2026-04-10", "2026-07-10"];
+    let weeks = [
+        "2026-09-01",
+        "2026-09-08",
+        "2026-09-15",
+        "2026-09-22",
+        "2026-10-06",
+        "2026-10-13",
+        "2026-10-20",
+        "2026-10-27",
+        "2026-11-03",
+    ];
+    for (why, today, frequency, paid, average) in [
+        (
+            "monthly, before this month's charge",
+            "2026-11-10",
+            Monthly,
+            &seven[..],
+            2999,
+        ),
+        (
+            "monthly, this month's charge arrived",
+            "2026-10-25",
+            Monthly,
+            &seven[..],
+            2999,
+        ),
+        (
+            "monthly, October over without a charge",
+            "2026-11-10",
+            Monthly,
+            &seven[..6],
+            2571,
+        ),
+        (
+            "monthly, May's charge landed early",
+            "2026-05-10",
+            Monthly,
+            &["2026-03-02", "2026-04-01", "2026-04-30"][..],
+            2999,
+        ),
+        (
+            "quarterly, a charge landed early",
+            "2026-11-10",
+            Quarterly,
+            &["2026-03-01", "2026-05-31", "2026-08-30"][..],
+            1000,
+        ),
+        (
+            "monthly, only paid this month",
+            "2026-04-25",
+            Monthly,
+            &seven[..1],
+            2999,
+        ),
+        ("monthly, none in the window", "2027-11-10", Monthly, &seven[..], 0),
+        ("weekly, this month is partial", "2026-11-05", Weekly, &weeks[..], 11996),
+        (
+            "weekly, this month is the only one",
+            "2026-09-10",
+            Weekly,
+            &weeks[..2],
+            5998,
+        ),
+        (
+            "quarterly, in a month it is paid",
+            "2026-07-15",
+            Quarterly,
+            &quarters[..],
+            1000,
+        ),
+        (
+            "quarterly, between two payments",
+            "2026-09-15",
+            Quarterly,
+            &quarters[..],
+            1000,
+        ),
+        (
+            "quarterly, due but not paid yet",
+            "2026-10-05",
+            Quarterly,
+            &quarters[..],
+            1000,
+        ),
+        (
+            "quarterly, October over without a charge",
+            "2026-11-05",
+            Quarterly,
+            &quarters[..],
+            900,
+        ),
+        (
+            "semiannual",
+            "2026-08-15",
+            Semiannual,
+            &["2026-01-10", "2026-07-10"][..],
+            500,
+        ),
+        ("yearly", "2026-07-15", Yearly, &["2025-03-10", "2026-03-10"][..], 250),
+    ] {
+        assert_eq!(average_on(&app, today, frequency, paid).await?, json!(average), "{why}");
+    }
 
     Ok(())
 }
