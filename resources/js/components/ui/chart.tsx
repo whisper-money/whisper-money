@@ -2,6 +2,7 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 import * as RechartsPrimitive from 'recharts';
 
+import { AfterTheFigures } from '@/components/below-the-fold';
 import { computeTooltipPosition } from '@/lib/chart-tooltip-position';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { useFormatAmount } from '@/hooks/use-format-amount';
@@ -59,11 +60,11 @@ const ChartContainer = React.forwardRef<
                 {...props}
             >
                 <ChartStyle id={chartId} config={config} />
-                <RechartsPrimitive.ResponsiveContainer
+                <AfterTheFigures><RechartsPrimitive.ResponsiveContainer
                     initialDimension={{ width: 1, height: 1 }}
                 >
                     {children}
-                </RechartsPrimitive.ResponsiveContainer>
+                </RechartsPrimitive.ResponsiveContainer></AfterTheFigures>
             </div>
         </ChartContext.Provider>
     );

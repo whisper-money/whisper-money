@@ -2,6 +2,7 @@ import {
     reorder,
     updateVisibility,
 } from '@/actions/App/Http/Controllers/AccountController';
+import { BelowTheFold } from '@/components/below-the-fold';
 import { AccountBalanceCard } from '@/components/dashboard/account-balance-card';
 import { AccountsManagerDialog } from '@/components/dashboard/accounts-manager-dialog';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,9 @@ import { Pencil } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { netWorthEvolutionOf } from './net-worth-evolution';
 import { type SystemWidgetProps } from './types';
+
+/** An account card's, in pixels. */
+const CARD_HEIGHT = 190;
 
 interface LinkedLoanMetrics {
     currentBalance: number;
@@ -232,16 +236,20 @@ function AccountBalances({ data }: Pick<SystemWidgetProps, 'data'>) {
 
             <div className="grid gap-4 md:grid-cols-2">
                 {gridAccounts.map((account) => (
-                    <PrivacyRevealScope key={account.id}>
-                        <AccountBalanceCard
-                            account={account}
-                            onBalanceUpdated={refetch}
-                            linkedLoanMetrics={linkedLoanMetricsMap[account.id]}
-                            displayCurrencyCode={
-                                netWorthEvolution.currency_code
-                            }
-                        />
-                    </PrivacyRevealScope>
+                    <BelowTheFold key={account.id} minHeight={CARD_HEIGHT}>
+                        <PrivacyRevealScope>
+                            <AccountBalanceCard
+                                account={account}
+                                onBalanceUpdated={refetch}
+                                linkedLoanMetrics={
+                                    linkedLoanMetricsMap[account.id]
+                                }
+                                displayCurrencyCode={
+                                    netWorthEvolution.currency_code
+                                }
+                            />
+                        </PrivacyRevealScope>
+                    </BelowTheFold>
                 ))}
             </div>
 

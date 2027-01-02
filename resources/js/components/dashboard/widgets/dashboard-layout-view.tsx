@@ -1,7 +1,11 @@
+import { BelowTheFold } from '@/components/below-the-fold';
 import { type DashboardProps } from '@/types/dashboard';
 import { Fragment, type ReactNode } from 'react';
 import { SYSTEM_WIDGETS, type SystemWidgetId } from './registry';
 import { type DashboardLayout } from './types';
+
+/** About a widget's, in pixels. */
+const WIDGET_HEIGHT = 320;
 
 interface Props {
     layout: DashboardLayout<SystemWidgetId>;
@@ -23,7 +27,11 @@ export function DashboardLayoutView({ layout, data, replacements }: Props) {
 
                 const Widget = SYSTEM_WIDGETS[widget].component;
 
-                return <Widget key={widget} data={data} size={size} />;
+                return (
+                    <BelowTheFold key={widget} minHeight={WIDGET_HEIGHT}>
+                        <Widget data={data} size={size} />
+                    </BelowTheFold>
+                );
             })}
         </div>
     );
