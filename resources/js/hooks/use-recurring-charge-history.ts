@@ -12,6 +12,23 @@ export type RecurringChargeHistoryState =
     | { status: 'error' }
     | { status: 'loaded'; history: RecurringChargeHistory };
 
+/** Fails when the server doesn't answer with it. */
+export async function fetchRecurringChargeHistory(
+    key: string,
+    signal?: AbortSignal,
+): Promise<RecurringChargeHistory> {
+    const response = await fetch(show.url(key), {
+        headers: { Accept: 'application/json' },
+        signal,
+    });
+
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+
+    return response.json();
+}
+
 /**
  * A charge's last 12 months, loaded when the panel opens it rather than sent
  * with every charge; a failure says so in a toast, and `retry` asks again.
@@ -33,17 +50,7 @@ export function useRecurringChargeHistory(charge: ForecastRecurringCharge): {
             current.status === 'loaded' ? current : { status: 'loading' },
         );
 
-        fetch(show.url(charge.key), {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal,
-        })
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-
-                return response.json() as Promise<RecurringChargeHistory>;
-            })
+        fetchRecurringChargeHistory(charge.key, controller.signal)
             .then((history) => setState({ status: 'loaded', history }))
             .catch(() => {
                 if (controller.signal.aborted) {

@@ -1,4 +1,7 @@
-import { recurringCharge } from '@/lib/forecast/recurring-charge-fixtures';
+import {
+    recurringCharge,
+    recurringChargeSuggestion,
+} from '@/lib/forecast/recurring-charge-fixtures';
 import {
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
@@ -59,13 +62,14 @@ const fixed = { kind: 'fixed' } as const;
 function data(
     charges: ForecastRecurringCharge[],
     dismissed: ForecastRecurringCharges['dismissed'] = [],
+    suggestions: ForecastRecurringCharges['suggestions'] = [],
 ): ForecastRecurringCharges {
     return {
         charges,
         totals: [{ currencyCode: 'EUR', monthly: 104710, yearly: 1256520 }],
         unreviewedCount: charges.length,
         dismissed,
-        suggestions: [],
+        suggestions,
     };
 }
 
@@ -1075,5 +1079,217 @@ describe('adding a transaction to a charge', () => {
             ),
         );
         expect(detail()).not.toBe(null);
+    });
+});
+
+describe('a charge linked by itself to a new concept', () => {
+    const gym = charge({
+        key: 'Gym',
+        changedConcept: {
+            linkId: 'link-1',
+            name: 'BF CLUBS',
+            since: '2026-11-02',
+        },
+    });
+
+    it('says so in its detail, and undoes it as unlinking does', async () => {
+        answerHistory(linkedGymHistory);
+        const { rerender } = renderPanel(data([gym]));
+        openRow('Gym');
+
+        const notice = within(byTest('recurring-detail-changed-concept')!);
+        expect(
+            notice.getByText(
+                'Since Nov 2 it arrives as “BF CLUBS”. We linked it for you.',
+            ),
+        ).toBeTruthy();
+        const undo = notice.getByRole('button', { name: 'Undo' });
+        // Not before its payments come: they are what links it again.
+        expect(undo.hasAttribute('disabled')).toBe(true);
+        await screen.findByText('Concepts · 2');
+
+        fireEvent.click(undo);
+        expect(router.visit.mock.calls.at(-1)![0]).toBe(
+            '/forecast/recurring-charges/links/link-1',
+        );
+        expect(succeedLastVisit()).toMatchObject({ method: 'delete' });
+
+        rerender(
+            <RecurringChargesPanel
+                open
+                onOpenChange={() => {}}
+                recurringCharges={data([{ ...gym, changedConcept: null }])}
+                highlightedKey={null}
+            />,
+        );
+        expect(byTest('recurring-detail-changed-concept')).toBe(null);
+
+        undoLastToast();
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            method: 'post',
+            data: { key: 'Gym', transaction_id: 'gym-2026-11-02' },
+        });
+    });
+});
+
+describe('a question about a charge', () => {
+    const question = recurringChargeSuggestion({
+        chargeKey: 'Gym',
+        chargeName: 'GYM BASIC FIT',
+        conceptName: 'BF CLUBS',
+        transactionId: 'gym-2026-11-02',
+    });
+    const another = recurringChargeSuggestion({ transactionId: 'another' });
+    const answer = { key: 'Gym', transaction_id: 'gym-2026-11-02' };
+    const panelWith = (recurringCharges: ForecastRecurringCharges) => (
+        <RecurringChargesPanel
+            open
+            onOpenChange={() => {}}
+            recurringCharges={recurringCharges}
+            highlightedKey={null}
+        />
+    );
+    const card = () => byTest('recurring-suggestion');
+    const click = (name: string) =>
+        fireEvent.click(within(card()!).getByRole('button', { name }));
+
+    /** The last visit, from its start to its end, with `recurringCharges` after it. */
+    function finishLastVisit(
+        rerender: (ui: React.ReactNode) => void,
+        recurringCharges: ForecastRecurringCharges,
+    ) {
+        const [, options] = router.visit.mock.calls.at(-1)!;
+        act(() => options.onStart());
+        expect(byTest('recurring-suggestion-accept')).toHaveProperty(
+            'disabled',
+            true,
+        );
+        expect(byTest('recurring-suggestion-reject')).toHaveProperty(
+            'disabled',
+            true,
+        );
+        rerender(panelWith(recurringCharges));
+        act(() => {
+            options.onSuccess();
+            options.onFinish();
+        });
+    }
+
+    it.each([
+        ['same_amount_and_date', 'Same amount, same account and right'],
+        ['price_changed', 'but the price is different'],
+        ['several_candidates', 'it is not the only one that fits'],
+    ] as const)('says why: %s', (reason, text) => {
+        renderPanel(data(charges, [], [{ ...question, reason }]));
+
+        expect(card()!.textContent).toContain(text);
+    });
+
+    it('compares both payments, one question at a time', () => {
+        renderPanel(
+            data(charges, [], [{ ...question, amount: 3499 }, another]),
+        );
+
+        expect(
+            [...card()!.querySelectorAll('dd')].map((side) => side.textContent),
+        ).toEqual([
+            'GYM BASIC FITLast: Dec 3 · -2999',
+            'BF CLUBSJan 2 · -3499',
+        ]);
+        expect(byTest('recurring-suggestion-remaining')?.textContent).toBe(
+            '1 more to review',
+        );
+    });
+
+    it('is asked though no charge is left in the list', () => {
+        renderPanel(data([], [], [question]));
+
+        expect(card()).not.toBe(null);
+        expect(screen.getByText('Nothing repeats yet')).toBeTruthy();
+    });
+
+    it('links them, moves on to the next, and can be undone', async () => {
+        answerHistory(linkedGymHistory);
+        const { rerender } = renderPanel(
+            data(charges, [], [question, another]),
+        );
+        click('Yes, link them');
+
+        expect(router.visit.mock.calls.at(-1)![0]).toBe(
+            '/forecast/recurring-charges/links',
+        );
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            method: 'post',
+            data: answer,
+            only: ['recurringCharges'],
+        });
+        finishLastVisit(rerender, data(charges, [], [another]));
+
+        expect(card()!.textContent).toContain('YOUTUBEPREMIUM');
+        expect(document.activeElement).toBe(card());
+
+        undoLastToast();
+        await waitFor(() =>
+            expect(router.visit.mock.calls.at(-1)![0]).toBe(
+                '/forecast/recurring-charges/links/link-1',
+            ),
+        );
+    });
+
+    it('takes the user to the charge once linked', () => {
+        answerHistory(linkedGymHistory);
+        const { rerender } = renderPanel(data([], [], [question]));
+        click('Yes, link them');
+        finishLastVisit(rerender, data(charges));
+
+        const [, options] = vi.mocked(toast.success).mock.calls.at(-1)!;
+        const { cancel } = options as unknown as {
+            cancel: { label: string; onClick: () => void };
+        };
+        expect(cancel.label).toBe('View charge');
+        act(() => cancel.onClick());
+        expect(screen.getByRole('heading', { name: 'Gym' })).toBeTruthy();
+    });
+
+    it('keeps them apart, leaves the focus on the list, and undoing links them', () => {
+        const { rerender } = renderPanel(data(charges, [], [question]));
+        click('Not the same');
+
+        expect(router.visit.mock.calls.at(-1)![0]).toBe(
+            '/forecast/recurring-charges/rejections',
+        );
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            method: 'post',
+            data: answer,
+        });
+        finishLastVisit(rerender, data(charges));
+
+        expect(card()).toBe(null);
+        expect(document.activeElement).toBe(
+            byTest('recurring-charges-list')!.parentElement,
+        );
+
+        undoLastToast();
+        expect(router.visit.mock.calls.at(-1)![0]).toBe(
+            '/forecast/recurring-charges/links',
+        );
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            data: answer,
+        });
+    });
+
+    it("shows the server's reason when it is refused, and still asks", () => {
+        renderPanel(data(charges, [], [question]));
+        click('Yes, link them');
+
+        const [, options] = router.visit.mock.calls.at(-1)!;
+        act(() => options.onStart());
+        act(() => {
+            options.onError({ transaction_id: 'It no longer repeats.' });
+            options.onFinish();
+        });
+
+        expect(toast.error).toHaveBeenCalledWith('It no longer repeats.');
+        expect(document.activeElement).toBe(card());
     });
 });

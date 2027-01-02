@@ -12,6 +12,7 @@ import {
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
     EmptyState,
     EmptyStateContent,
@@ -123,6 +124,53 @@ export function RecurringChargeHeading({
                 <span>{chargeMeta(charge, locale)}</span>
             </div>
         </div>
+    );
+}
+
+/** "Its description changed": what was linked by itself, with a way back. */
+function ChangedConcept({
+    changed,
+    busy,
+    onUndo,
+}: {
+    changed: NonNullable<ForecastRecurringCharge['changedConcept']>;
+    busy: boolean;
+    onUndo: () => void;
+}) {
+    const locale = useLocale();
+
+    return (
+        <Card
+            size="sm"
+            className="flex-row items-center gap-2.5 py-3 pr-2 pl-3.5"
+            data-test="recurring-detail-changed-concept"
+        >
+            <Link2 className="size-[18px] shrink-0" aria-hidden />
+            <div className="flex min-w-0 flex-1 flex-col">
+                <span className="text-sm font-semibold">
+                    {__('Its description changed')}
+                </span>
+                <span className="text-[13px] text-pretty wrap-anywhere text-muted-foreground">
+                    {__(
+                        'Since :date it arrives as “:name”. We linked it for you.',
+                        {
+                            date: formatDate(changed.since, 'd MMM', locale),
+                            name: changed.name,
+                        },
+                    )}
+                </span>
+            </div>
+            <Button
+                variant="link"
+                size="sm"
+                className="h-11 px-2 underline md:h-8"
+                disabled={busy}
+                onClick={onUndo}
+                data-test="recurring-detail-changed-concept-undo"
+            >
+                {__('Undo')}
+            </Button>
+        </Card>
     );
 }
 
@@ -553,8 +601,8 @@ function HistorySkeleton() {
 }
 
 /**
- * The body of one opened charge, under its heading: its kind controls, what
- * it cost over the last 12 months (tiles and a bar a month), the concepts it
+ * The body of one opened charge, under its heading: the concept it was linked
+ * to by itself, if it was lately, its kind controls, what it cost over the last 12 months (tiles and a bar a month), the concepts it
  * is made of when there are several and the transactions it was detected from,
  * with a way to add others.
  */
@@ -569,13 +617,39 @@ export function RecurringChargeDetail({
     const [adding, setAdding] = useState(false);
     const addButton = useRef<HTMLButtonElement>(null);
     const KindControls = charge.kind === null ? AskKind : SwitchKind;
+    const changed = charge.changedConcept;
+
+    // One of its payments is what links the concept again.
+    const unlinkConcept = (link: { id: string; name: string }) =>
+        unlink(
+            charge,
+            link,
+            (state.status === 'loaded' &&
+                state.history.transactions.find(
+                    (transaction) => transaction.linkId === link.id,
+                )?.id) ||
+                null,
+        );
 
     return (
         <div
             className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+2rem)]"
             data-test="recurring-charge-detail"
         >
-            <div className="px-6">
+            <div className="flex flex-col gap-4 px-6">
+                {changed !== null && (
+                    <ChangedConcept
+                        changed={changed}
+                        // Without its payments, undoing it couldn't be undone.
+                        busy={busy || state.status === 'loading'}
+                        onUndo={() =>
+                            unlinkConcept({
+                                id: changed.linkId,
+                                name: changed.name,
+                            })
+                        }
+                    />
+                )}
                 <KindControls
                     charge={charge}
                     busy={busy}
@@ -621,16 +695,7 @@ export function RecurringChargeDetail({
                             <Concepts
                                 history={state.history}
                                 busy={busy}
-                                onUnlink={(link) =>
-                                    unlink(
-                                        charge,
-                                        link,
-                                        state.history.transactions.find(
-                                            (transaction) =>
-                                                transaction.linkId === link.id,
-                                        )?.id ?? null,
-                                    )
-                                }
+                                onUnlink={unlinkConcept}
                             />
                         )}
                         <Transactions
