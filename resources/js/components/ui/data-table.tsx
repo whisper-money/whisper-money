@@ -85,6 +85,55 @@ function buildItems<TData extends RowData>(
 }
 
 /**
+ * Keeps the rows being read where they are when fresh ones land above them, in
+ * a list that grows with the page. At its top they are meant to be seen. The
+ * browser's own scroll anchoring does not reach inside the table's frame.
+ */
+function useRowsInPlace(
+    items: unknown[],
+    listRef: RefObject<HTMLElement | null>,
+    enabled: boolean,
+): void {
+    'use no memo';
+
+    const drawnItems = useRef(items);
+    const inView = useRef<{ row: Element; top: number }[]>([]);
+
+    // Read while rendering: the last moment the old rows are still in place.
+    if (drawnItems.current !== items) {
+        const list = listRef.current;
+        const isScrolledPast =
+            enabled &&
+            list !== null &&
+            list.getBoundingClientRect().top < 0 &&
+            list.scrollHeight <= list.clientHeight;
+
+        inView.current = isScrolledPast
+            ? [...list.querySelectorAll('[data-index]')]
+                  .map((row) => ({
+                      row,
+                      top: row.getBoundingClientRect().top,
+                  }))
+                  .filter(({ top }) => top >= 0 && top < window.innerHeight)
+            : [];
+    }
+
+    useLayoutEffect(() => {
+        const anchor = inView.current.find(({ row }) => row.isConnected);
+
+        drawnItems.current = items;
+        inView.current = [];
+
+        if (anchor !== undefined) {
+            window.scrollBy(
+                0,
+                anchor.row.getBoundingClientRect().top - anchor.top,
+            );
+        }
+    }, [items]);
+}
+
+/**
  * Virtualizes rows and their group headers as one list, so a header scrolls
  * with its rows and is measured like any of them. Shared by every layout that
  * draws a table's rows, whatever markup each item becomes.
@@ -115,6 +164,7 @@ export function useGroupedRowVirtualizer<TData extends RowData>({
         [rows, groupRowsBy],
     );
     const [scrollMargin, setScrollMargin] = useState(0);
+    useRowsInPlace(items, scrollRef, groupRowsBy !== undefined);
 
     // Whatever sits above the list can grow, so where it starts is re-read
     // after every render rather than once; it only sets state on a change.
@@ -157,8 +207,7 @@ export function useGroupedRowVirtualizer<TData extends RowData>({
                 : item.row.id;
         },
         overscan: 12,
-        // Fresh rows landing above the ones being read must not push them
-        // down. At the top they are meant to be seen.
+        // See `useRowsInPlace`, which can't follow a row no longer drawn.
         anchorTo:
             groupRowsBy !== undefined &&
             scrollsWithWindow &&
