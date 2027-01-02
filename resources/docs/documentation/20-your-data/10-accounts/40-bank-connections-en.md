@@ -126,8 +126,6 @@ Banks limit how many times a day an app can read your data. When that limit is r
 
 The header shows how the sync is going, next to your visit streak: **Updating 1 of 3** while it runs, then what it brought, such as **7 new** or **All up to date**. You can keep using the app meanwhile. When it ends, the figures on screen refresh on their own, and wait if you have a dialog open or are typing.
 
-Coming back to the app after a minute or more in another one, or without a connection, counts as opening it: the figures on screen refresh, and your connections sync again if the minimum time has passed. Meanwhile the header keeps the last result.
-
 Press it to see:
 
 - Each bank, broker or exchange, with the balance of its accounts and how much it changed.
@@ -137,6 +135,8 @@ Press it to see:
 If a connection does not answer, it is tried again later and you do not have to do anything. If it needs you, the panel has a link to reconnect it or update its credentials.
 
 Once you have seen the result, the header only says how long ago your accounts were updated. On a phone it may shrink to a word, a number or an icon.
+
+Coming back to the app after a minute or more out of sight, or without a connection, counts as opening it: the figures on screen refresh, and your connections sync again with the same limits, at most once every 30 minutes. Until there is an answer, the header keeps the last result.
 
 ### What the sync brings in
 

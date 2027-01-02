@@ -127,8 +127,6 @@ Los bancos limitan cuántas veces al día una aplicación puede leer tus datos. 
 
 La cabecera muestra cómo va la sincronización, junto a tu racha de visitas: **Actualizando 1 de 3** mientras dura y después lo que ha traído, por ejemplo **7 nuevos** o **Todo al día**. Puedes seguir usando la aplicación mientras tanto. Al terminar, las cifras en pantalla se actualizan solas, y esperan si tienes un diálogo abierto o estás escribiendo.
 
-Volver a la aplicación tras un minuto o más en otra, o sin conexión, cuenta como abrirla: las cifras en pantalla se actualizan y tus conexiones se sincronizan otra vez si ha pasado el tiempo mínimo. Mientras tanto, la cabecera conserva el último resultado.
-
 Púlsala para ver:
 
 - Cada banco, bróker o exchange, con el saldo de sus cuentas y cuánto ha cambiado.
@@ -138,6 +136,8 @@ Púlsala para ver:
 Si una conexión no responde, se reintenta más tarde y no tienes que hacer nada. Si te necesita, el panel tiene un enlace para reconectarla o actualizar sus credenciales.
 
 Cuando ya has visto el resultado, la cabecera solo dice cuánto hace que se actualizaron tus cuentas. En el móvil puede quedarse en una palabra, un número o un icono.
+
+Volver a la aplicación después de un minuto o más sin tenerla a la vista, o sin conexión, cuenta como abrirla: las cifras en pantalla se actualizan y tus conexiones se sincronizan otra vez con los mismos límites, como mucho una vez cada 30 minutos. Hasta que haya respuesta, la cabecera conserva el último resultado.
 
 ### Qué trae la sincronización
 

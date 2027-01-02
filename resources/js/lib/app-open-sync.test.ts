@@ -268,7 +268,7 @@ describe('coming back', () => {
         setVisibility('hidden');
         await wait(40 * MINUTE);
 
-        let respond = (_: unknown) => {};
+        let respond: (answer: unknown) => void = () => {};
         get.mockImplementationOnce(
             () => new Promise((resolve) => (respond = resolve)),
         );
@@ -316,6 +316,26 @@ describe('coming back', () => {
         expect(shown.current.round?.state).toBe('finished');
     });
 
+    it('leaves no round spinning without a connection', async () => {
+        const { shown, setBrowserOnline } = await open(round());
+        setBrowserOnline(false);
+        await wait(3 * MINUTE);
+
+        expect(shown.current.round).toBeNull();
+    });
+
+    it('keeps the round it left running until it hears of it, unless offline', async () => {
+        const { shown, setBrowserOnline } = await open(round());
+        setVisibility('hidden');
+        await wait(5 * MINUTE);
+        expect(shown.current.round?.state).toBe('running');
+
+        setBrowserOnline(false);
+        setVisibility('visible');
+        await wait(0);
+        expect(shown.current.round).toBeNull();
+    });
+
     it('asks nothing when opened offline until there is a connection', async () => {
         get.mockImplementation(() => answer(NONE));
         const { followAppOpenSync, setBrowserOnline } = await loadDocument();
@@ -325,6 +345,8 @@ describe('coming back', () => {
         expect(get).not.toHaveBeenCalled();
 
         setBrowserOnline(true);
+        // The page cache has its turn first, or it would remount the page.
+        expect(refreshShownPage).not.toHaveBeenCalled();
         await wait(MINUTE);
         expect(get).toHaveBeenCalledOnce();
         expect(refreshShownPage).toHaveBeenCalledOnce();

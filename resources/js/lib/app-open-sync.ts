@@ -240,6 +240,7 @@ function watchAbsences(): void {
 function noticeAbsence(): void {
     if (document.visibilityState === 'hidden' || !getOfflineStatus().isOnline) {
         awaySince ??= Date.now();
+        giveUpWaiting();
 
         return;
     }
@@ -286,11 +287,26 @@ function stopSpinning(): void {
     }
 }
 
+/** Out of sight nobody sees it spin, and it is taken up on coming back. */
+function giveUpWaiting(): void {
+    if (
+        asking?.isWaiting &&
+        document.visibilityState === 'visible' &&
+        Date.now() - asking.since >= GIVE_UP_AFTER_MS
+    ) {
+        stopSpinning();
+    }
+}
+
 async function ask(current: Asking): Promise<void> {
     const wasRunning = () => snapshot.round?.state === 'running';
 
     if (awaySince !== null) {
         current.isWaiting = true;
+        window.setTimeout(
+            giveUpWaiting,
+            current.since + GIVE_UP_AFTER_MS - Date.now(),
+        );
 
         return;
     }

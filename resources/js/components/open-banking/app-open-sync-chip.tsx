@@ -183,10 +183,13 @@ function RoundChip({ round }: { round: SyncRound }) {
     const isMobile = useIsMobile();
     const now = useNow();
     const [open, setOpen] = useState(false);
-    const [wasViewed, setWasViewed] = useState(false);
+    const [viewedOnOpening, setViewedOnOpening] = useState<string | null>(null);
     const [announcement, setAnnouncement] = useState('');
     const isRunning = round.state === 'running';
     const { count } = round.transactions;
+    const resultAt = round.result_at ?? round.finished_at ?? '';
+    // Not the one a later round brings while it is open.
+    const wasViewed = viewedOnOpening === resultAt;
     // It stays loud until closed the first time, and is no news the next.
     const isQuiet = isViewed && (!open || wasViewed);
     const result = isRunning ? progressText(round) : resultText(round);
@@ -225,7 +228,10 @@ function RoundChip({ round }: { round: SyncRound }) {
 
     // The result only, once: not each step, nor again on the next page.
     useEffect(() => {
-        if (!isRunning && takeSyncAnnouncement()) {
+        if (isRunning) {
+            // So that the same words again are read out.
+            setAnnouncement('');
+        } else if (takeSyncAnnouncement()) {
             setAnnouncement(sentence);
         }
     }, [isRunning, sentence]);
@@ -245,7 +251,7 @@ function RoundChip({ round }: { round: SyncRound }) {
                 open={open}
                 onOpenChange={(isOpening) => {
                     if (isOpening) {
-                        setWasViewed(isViewed);
+                        setViewedOnOpening(isViewed ? resultAt : null);
                     }
                     setOpen(isOpening);
                 }}
