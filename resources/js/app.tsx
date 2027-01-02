@@ -16,6 +16,7 @@ import { MedalUnlockedToast } from './components/achievements/medal-unlocked-toa
 import { UncategorizedToast } from './components/achievements/uncategorized-toast';
 import { AppErrorBoundary } from './components/app-error-boundary';
 import { AppToaster } from './components/app-toaster';
+import { OpeningEnd } from './components/below-the-fold';
 import { PrivacyModeProvider } from './contexts/privacy-mode-context';
 import { initializeTheme } from './hooks/use-appearance';
 import { installBackClosesOverlays } from './hooks/use-back-closes';
@@ -195,6 +196,7 @@ async function startApp(): Promise<void> {
                         <PrivacyModeProvider>
                             <PostHogIdentityProvider initialUser={initialUser}>
                                 <App {...props} />
+                                <OpeningEnd />
                                 <UncategorizedToast
                                     initialChallenges={initialChallenges}
                                 />

@@ -3,6 +3,7 @@ import { AccountBalanceStat } from '@/components/accounts/account-balance-stat';
 import { CreditCardUsageSummary } from '@/components/accounts/credit-card-usage-summary';
 import { UpdateBalanceDialog } from '@/components/accounts/update-balance-dialog';
 import { BankLogo } from '@/components/bank-logo';
+import { AfterTheFigures } from '@/components/below-the-fold';
 import { PrivacyRevealButton } from '@/components/privacy-reveal-button';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Button } from '@/components/ui/button';
@@ -268,43 +269,176 @@ export function AccountBalanceCard({
                             ref={chartWrapperRef}
                             className="h-[70px] w-full max-w-[250px] flex-1"
                         >
-                            <ResponsiveContainer
-                                width="100%"
-                                height="100%"
-                                initialDimension={{ width: 1, height: 1 }}
-                            >
-                                <LineChart data={sparklineData}>
-                                    {!tooltipHidden && (
-                                        <Tooltip
-                                            content={({ active, payload }) => {
-                                                if (!active || !payload?.length)
-                                                    return null;
-                                                const data = payload[0]
-                                                    .payload as {
-                                                    date: string;
-                                                    value: number;
-                                                    investedAmount?:
-                                                        number | null;
-                                                    mortgageOwed?: number;
-                                                };
+                            <AfterTheFigures>
+                                <ResponsiveContainer
+                                    width="100%"
+                                    height="100%"
+                                    initialDimension={{ width: 1, height: 1 }}
+                                >
+                                    <LineChart data={sparklineData}>
+                                        {!tooltipHidden && (
+                                            <Tooltip
+                                                content={({
+                                                    active,
+                                                    payload,
+                                                }) => {
+                                                    if (
+                                                        !active ||
+                                                        !payload?.length
+                                                    )
+                                                        return null;
+                                                    const data = payload[0]
+                                                        .payload as {
+                                                        date: string;
+                                                        value: number;
+                                                        investedAmount?:
+                                                            number | null;
+                                                        mortgageOwed?: number;
+                                                    };
 
-                                                if (equityData) {
-                                                    const equity =
-                                                        data.value -
-                                                        (data.mortgageOwed ??
-                                                            0);
+                                                    if (equityData) {
+                                                        const equity =
+                                                            data.value -
+                                                            (data.mortgageOwed ??
+                                                                0);
+                                                        return (
+                                                            <div className="rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+                                                                <p className="mb-1 text-muted-foreground">
+                                                                    {data.date}
+                                                                </p>
+                                                                <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+                                                                    <span className="text-muted-foreground">
+                                                                        {__(
+                                                                            'Market Value',
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="text-right font-mono font-medium text-foreground tabular-nums">
+                                                                        <AmountDisplay
+                                                                            amountInCents={
+                                                                                data.value
+                                                                            }
+                                                                            currencyCode={
+                                                                                currencyCode
+                                                                            }
+                                                                        />
+                                                                    </span>
+                                                                    <span className="text-muted-foreground">
+                                                                        {__(
+                                                                            'Mortgage Owed',
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="text-right font-mono text-muted-foreground tabular-nums">
+                                                                        <AmountDisplay
+                                                                            amountInCents={
+                                                                                data.mortgageOwed ??
+                                                                                0
+                                                                            }
+                                                                            currencyCode={
+                                                                                currencyCode
+                                                                            }
+                                                                        />
+                                                                    </span>
+                                                                    <span className="text-muted-foreground">
+                                                                        {__(
+                                                                            'Equity',
+                                                                        )}
+                                                                    </span>
+                                                                    <span
+                                                                        className={`text-right font-mono whitespace-nowrap tabular-nums ${equity >= 0 ? 'text-success' : ''}`}
+                                                                    >
+                                                                        <AmountDisplay
+                                                                            amountInCents={
+                                                                                equity
+                                                                            }
+                                                                            currencyCode={
+                                                                                currencyCode
+                                                                            }
+                                                                        />
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    }
+
+                                                    const invested =
+                                                        supportsInvestedAmount(
+                                                            account,
+                                                        )
+                                                            ? (data.investedAmount ??
+                                                              null)
+                                                            : null;
+                                                    const gain =
+                                                        invested !== null
+                                                            ? data.value -
+                                                              invested
+                                                            : null;
                                                     return (
                                                         <div className="rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
                                                             <p className="mb-1 text-muted-foreground">
                                                                 {data.date}
                                                             </p>
-                                                            <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
-                                                                <span className="text-muted-foreground">
-                                                                    {__(
-                                                                        'Market Value',
+                                                            {invested !==
+                                                            null ? (
+                                                                <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+                                                                    <span className="text-muted-foreground">
+                                                                        {__(
+                                                                            'Balance',
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="text-right font-mono font-medium text-foreground tabular-nums">
+                                                                        <AmountDisplay
+                                                                            amountInCents={
+                                                                                data.value
+                                                                            }
+                                                                            currencyCode={
+                                                                                currencyCode
+                                                                            }
+                                                                        />
+                                                                    </span>
+                                                                    <span className="text-muted-foreground">
+                                                                        {__(
+                                                                            'Invested',
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="text-right font-mono text-muted-foreground tabular-nums">
+                                                                        <AmountDisplay
+                                                                            amountInCents={
+                                                                                invested
+                                                                            }
+                                                                            currencyCode={
+                                                                                currencyCode
+                                                                            }
+                                                                        />
+                                                                    </span>
+                                                                    {gain !==
+                                                                        null && (
+                                                                        <>
+                                                                            <span className="text-muted-foreground">
+                                                                                {__(
+                                                                                    'Gain/loss',
+                                                                                )}
+                                                                            </span>
+                                                                            <span
+                                                                                className={`text-right font-mono whitespace-nowrap tabular-nums ${gain >= 0 ? 'text-success' : 'text-muted-foreground'}`}
+                                                                            >
+                                                                                {gain >=
+                                                                                0
+                                                                                    ? '+'
+                                                                                    : ''}
+                                                                                <AmountDisplay
+                                                                                    amountInCents={
+                                                                                        gain
+                                                                                    }
+                                                                                    currencyCode={
+                                                                                        currencyCode
+                                                                                    }
+                                                                                />
+                                                                            </span>
+                                                                        </>
                                                                     )}
-                                                                </span>
-                                                                <span className="text-right font-mono font-medium text-foreground tabular-nums">
+                                                                </div>
+                                                            ) : (
+                                                                <p className="font-mono font-medium text-foreground tabular-nums">
                                                                     <AmountDisplay
                                                                         amountInCents={
                                                                             data.value
@@ -313,170 +447,49 @@ export function AccountBalanceCard({
                                                                             currencyCode
                                                                         }
                                                                     />
-                                                                </span>
-                                                                <span className="text-muted-foreground">
-                                                                    {__(
-                                                                        'Mortgage Owed',
-                                                                    )}
-                                                                </span>
-                                                                <span className="text-right font-mono text-muted-foreground tabular-nums">
-                                                                    <AmountDisplay
-                                                                        amountInCents={
-                                                                            data.mortgageOwed ??
-                                                                            0
-                                                                        }
-                                                                        currencyCode={
-                                                                            currencyCode
-                                                                        }
-                                                                    />
-                                                                </span>
-                                                                <span className="text-muted-foreground">
-                                                                    {__(
-                                                                        'Equity',
-                                                                    )}
-                                                                </span>
-                                                                <span
-                                                                    className={`text-right font-mono whitespace-nowrap tabular-nums ${equity >= 0 ? 'text-success' : ''}`}
-                                                                >
-                                                                    <AmountDisplay
-                                                                        amountInCents={
-                                                                            equity
-                                                                        }
-                                                                        currencyCode={
-                                                                            currencyCode
-                                                                        }
-                                                                    />
-                                                                </span>
-                                                            </div>
+                                                                </p>
+                                                            )}
                                                         </div>
                                                     );
-                                                }
+                                                }}
+                                            />
+                                        )}
 
-                                                const invested =
-                                                    supportsInvestedAmount(
-                                                        account,
-                                                    )
-                                                        ? (data.investedAmount ??
-                                                          null)
-                                                        : null;
-                                                const gain =
-                                                    invested !== null
-                                                        ? data.value - invested
-                                                        : null;
-                                                return (
-                                                    <div className="rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
-                                                        <p className="mb-1 text-muted-foreground">
-                                                            {data.date}
-                                                        </p>
-                                                        {invested !== null ? (
-                                                            <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
-                                                                <span className="text-muted-foreground">
-                                                                    {__(
-                                                                        'Balance',
-                                                                    )}
-                                                                </span>
-                                                                <span className="text-right font-mono font-medium text-foreground tabular-nums">
-                                                                    <AmountDisplay
-                                                                        amountInCents={
-                                                                            data.value
-                                                                        }
-                                                                        currencyCode={
-                                                                            currencyCode
-                                                                        }
-                                                                    />
-                                                                </span>
-                                                                <span className="text-muted-foreground">
-                                                                    {__(
-                                                                        'Invested',
-                                                                    )}
-                                                                </span>
-                                                                <span className="text-right font-mono text-muted-foreground tabular-nums">
-                                                                    <AmountDisplay
-                                                                        amountInCents={
-                                                                            invested
-                                                                        }
-                                                                        currencyCode={
-                                                                            currencyCode
-                                                                        }
-                                                                    />
-                                                                </span>
-                                                                {gain !==
-                                                                    null && (
-                                                                    <>
-                                                                        <span className="text-muted-foreground">
-                                                                            {__(
-                                                                                'Gain/loss',
-                                                                            )}
-                                                                        </span>
-                                                                        <span
-                                                                            className={`text-right font-mono whitespace-nowrap tabular-nums ${gain >= 0 ? 'text-success' : 'text-muted-foreground'}`}
-                                                                        >
-                                                                            {gain >=
-                                                                            0
-                                                                                ? '+'
-                                                                                : ''}
-                                                                            <AmountDisplay
-                                                                                amountInCents={
-                                                                                    gain
-                                                                                }
-                                                                                currencyCode={
-                                                                                    currencyCode
-                                                                                }
-                                                                            />
-                                                                        </span>
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        ) : (
-                                                            <p className="font-mono font-medium text-foreground tabular-nums">
-                                                                <AmountDisplay
-                                                                    amountInCents={
-                                                                        data.value
-                                                                    }
-                                                                    currencyCode={
-                                                                        currencyCode
-                                                                    }
-                                                                />
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                );
-                                            }}
-                                        />
-                                    )}
-
-                                    <Line
-                                        type="monotone"
-                                        dataKey="value"
-                                        stroke={accountMainLineColor}
-                                        strokeWidth={2}
-                                        dot={false}
-                                    />
-                                    {equityData && (
                                         <Line
                                             type="monotone"
-                                            dataKey="mortgageOwed"
-                                            stroke={mortgageLineColor}
-                                            strokeWidth={1.5}
-                                            strokeDasharray="4 3"
+                                            dataKey="value"
+                                            stroke={accountMainLineColor}
+                                            strokeWidth={2}
                                             dot={false}
-                                            connectNulls
                                         />
-                                    )}
-                                    {!equityData &&
-                                        supportsInvestedAmount(account) && (
+                                        {equityData && (
                                             <Line
                                                 type="monotone"
-                                                dataKey="investedAmount"
-                                                stroke={accountGainLineColor}
+                                                dataKey="mortgageOwed"
+                                                stroke={mortgageLineColor}
                                                 strokeWidth={1.5}
                                                 strokeDasharray="4 3"
                                                 dot={false}
                                                 connectNulls
                                             />
                                         )}
-                                </LineChart>
-                            </ResponsiveContainer>
+                                        {!equityData &&
+                                            supportsInvestedAmount(account) && (
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="investedAmount"
+                                                    stroke={
+                                                        accountGainLineColor
+                                                    }
+                                                    strokeWidth={1.5}
+                                                    strokeDasharray="4 3"
+                                                    dot={false}
+                                                    connectNulls
+                                                />
+                                            )}
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </AfterTheFigures>
                         </div>
                     </div>
                 )}
