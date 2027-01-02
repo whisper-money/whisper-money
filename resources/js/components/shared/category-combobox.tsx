@@ -1,3 +1,4 @@
+import { NamedIcon } from '@/components/shared/named-icon';
 import {
     type PickerDrawer,
     PopoverOrDrawer,
@@ -26,7 +27,6 @@ import {
     type TreeGuide,
     treeGuides,
 } from '@/lib/category-tree';
-import * as Icons from '@/lib/lucide-icons';
 import { cn } from '@/lib/utils';
 import {
     type Category,
@@ -34,12 +34,7 @@ import {
     getCategoryTintClasses,
 } from '@/types/category';
 import { __ } from '@/utils/i18n';
-import {
-    Check,
-    ChevronsUpDown,
-    HelpCircle,
-    type LucideIcon,
-} from 'lucide-react';
+import { Check, ChevronsUpDown, HelpCircle } from 'lucide-react';
 import {
     memo,
     type ReactElement,
@@ -49,21 +44,6 @@ import {
     useRef,
     useState,
 } from 'react';
-
-const iconCache = new Map<string, LucideIcon>();
-
-function getIconComponent(iconName?: string): LucideIcon | null {
-    if (!iconName) return null;
-    if (iconCache.has(iconName)) {
-        return iconCache.get(iconName)!;
-    }
-    const icon = Icons[iconName as keyof typeof Icons] as
-        LucideIcon | undefined;
-    if (icon) {
-        iconCache.set(iconName, icon);
-    }
-    return icon ?? null;
-}
 
 interface CategoryComboboxProps {
     value: string | null;
@@ -430,7 +410,8 @@ function CategoryDrawerOptions({
                                 depth={depth}
                                 className={getCategoryTintClasses(node.color)}
                             >
-                                <DynamicIcon
+                                <NamedIcon
+                                    fallback={null}
                                     name={node.icon}
                                     className={
                                         depth > 0 ? 'size-3.5' : 'size-[17px]'
@@ -590,7 +571,8 @@ export const CategoryIcon = memo(function CategoryIcon({
                 className,
             )}
         >
-            <DynamicIcon
+            <NamedIcon
+                fallback={null}
                 name={iconName}
                 className={cn(
                     `size-4 sm:size-3.5`,
@@ -613,20 +595,12 @@ export function CategoryBadge({ category }: { category: Category }) {
                 colorClasses.text,
             )}
         >
-            <DynamicIcon name={category.icon} className="h-3 w-3 opacity-80" />
+            <NamedIcon
+                fallback={null}
+                name={category.icon}
+                className="h-3 w-3 opacity-80"
+            />
             {category.name}
         </Badge>
     );
 }
-
-const DynamicIcon = memo(function DynamicIcon({
-    name,
-    className,
-}: {
-    name?: string;
-    className?: string;
-}) {
-    const Icon = getIconComponent(name);
-    if (!Icon) return null;
-    return <Icon className={className} />;
-});

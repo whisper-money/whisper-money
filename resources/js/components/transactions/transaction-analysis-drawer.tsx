@@ -4,6 +4,7 @@ import {
     type CategoryBreakdownAdapter,
 } from '@/components/shared/category-breakdown-list';
 import { LabelBadges } from '@/components/shared/label-combobox';
+import { NamedIcon } from '@/components/shared/named-icon';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,18 +33,13 @@ import { useExpandableCategories } from '@/hooks/use-expandable-categories';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { categoryChartColor } from '@/lib/chart-colors';
-import * as Icons from '@/lib/lucide-icons';
 import {
     filtersFingerprint,
     serializeFilters,
     type SerializedFilters,
 } from '@/lib/transaction-filter-serialization';
 import { cn } from '@/lib/utils';
-import {
-    getCategoryColorClasses,
-    type CategoryColor,
-    type CategoryIcon,
-} from '@/types/category';
+import { getCategoryColorClasses, type CategoryColor } from '@/types/category';
 import { type Label } from '@/types/label';
 import { type TransactionFilters } from '@/types/transaction';
 import { type UUID } from '@/types/uuid';
@@ -53,13 +49,11 @@ import axios from 'axios';
 import { format, parseISO } from 'date-fns';
 import {
     Check,
-    HelpCircle,
     Minus,
     Settings2,
     SlidersHorizontal,
     TrendingDown,
     TrendingUp,
-    type LucideIcon,
 } from 'lucide-react';
 import {
     useCallback,
@@ -1713,8 +1707,6 @@ function CategoryChip({ category }: { category: LargestExpense['category'] }) {
     const classes = getCategoryColorClasses(
         (category.color ?? 'gray') as CategoryColor,
     );
-    const Icon = (Icons[(category.icon ?? 'HelpCircle') as CategoryIcon] ??
-        HelpCircle) as LucideIcon;
 
     return (
         <span
@@ -1724,7 +1716,7 @@ function CategoryChip({ category }: { category: LargestExpense['category'] }) {
                 classes.text,
             )}
         >
-            <Icon className="size-3 shrink-0" />
+            <NamedIcon name={category.icon} className="size-3 shrink-0" />
             <span className="truncate">{category.name}</span>
         </span>
     );
@@ -1736,8 +1728,6 @@ function CategoryChip({ category }: { category: LargestExpense['category'] }) {
  */
 function categoryLeading(color: string | null, icon: string | null): ReactNode {
     const classes = getCategoryColorClasses((color ?? 'gray') as CategoryColor);
-    const Icon = (Icons[(icon ?? 'HelpCircle') as CategoryIcon] ??
-        HelpCircle) as LucideIcon;
 
     return (
         <div
@@ -1747,7 +1737,7 @@ function categoryLeading(color: string | null, icon: string | null): ReactNode {
                 classes.text,
             )}
         >
-            <Icon className="size-4" />
+            <NamedIcon name={icon} className="size-4" />
         </div>
     );
 }

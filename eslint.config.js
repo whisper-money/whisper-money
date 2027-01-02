@@ -42,7 +42,7 @@ export default [
                     paths: [
                         {
                             // lucide 1.0 dropped its brand icons; categories and
-                            // widgets still name them (resources/js/lib/lucide-icons.ts).
+                            // widgets still name them (resources/js/lib/brand-icons.ts).
                             name: 'lucide-react',
                             importNames: [
                                 'Chrome',
@@ -66,7 +66,7 @@ export default [
                                 'Youtube',
                             ],
                             message:
-                                'Look an icon up by name, or import a brand icon, from @/lib/lucide-icons: it keeps the icons lucide 1.0 removed.',
+                                'Import a brand icon from @/lib/brand-icons, and draw an icon by name with NamedIcon: they keep the icons lucide 1.0 removed.',
                         },
                     ],
                     patterns: [
@@ -111,7 +111,14 @@ export default [
         },
     },
     {
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js', 'rust'],
+        ignores: [
+            'vendor',
+            'node_modules',
+            'public',
+            'bootstrap/ssr',
+            'tailwind.config.js',
+            'rust',
+        ],
     },
     prettier, // Turn off all rules that might conflict with Prettier
 ];

@@ -1,6 +1,6 @@
 import { UserAvatar } from '@/components/user-info';
+import { UserMenuSheet } from '@/components/user-menu/lazy-user-menu-sheet';
 import { useUserMenuOverlays } from '@/components/user-menu/use-user-menu-overlays';
-import { UserMenuSheet } from '@/components/user-menu/user-menu-sheet';
 import { useConnectionsNeedingAction } from '@/hooks/use-connections-needing-action';
 import { useWebHaptics } from '@/hooks/use-web-haptics';
 import { cn } from '@/lib/utils';

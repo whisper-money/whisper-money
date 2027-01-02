@@ -5,6 +5,7 @@ import {
     trendFrom,
     type CategoryBreakdownAdapter,
 } from '@/components/shared/category-breakdown-list';
+import { NamedIcon } from '@/components/shared/named-icon';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import {
     Card,
@@ -22,7 +23,6 @@ import {
 import { useExpandableCategories } from '@/hooks/use-expandable-categories';
 import { categoryChartColor } from '@/lib/chart-colors';
 import { fetchJson } from '@/lib/fetch-json';
-import * as Icons from '@/lib/lucide-icons';
 import { cn } from '@/lib/utils';
 import {
     getCategoryColorClasses,
@@ -31,7 +31,6 @@ import {
 } from '@/types/category';
 import { __ } from '@/utils/i18n';
 import { format } from 'date-fns';
-import { LucideIcon } from 'lucide-react';
 import { useCallback } from 'react';
 
 interface BreakdownCardProps {
@@ -110,8 +109,6 @@ export function BreakdownCard({
         renderLeading: (item) => {
             const category = item.category ?? fallbackCategory;
             const color = getCategoryColorClasses(category.color);
-            const Icon = (Icons[category.icon as keyof typeof Icons] ||
-                Icons.HelpCircle) as LucideIcon;
 
             return (
                 <div
@@ -120,7 +117,7 @@ export function BreakdownCard({
                         `${color.bg} ${color.text}`,
                     ])}
                 >
-                    <Icon className="size-4" />
+                    <NamedIcon name={category.icon} className="size-4" />
                 </div>
             );
         },

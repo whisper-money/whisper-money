@@ -1,4 +1,4 @@
-import { Github } from '@/lib/lucide-icons';
+import { Github } from '@/lib/brand-icons';
 import { cn, resolveUrl } from '@/lib/utils';
 import { dashboard, home, login } from '@/routes';
 import { type SharedData } from '@/types';

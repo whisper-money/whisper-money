@@ -1,11 +1,11 @@
 import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastController';
-import {
-    FreePlanBanner,
-    WARNING_OUTLINE,
-    WARNING_SOLID,
-} from '@/components/forecast/forecast-alerts';
+import { FreePlanBanner } from '@/components/forecast/forecast-alerts';
 import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import { suggestedTransfer } from '@/components/forecast/forecast-plan-table';
+import {
+    WARNING_OUTLINE,
+    WARNING_SOLID,
+} from '@/components/forecast/warning-actions';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useFormatAmount } from '@/hooks/use-format-amount';

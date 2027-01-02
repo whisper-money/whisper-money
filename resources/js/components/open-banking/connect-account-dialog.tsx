@@ -1,5 +1,5 @@
 import { BankLogo } from '@/components/bank-logo';
-import { IntegrationRequestsDrawer } from '@/components/integration-requests/integration-requests-drawer';
+import { IntegrationRequestsDrawer } from '@/components/integration-requests/lazy-integration-requests-drawer';
 import {
     BetaConnectorBadge,
     BetaConnectorNotice,

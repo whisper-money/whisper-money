@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig } from 'vite';
+import { chunkGroups } from './vite-chunks';
 
 // Only upload source maps when the build has a Sentry auth token (production
 // CI). The same flag gates map generation, so a build without the token never
@@ -32,6 +33,11 @@ export default defineConfig({
         // raised it to Chrome 111 / Safari 16.4, which would stop lowering the
         // syntax iOS 16.0-16.3 still needs: keep the floor we shipped with.
         target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
+        rolldownOptions: {
+            output: {
+                codeSplitting: { groups: chunkGroups },
+            },
+        },
     },
     plugins: [
         laravel({

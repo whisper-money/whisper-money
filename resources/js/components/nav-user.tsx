@@ -10,9 +10,9 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { UserInfo } from '@/components/user-info';
+import { UserMenuSheet } from '@/components/user-menu/lazy-user-menu-sheet';
 import { useUserMenuOverlays } from '@/components/user-menu/use-user-menu-overlays';
 import { UserMenuDropdownContent } from '@/components/user-menu/user-menu-dropdown-content';
-import { UserMenuSheet } from '@/components/user-menu/user-menu-sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';

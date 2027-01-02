@@ -2,6 +2,7 @@ import { store } from '@/actions/App/Http/Controllers/BudgetController';
 import { BudgetExpenseTypeField } from '@/components/budgets/budget-expense-type-field';
 import { CreatePlaceholderCard } from '@/components/shared/create-placeholder-card';
 import { LabelIcon } from '@/components/shared/label-icon';
+import { NamedIcon } from '@/components/shared/named-icon';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,7 +27,6 @@ import {
 } from '@/components/ui/select';
 import { useControllableOpen } from '@/hooks/use-controllable-open';
 import { buildCategoryTree, flattenCategoryTree } from '@/lib/category-tree';
-import * as Icons from '@/lib/lucide-icons';
 import { cn } from '@/lib/utils';
 import { SharedData } from '@/types';
 import {
@@ -293,20 +293,18 @@ export function CreateBudgetDialog({
                                                     getCategoryColorClasses(
                                                         category.color,
                                                     );
-                                                const IconComponent = Icons[
-                                                    category.icon as keyof typeof Icons
-                                                ] as
-                                                    | Icons.LucideIcon
-                                                    | undefined;
-
                                                 return {
                                                     value: category.id,
                                                     label: category.name,
                                                     depth: category.depth,
                                                     parentValue:
                                                         category.parent_id,
-                                                    icon: IconComponent ? (
-                                                        <IconComponent className="h-3 w-3 opacity-80" />
+                                                    icon: category.icon ? (
+                                                        <NamedIcon
+                                                            name={category.icon}
+                                                            fallback={null}
+                                                            className="h-3 w-3 opacity-80"
+                                                        />
                                                     ) : undefined,
                                                     badgeClassName: cn(
                                                         colorClasses.bg,

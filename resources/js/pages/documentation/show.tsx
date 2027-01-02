@@ -14,7 +14,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { Github } from '@/lib/lucide-icons';
+import { Github } from '@/lib/brand-icons';
 import { cn } from '@/lib/utils';
 import { dashboard, login } from '@/routes';
 import { type SharedData } from '@/types';

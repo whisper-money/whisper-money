@@ -1,7 +1,7 @@
 import { CustomDashboardsView } from '@/components/dashboard/custom-dashboards/custom-dashboards-view';
 import { ForecastAlertNotice } from '@/components/dashboard/forecast-alert-notice';
 import MonthlySummaryNotice from '@/components/dashboard/monthly-summary-notice';
-import { IntegrationRequestsDrawer } from '@/components/integration-requests/integration-requests-drawer';
+import { IntegrationRequestsDrawer } from '@/components/integration-requests/lazy-integration-requests-drawer';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';

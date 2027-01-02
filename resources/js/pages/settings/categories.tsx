@@ -1,4 +1,3 @@
-import * as Icons from '@/lib/lucide-icons';
 import {
     type AppColumnDef,
     type AppRow,
@@ -12,7 +11,14 @@ import {
     SortingState,
     useTable,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    Eye,
+    EyeOff,
+    Tag,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { index as categoriesIndex } from '@/actions/App/Http/Controllers/Settings/CategoryController';
@@ -20,6 +26,7 @@ import { CreateCategoryDialog } from '@/components/categories/create-category-di
 import { DeleteCategoryDialog } from '@/components/categories/delete-category-dialog';
 import { EditCategoryDialog } from '@/components/categories/edit-category-dialog';
 import HeadingSmall from '@/components/heading-small';
+import { NamedIcon } from '@/components/shared/named-icon';
 import {
     type DialogControl,
     RowActionsDropdown,
@@ -178,11 +185,6 @@ export default function Categories() {
             accessorKey: 'name',
             header: () => sortHeader('name', __('Name')),
             cell: ({ row }) => {
-                const iconName = row.original.icon;
-                const IconComponent = Icons[iconName as keyof typeof Icons] as
-                    Icons.LucideIcon | undefined;
-                const Icon = IconComponent || Icons.Tag;
-
                 const depth = row.original.depth;
 
                 return (
@@ -198,7 +200,11 @@ export default function Categories() {
                                 └
                             </span>
                         )}
-                        <Icon className="h-4 w-4 opacity-80" />
+                        <NamedIcon
+                            name={row.original.icon}
+                            fallback={Tag}
+                            className="h-4 w-4 opacity-80"
+                        />
                         <span className="font-medium">
                             {row.getValue('name')}
                         </span>
@@ -263,7 +269,7 @@ export default function Categories() {
                     outflow: __('Cash outflow'),
                 };
                 const CashflowVisibilityIcon =
-                    cashflowDirection === 'hidden' ? Icons.EyeOff : Icons.Eye;
+                    cashflowDirection === 'hidden' ? EyeOff : Eye;
                 const config = typeConfig[type];
 
                 return (
