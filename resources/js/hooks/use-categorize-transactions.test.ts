@@ -211,3 +211,74 @@ describe('useCategorizeTransactions animation', () => {
         expect(dismissAutomatizeToast).toHaveBeenCalledOnce();
     });
 });
+
+// Saving or applying a rule sends the page's transactions again, without the
+// ones that have a category by now.
+describe('useCategorizeTransactions when the transactions are refreshed', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.mocked(transactionSyncService.update).mockResolvedValue(
+            undefined as never,
+        );
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.clearAllMocks();
+        localStorage.clear();
+    });
+
+    function setupWithRefresh() {
+        const view = renderHook(
+            ({ transactions }) =>
+                useCategorizeTransactions({
+                    ...OPTIONS,
+                    transactions,
+                    recycleSkipped: true,
+                }),
+            { initialProps: { transactions: TRANSACTIONS } },
+        );
+        const refresh = (...ids: string[]) =>
+            view.rerender({
+                transactions: TRANSACTIONS.filter(({ id }) => ids.includes(id)),
+            });
+        const queue = () =>
+            view.result.current.uncategorizedTransactions.map(({ id }) => id);
+        return { ...view, refresh, queue };
+    }
+
+    it('goes on with the same transaction and keeps the skipped one last', async () => {
+        const { result, refresh, queue } = setupWithRefresh();
+        act(() => result.current.handleSkip());
+        advance(600);
+        await act(() => result.current.handleCategorySelect(CATEGORY));
+        advance(1000);
+        expect(result.current.currentTransaction?.id).toBe('c');
+
+        refresh('a', 'c');
+
+        expect(queue()).toEqual(['b', 'c', 'a']);
+        expect(result.current.currentTransaction?.id).toBe('c');
+    });
+
+    it('drops what a rule filed from the ones still ahead', async () => {
+        const { result, refresh, queue } = setupWithRefresh();
+        await act(() => result.current.handleCategorySelect(CATEGORY));
+        advance(1000);
+
+        refresh('c');
+
+        expect(queue()).toEqual(['a', 'c']);
+        expect(result.current.currentTransaction?.id).toBe('c');
+    });
+
+    it('does not skip one when it arrives mid-animation', async () => {
+        const { result, refresh } = setupWithRefresh();
+        await act(() => result.current.handleCategorySelect(CATEGORY));
+
+        refresh('b', 'c');
+        advance(1000);
+
+        expect(result.current.currentTransaction?.id).toBe('b');
+    });
+});

@@ -373,6 +373,93 @@ test('files the minimum by hand and keeps a skipped movement waiting', async ({
     ).toBe(descriptions[0]);
 });
 
+/**
+ * "Create rule" on the confirmation did nothing in this step. Saving the rule
+ * and applying it both change the queue under the user's feet, so this walks on
+ * to the end: nothing skipped, nothing asked twice, and the way out still open.
+ */
+test('creates a rule from the confirmation midway and carries on with the step', async ({
+    page,
+}) => {
+    const user = await onboardingStepUser();
+    const account = await onboardingStepAccount(user);
+
+    const leisure = await createCategory({
+        user_id: user.id,
+        name: 'Leisure',
+        type: 'expense',
+    });
+
+    // Newest first. The rule made from the first one files the other two.
+    const descriptions = [
+        'STREAMBOX',
+        'Weekly groceries',
+        'STREAMBOX',
+        'Travel pass',
+        'STREAMBOX',
+        'Bookshop',
+        'Pharmacy',
+    ];
+    const lastMonth = now().startOfMonth().subMonth();
+
+    for (const [index, description] of descriptions.entries()) {
+        await createTransaction({
+            user_id: user.id,
+            account_id: account.id,
+            category_id: null,
+            description: description,
+            creditor_name: null,
+            amount: -1299,
+            currency_code: 'EUR',
+            transaction_date: lastMonth.addDays(20 - index),
+        });
+    }
+
+    await loginAs(page, user);
+    await page.goto('/onboarding?step=categorize-transactions');
+    await see(page, 'File 5 transactions to carry on');
+
+    const search = page.locator('[placeholder="Search categories..."]');
+    const category = page.getByRole('option', { name: 'Leisure' });
+
+    await category.click();
+    // The hint is up by now, and the button answers all the same.
+    await see(page, 'Got it');
+    await page.getByRole('button', { name: 'Create rule' }).click();
+
+    const dialog = page.getByRole('dialog');
+
+    await dialog.getByText('Create a new rule').click();
+    await dialog.locator('[data-testid="submit-automation-rule"]').click();
+    await dialog.getByText('Review matches').click();
+    await dialog.getByText('Apply to 2 transaction(s)').click();
+    await expect(dialog).toHaveCount(0);
+
+    expect(
+        (await row('automation_rules', { user_id: user.id }))
+            .action_category_id,
+    ).toBe(leisure.id);
+
+    for (const description of [
+        'Weekly groceries',
+        'Travel pass',
+        'Bookshop',
+        'Pharmacy',
+    ]) {
+        await see(page, description);
+        await expect(search).toBeEnabled();
+        await category.click();
+    }
+
+    await see(page, 'That’s enough to continue');
+    await page.getByText('Continue', { exact: true }).first().click();
+    await see(page, 'Your first target');
+
+    expect(
+        await count('transactions', { user_id: user.id, category_id: null }),
+    ).toBe(0);
+});
+
 // =============================================================================
 // Step 10: the first target, and the screen that reads it back
 // =============================================================================

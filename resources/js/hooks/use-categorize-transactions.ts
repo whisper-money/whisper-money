@@ -57,6 +57,27 @@ function sortCategoriesByUsage(
     });
 }
 
+/**
+ * The queue after the server sent its list again, which it does midway whenever
+ * a rule is saved or applied. The first `passed` rows stay, so the index and
+ * the counts built on them still hold. Of the ones ahead, those a rule filed
+ * are gone, and the rest keep their order, skipped ones included.
+ */
+function refreshQueue(
+    queue: ServerTransaction[],
+    passed: number,
+    fresh: ServerTransaction[],
+): ServerTransaction[] {
+    const freshById = new Map(fresh.map((row) => [row.id, row]));
+    const queuedIds = new Set(queue.map((row) => row.id));
+
+    return [
+        ...queue.slice(0, passed),
+        ...queue.slice(passed).flatMap((row) => freshById.get(row.id) ?? []),
+        ...fresh.filter((row) => !queuedIds.has(row.id)),
+    ];
+}
+
 interface UseCategorizeTransactionsOptions {
     categories: Category[];
     accounts: Account[];
@@ -139,6 +160,15 @@ export function useCategorizeTransactions({
         }
     }, [isLoading, animationState, currentIndex]);
 
+    // A row on its way out counts as passed already: the index moves past it
+    // when the animation ends.
+    const isLeaving =
+        animationState === 'exiting' || animationState === 'success';
+    const passedRef = useRef(0);
+    useEffect(() => {
+        passedRef.current = isLeaving ? currentIndex + 1 : currentIndex;
+    }, [isLeaving, currentIndex]);
+
     useEffect(() => {
         setIsLoading(true);
         try {
@@ -169,7 +199,10 @@ export function useCategorizeTransactions({
                 return dateB - dateA;
             });
 
-            setUncategorizedTransactions(processed);
+            const passed = passedRef.current;
+            setUncategorizedTransactions((queue) =>
+                refreshQueue(queue, passed, processed),
+            );
         } catch (error) {
             console.error('Failed to load uncategorized transactions:', error);
         } finally {
