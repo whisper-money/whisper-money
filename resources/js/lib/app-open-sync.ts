@@ -4,6 +4,10 @@ import { router } from '@inertiajs/react';
 import axios from 'axios';
 import { useSyncExternalStore } from 'react';
 import { refreshShownPage } from './offline/install-offline-page-cache';
+import {
+    getOfflineStatus,
+    subscribeToOfflineStatus,
+} from './offline/offline-status';
 import { readOwnedValue, writeOwnedValue } from './safe-storage';
 
 /**
@@ -20,11 +24,10 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const GIVE_UP_AFTER_MS = 150_000;
 
 /**
- * A tab that slept may wake up past the deadline: it still asks how the round
- * ended, but not so late that asking could start another one (the server's
- * cooldown is 30 minutes).
+ * Coming back after this long counts as opening the app again. Less is a look at
+ * another app, or a tunnel. Whether the banks are due is for the server to say.
  */
-const LAST_SAFE_ASK_MS = 20 * 60_000;
+const AWAY_MS = 60_000;
 
 /** The `result_at` of the latest result the user has seen, on this device. */
 const SEEN_UNTIL_KEY = 'app-open-sync-seen-until';
@@ -128,13 +131,29 @@ interface AppOpenSync {
 const NOTHING: AppOpenSync = { round: null, isViewed: false };
 
 /**
- * Outside React: the header remounts on every visit, and asking again could
- * start another round.
+ * Outside React: the header remounts on every visit, and moving around the app
+ * is not opening it.
  */
 let snapshot = NOTHING;
 
-/** Whose rounds this document asks about, once per document. */
-let asking: { userId: string; since: number } | null = null;
+interface Asking {
+    userId: string;
+    /** Epoch ms. */
+    since: number;
+    /** When the page on screen was asked for, on the clock of `performance.now()`. */
+    pageAskedAt: number;
+    /** Put off until the user is back. */
+    isWaiting: boolean;
+}
+
+/** Whose rounds this document asks about: replaced each time the app is opened. */
+let asking: Asking | null = null;
+
+/**
+ * Since when the app is out of sight or out of reach of the server, epoch ms.
+ * Null while it is neither.
+ */
+let awaySince: number | null = null;
 
 let hasUnannouncedResult = false;
 
@@ -174,7 +193,8 @@ function show(answer: SyncRound | null): void {
 
 /**
  * Asks how syncing the user's banks on open is going, and keeps asking while it
- * runs. Only the first call in a document does anything.
+ * runs. It asks again when they come back to the app, which counts as opening
+ * it; calling this again does not.
  */
 export function followAppOpenSync(userId: string): void {
     if (asking?.userId === userId) {
@@ -193,18 +213,100 @@ export function followAppOpenSync(userId: string): void {
                 show(null);
             }
         });
+        watchAbsences();
     }
 
-    asking = { userId, since: Date.now() };
+    asking = { userId, since: Date.now(), pageAskedAt: 0, isWaiting: false };
     show(null);
     void ask(asking);
 }
 
-async function ask(current: NonNullable<typeof asking>): Promise<void> {
+/**
+ * The events of coming back fire together and in any order, so each one only
+ * looks at whether the user is back: the last one that was missing finds out.
+ */
+function watchAbsences(): void {
+    noticeAbsence();
+    document.addEventListener('visibilitychange', noticeAbsence);
+    window.addEventListener('pagehide', () => {
+        awaySince ??= Date.now();
+    });
+    window.addEventListener('pageshow', noticeAbsence);
+    // Later: the page cache first refreshes, on the same event, what it drew
+    // from the device.
+    subscribeToOfflineStatus(() => queueMicrotask(noticeAbsence));
+}
+
+function noticeAbsence(): void {
+    if (document.visibilityState === 'hidden' || !getOfflineStatus().isOnline) {
+        awaySince ??= Date.now();
+        giveUpWaiting();
+
+        return;
+    }
+
+    if (awaySince === null) {
+        return;
+    }
+
+    const wasLong = Date.now() - awaySince >= AWAY_MS;
+    awaySince = null;
+
+    if (wasLong) {
+        openAgain();
+    } else if (asking?.isWaiting) {
+        asking = { ...asking, since: Date.now(), isWaiting: false };
+        void ask(asking);
+    }
+}
+
+/**
+ * The user is back after a while: refreshes their page, which another device or
+ * a scheduled sync may have left behind, and asks for a round. What the chip
+ * shows stays until there is an answer.
+ */
+function openAgain(): void {
+    if (asking === null) {
+        return;
+    }
+
+    asking = {
+        userId: asking.userId,
+        since: Date.now(),
+        pageAskedAt: performance.now(),
+        isWaiting: false,
+    };
+    refreshShownPage();
+    void ask(asking);
+}
+
+/** No answer is coming: a result stays, but nothing is left spinning. */
+function stopSpinning(): void {
+    if (snapshot.round?.state === 'running') {
+        show(null);
+    }
+}
+
+/** Out of sight nobody sees it spin, and it is taken up on coming back. */
+function giveUpWaiting(): void {
+    if (
+        asking?.isWaiting &&
+        document.visibilityState === 'visible' &&
+        Date.now() - asking.since >= GIVE_UP_AFTER_MS
+    ) {
+        stopSpinning();
+    }
+}
+
+async function ask(current: Asking): Promise<void> {
     const wasRunning = () => snapshot.round?.state === 'running';
 
-    if (Date.now() - current.since > LAST_SAFE_ASK_MS) {
-        show(null);
+    if (awaySince !== null) {
+        current.isWaiting = true;
+        window.setTimeout(
+            giveUpWaiting,
+            current.since + GIVE_UP_AFTER_MS - Date.now(),
+        );
 
         return;
     }
@@ -223,7 +325,8 @@ async function ask(current: NonNullable<typeof asking>): Promise<void> {
 
         if (data?.state === 'finished') {
             const isNews =
-                wasRunning() || endedAfterPageLoad(data, headers.date);
+                wasRunning() ||
+                endedAfterPageWasAsked(data, headers.date, current);
 
             hasUnannouncedResult = isNews;
             show(data);
@@ -253,36 +356,49 @@ async function ask(current: NonNullable<typeof asking>): Promise<void> {
             error.response !== undefined &&
             error.response.status < 500
         ) {
-            show(null);
+            stopSpinning();
 
             return;
         }
     }
 
     if (Date.now() - current.since > GIVE_UP_AFTER_MS) {
-        show(null);
+        stopSpinning();
 
         return;
     }
 
+    const dueAt = Date.now() + POLL_INTERVAL_MS;
+
     window.setTimeout(() => {
-        if (asking === current) {
+        if (asking !== current) {
+            return;
+        }
+
+        // The device slept with the app in front, which no event tells.
+        if (awaySince === null && Date.now() - dueAt >= AWAY_MS) {
+            openAgain();
+        } else {
             void ask(current);
         }
     }, POLL_INTERVAL_MS);
 }
 
 /**
- * Whether a round already over at the first answer ended while this document
- * was loading, so its page was drawn without what the round brought. Both times
- * are the server's: the user's clock may be wrong.
+ * Whether a round already over at the first answer ended while the page was
+ * loading, so it was drawn without what the round brought. Both times are the
+ * server's: the user's clock may be wrong.
  */
-function endedAfterPageLoad(round: SyncRound, answeredAt: unknown): boolean {
+function endedAfterPageWasAsked(
+    round: SyncRound,
+    answeredAt: unknown,
+    { pageAskedAt }: Asking,
+): boolean {
     const sinceEnd =
         Date.parse(String(answeredAt)) - Date.parse(round.finished_at ?? '');
 
     // Whole seconds on the server's side.
-    return sinceEnd <= performance.now() + 1_000;
+    return sinceEnd <= performance.now() - pageAskedAt + 1_000;
 }
 
 /** The user has the result in front of them. */

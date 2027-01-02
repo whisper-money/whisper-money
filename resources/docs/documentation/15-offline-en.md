@@ -39,4 +39,4 @@ You have not opened it in that browser since you signed in, or its copy is gone:
 
 ### Do my connections keep syncing while I am offline?
 
-Yes. [Syncing](/documentation/accounts/bank-connections#keeping-it-in-sync) runs on the server, so what came in meanwhile is there when you are back online.
+Yes. [Syncing](/documentation/accounts/bank-connections#keeping-it-in-sync) runs on the server, so what came in meanwhile is there when you are back online. When the connection returns, the app also refreshes the screen and, if they are due, [syncs your connections](/documentation/accounts/bank-connections#when-you-open-the-app), as when you open it.

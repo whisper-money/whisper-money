@@ -137,6 +137,8 @@ Si una conexión no responde, se reintenta más tarde y no tienes que hacer nada
 
 Cuando ya has visto el resultado, la cabecera solo dice cuánto hace que se actualizaron tus cuentas. En el móvil puede quedarse en una palabra, un número o un icono.
 
+Volver a la aplicación después de un minuto o más sin tenerla a la vista, o sin conexión, cuenta como abrirla: las cifras en pantalla se actualizan y tus conexiones se sincronizan otra vez con los mismos límites, como mucho una vez cada 30 minutos. Hasta que haya respuesta, la cabecera conserva el último resultado.
+
 ### Qué trae la sincronización
 
 - **Solo transacciones nuevas.** Cada sincronización pide lo nuevo y repasa los últimos días, porque a veces los bancos añaden transacciones con una fecha anterior.

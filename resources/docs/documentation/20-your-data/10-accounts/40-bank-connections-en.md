@@ -136,6 +136,8 @@ If a connection does not answer, it is tried again later and you do not have to 
 
 Once you have seen the result, the header only says how long ago your accounts were updated. On a phone it may shrink to a word, a number or an icon.
 
+Coming back to the app after a minute or more out of sight, or without a connection, counts as opening it: the figures on screen refresh, and your connections sync again with the same limits, at most once every 30 minutes. Until there is an answer, the header keeps the last result.
+
 ### What the sync brings in
 
 - **New transactions only.** Each sync asks for what is new, plus the last few days again, because banks sometimes add transactions with an earlier date.

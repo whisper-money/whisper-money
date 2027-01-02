@@ -1141,6 +1141,24 @@ describe('refreshing the page on screen for news of its banks', () => {
         ).toBeUndefined();
     });
 
+    it('still asks for it in place when the connection flaps meanwhile', async () => {
+        const app = await show('dashboard', '/dashboard');
+        app.refreshShownPage();
+        const options = app.router.visit.mock.calls[0][1];
+        const cancel = vi.fn(() =>
+            options.onFinish({ cancelled: true, interrupted: false }),
+        );
+        options.onCancelToken({ cancel });
+
+        window.dispatchEvent(new Event('online'));
+
+        expect(cancel).toHaveBeenCalledOnce();
+        expect(app.router.visit).toHaveBeenCalledTimes(2);
+        expect(app.router.visit.mock.lastCall?.[1]).toMatchObject({
+            preserveState: true,
+        });
+    });
+
     it('catches up a page that history brings back from before the news', async () => {
         const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
         const app = await show('dashboard', '/dashboard');

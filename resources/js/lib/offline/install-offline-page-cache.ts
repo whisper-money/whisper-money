@@ -891,7 +891,8 @@ export function installOfflinePageCache(): void {
 
         if (staleProps.size > 0) {
             forgetPageVisits();
-            revalidate();
+            // One for news must not turn into one that remounts the page.
+            revalidate(refresh?.isNews ? refresh : undefined);
         } else {
             catchUpWithNews();
         }

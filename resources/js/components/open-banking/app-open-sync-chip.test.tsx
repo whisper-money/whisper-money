@@ -245,6 +245,24 @@ it('turns quiet once viewed, and marks it on opening a result only', () => {
     expect(chip()).toHaveTextContent('Updated just now');
 });
 
+it('does not take for seen what a later round brings to the open panel', () => {
+    const { rerender } = show([bank()], 0, { isViewed: true });
+    fireEvent.click(chip());
+
+    const round = sync.state.round!;
+    sync.state = {
+        isViewed: true,
+        round: {
+            ...round,
+            finished_at: new Date(Date.now() + 60_000).toISOString(),
+            transactions: { ...round.transactions, count: 3 },
+        },
+    };
+    rerender(<AppOpenSyncChip />);
+
+    expect(chip()).toHaveTextContent('3 new');
+});
+
 it('says how long ago it was, and never claims an update no bank gave', () => {
     vi.useFakeTimers();
     const { unmount } = show([bank()], 0, { isViewed: true });

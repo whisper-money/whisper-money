@@ -20,8 +20,9 @@ pub struct StatusQuery {
 /// The service worker draws a cached page before the page load behind it reaches
 /// [`sync_banks_on_app_open`](crate::http::middleware::sync_banks_on_app_open), so the page may ask
 /// first. Whichever comes first starts the round, and the first answer the page gets is final: `none`
-/// means that none is coming. So a page asks once when it loads, and again only while the round is
-/// running: asking later on could start another in mid-visit.
+/// means that none is coming. So a page asks when it loads and when the user comes back to it after a
+/// while, which counts as opening the app, and otherwise only while the round is running: asking at any
+/// other time could start another in mid-visit.
 ///
 /// The path ends in `/status`, which the service worker never answers from its cache.
 pub async fn show(
