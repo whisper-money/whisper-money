@@ -39,6 +39,7 @@ function buildColumnsOptions() {
         onSplit: () => {},
         onUnsplit: () => {},
         onShare: () => {},
+        onAddToRecurringCharge: () => {},
     };
 }
 

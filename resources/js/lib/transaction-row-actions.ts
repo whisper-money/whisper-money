@@ -14,6 +14,15 @@ export interface TransactionRowAction {
     icon?: LucideIcon;
     /** A percentage shown muted at the end of the item. */
     percentage?: number;
+    /** Opens over the edit dialog, which stays with whatever was typed in it. */
+    keepsDialog?: boolean;
+}
+
+/** The page's "Recurring charges" panel, for the tables that have one. */
+export interface RecurringPanel {
+    /** The charge the transaction makes up, null when it is in none. */
+    chargeKeyOf: (transaction: ServerTransaction) => string | null;
+    open: (chargeKey: string) => void;
 }
 
 /** What each row action calls, handed down by the page that owns the dialogs. */
@@ -26,6 +35,8 @@ export interface TransactionRowActionHandlers {
     onSplit: (transaction: ServerTransaction) => void;
     onUnsplit: (transaction: ServerTransaction) => void;
     onShare: (transaction: ServerTransaction) => void;
+    onAddToRecurringCharge: (transaction: ServerTransaction) => void;
+    recurringPanel?: RecurringPanel;
 }
 
 interface TransactionRowActionsOptions extends TransactionRowActionHandlers {
@@ -46,6 +57,8 @@ export function getTransactionRowActions({
     onSplit,
     onUnsplit,
     onShare,
+    onAddToRecurringCharge,
+    recurringPanel,
 }: TransactionRowActionsOptions): TransactionRowAction[] {
     const actions: TransactionRowAction[] = [
         {
@@ -72,14 +85,33 @@ export function getTransactionRowActions({
         });
     }
 
+    actions.push({
+        id: 'share',
+        label: __('My share…'),
+        onSelect: () => onShare(transaction),
+        icon: Users,
+        percentage: effectiveSharePercentage(transaction),
+    });
+
+    const chargeKey = recurringPanel?.chargeKeyOf(transaction) ?? null;
+
+    if (recurringPanel && chargeKey !== null) {
+        actions.push({
+            id: 'view-recurring-charge',
+            label: __('View recurring charge'),
+            onSelect: () => recurringPanel.open(chargeKey),
+            keepsDialog: true,
+        });
+    } else if (transaction.amount < 0 && transaction.description.trim()) {
+        actions.push({
+            id: 'add-to-recurring-charge',
+            label: __('Add to a recurring charge'),
+            onSelect: () => onAddToRecurringCharge(transaction),
+            keepsDialog: true,
+        });
+    }
+
     actions.push(
-        {
-            id: 'share',
-            label: __('My share…'),
-            onSelect: () => onShare(transaction),
-            icon: Users,
-            percentage: effectiveSharePercentage(transaction),
-        },
         {
             id: 're-evaluate-rules',
             label: __('Apply rules'),

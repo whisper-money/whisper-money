@@ -91,6 +91,7 @@ const rowActions = {
     onSplit: vi.fn(),
     onUnsplit: vi.fn(),
     onShare: vi.fn(),
+    onAddToRecurringCharge: vi.fn(),
 };
 
 function TransactionsList({

@@ -34,14 +34,17 @@ impl LinkRecurringConcept {
         let original = match recurring::find(user, space_id, key).await? {
             Some(charge) => charge.concept(),
             // Out of the list since its last concept was unlinked, which can be undone, or since it
-            // stopped arriving, which is what a suggestion may be about.
-            None => Some(
-                match recurring_links::once_linked_charge(user.id, space_id, key).await? {
+            // stopped arriving, which is what a suggestion may be about and a transaction's picker lists.
+            None => match recurring_links::once_linked_charge(user.id, space_id, key).await? {
+                Some(charge) => Some(charge),
+                None => match recurring::suggested_charge(user, space_id, key).await? {
                     Some(charge) => Some(charge),
-                    None => recurring::suggested_charge(user, space_id, key).await?,
-                }
-                .ok_or_else(|| laravel::abort(404))?,
-            ),
+                    None => recurring::find_recent(user, space_id, key)
+                        .await?
+                        .ok_or_else(|| laravel::abort(404))?
+                        .concept(),
+                },
+            },
         };
         let Some(original) = original else {
             invalid!(key => translate("This charge's transactions have no description to recognize them by, so no others can be added to it."));
@@ -87,17 +90,28 @@ pub async fn reject(
     Ok(back(&request))
 }
 
+#[laravel::query]
+pub struct UnlinkQuery {
+    /// The link the concept had before this one, to put back in its place.
+    restore: Option<Uuid>,
+}
+
 /// Takes a linked concept out of its charge.
 pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     mut link: ForecastRecurringLink,
+    Query(query): Query<UnlinkQuery>,
     request: Request,
 ) -> laravel::Result<Redirect> {
     let space_id = user.active_space().await?.id;
     if link.user_id != user.id || link.space_id != Some(space_id) {
         return Err(laravel::abort(404));
     }
-    recurring_links::unlink(&mut link).await?;
+    match query.restore {
+        Some(previous) if !recurring_links::move_back(&link, previous).await? => return Err(laravel::abort(404)),
+        Some(_) => {}
+        None => recurring_links::unlink(&mut link).await?,
+    }
 
     Ok(back(&request))
 }

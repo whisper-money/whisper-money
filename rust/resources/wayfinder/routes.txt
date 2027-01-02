@@ -206,6 +206,7 @@ POST /forecast/recurring-charges/views forecast.recurring-charges.views.store Ap
 POST /forecast/recurring-charges/links forecast.recurring-charges.links.store App\Http\Controllers\Forecast\ForecastRecurringLinkController@store
 DELETE /forecast/recurring-charges/links/{link:id} forecast.recurring-charges.links.destroy App\Http\Controllers\Forecast\ForecastRecurringLinkController@destroy
 GET|HEAD /forecast/recurring-charges/{key}/link-candidates forecast.recurring-charges.link-candidates.index App\Http\Controllers\Forecast\ForecastRecurringLinkCandidateController@index
+GET|HEAD /transactions/{transaction:id}/recurring-charges transactions.recurring-charges.index App\Http\Controllers\Forecast\ForecastRecurringChargeCandidateController@index
 POST /forecast/recurring-charges/rejections forecast.recurring-charges.rejections.store App\Http\Controllers\Forecast\ForecastRecurringRejectionController@store
 GET|HEAD /accounts accounts.list App\Http\Controllers\AccountController@index
 PATCH /accounts/reorder accounts.reorder App\Http\Controllers\AccountController@reorder

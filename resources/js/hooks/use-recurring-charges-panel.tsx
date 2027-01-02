@@ -1,6 +1,7 @@
 import { store as markSeen } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringViewController';
 import { RecurringChargeMark } from '@/components/transactions/recurring-charge-mark';
 import { chargesByTransactionId } from '@/lib/recurring-charges';
+import { type RecurringPanel } from '@/lib/transaction-row-actions';
 import {
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
@@ -21,6 +22,8 @@ export interface RecurringChargesPanelState {
     onOpenChange: (open: boolean) => void;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
+    /** The charge the panel was asked to show: a new object each time. */
+    requestedCharge: { key: string } | null;
     /**
      * The charges that were new when the panel last opened: their rows
      * keep a dot while it is open, though opening it marked them seen.
@@ -29,6 +32,8 @@ export interface RecurringChargesPanelState {
     newKeys: ReadonlySet<string> | null;
     /** The mark after the description of a row that makes up a charge. */
     markOf: (transaction: ServerTransaction) => ReactNode;
+    /** The same, for the row menus. */
+    panel: RecurringPanel;
     /** The header's "Recurring" button. */
     headerButton: {
         unreviewedCount: number | undefined;
@@ -107,6 +112,8 @@ export function useRecurringChargesPanel(
 ): RecurringChargesPanelState {
     const [open, setOpen] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+    const [requestedCharge, setRequestedCharge] =
+        useState<RecurringChargesPanelState['requestedCharge']>(null);
     const newKeys = useNewOnOpen(open, recurringCharges);
 
     // Built from what the charges say, not from their identity: the table
@@ -122,17 +129,32 @@ export function useRecurringChargesPanel(
         [chargesKey],
     );
 
-    const openOn = useCallback((charge: ForecastRecurringCharge) => {
-        setHighlightedKey(charge.key);
+    const openOn = useCallback((chargeKey: string) => {
+        setHighlightedKey(chargeKey);
+        setRequestedCharge(null);
         setOpen(true);
     }, []);
+
+    const panel = useMemo<RecurringPanel>(
+        () => ({
+            chargeKeyOf: ({ id }) => byTransactionId.get(id)?.key ?? null,
+            open: (key) => {
+                openOn(key);
+                setRequestedCharge({ key });
+            },
+        }),
+        [byTransactionId, openOn],
+    );
 
     const markOf = useCallback(
         (transaction: ServerTransaction) => {
             const charge = byTransactionId.get(transaction.id);
 
             return charge ? (
-                <RecurringChargeMark charge={charge} onOpen={openOn} />
+                <RecurringChargeMark
+                    charge={charge}
+                    onOpen={({ key }) => openOn(key)}
+                />
             ) : null;
         },
         [byTransactionId, openOn],
@@ -142,12 +164,15 @@ export function useRecurringChargesPanel(
         open,
         onOpenChange: setOpen,
         highlightedKey,
+        requestedCharge,
         newKeys,
         markOf,
+        panel,
         headerButton: {
             unreviewedCount: recurringCharges?.unreviewedCount,
             onOpen: () => {
                 setHighlightedKey(null);
+                setRequestedCharge(null);
                 setOpen(true);
             },
         },

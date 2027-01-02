@@ -51,6 +51,7 @@ import { ownsBalanceUpdates } from '@/hooks/use-owns-balance-updates';
 import { useShortcutHint } from '@/hooks/use-shortcut';
 import { useTransactionShareDraft } from '@/hooks/use-transaction-share-draft';
 import { fetchJson } from '@/lib/fetch-json';
+import { keepOpenOnToast } from '@/lib/keep-open-on-toast';
 import { recordManualCategorization } from '@/lib/manual-categorization';
 import { captureEvent } from '@/lib/posthog';
 import { refreshPageAfterWrite } from '@/lib/refresh-page';
@@ -1199,14 +1200,17 @@ export function EditTransactionDialog({
             </Button>
         );
 
-    // Edit is where we already are; every other action leaves the dialog.
+    // Edit is where we already are; the other actions leave the dialog, unless
+    // they open over it.
     const rowMenuActions =
         mode === 'edit' && transaction && rowActions
             ? getTransactionRowActions({ transaction, ...rowActions })
                   .filter((action) => action.id !== 'edit')
                   .map((action) => ({
                       ...action,
-                      onSelect: () => leave(action.onSelect),
+                      onSelect: action.keepsDialog
+                          ? action.onSelect
+                          : () => leave(action.onSelect),
                   }))
             : [];
 
@@ -1703,6 +1707,7 @@ export function EditTransactionDialog({
                     // (of a textarea, at least the line being typed).
                     !share.isViewOpen && 'pb-0 sm:scroll-pb-20',
                 )}
+                onInteractOutside={keepOpenOnToast}
                 // On a bank or imported row the first tabbable element is the
                 // description, and focusing it would open the phone's keyboard
                 // over the transaction. Focus the dialog itself instead; Tab
@@ -1933,6 +1938,7 @@ export function EditTransactionDialog({
                                         disabled={isSubmitting}
                                         aria-label={__('More actions')}
                                         data-testid="transaction-more-actions"
+                                        data-transaction-menu={transaction?.id}
                                         className="absolute top-1.5 right-10 size-9 opacity-70 hover:opacity-100 sm:top-2.5 sm:right-11 sm:size-7"
                                     >
                                         <MoreHorizontal />

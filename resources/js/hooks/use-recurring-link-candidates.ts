@@ -1,28 +1,49 @@
+import { index as chargesIndex } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringChargeCandidateController';
 import { index } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringLinkCandidateController';
-import { type RecurringLinkCandidates } from '@/types/forecast';
+import {
+    type RecurringChargeCandidates,
+    type RecurringLinkCandidates,
+} from '@/types/forecast';
 import { useEffect, useState } from 'react';
 
 const DEBOUNCE_MS = 300;
 
-export type RecurringLinkCandidatesState =
+type CandidatesState<T> =
     | { status: 'loading' }
     | { status: 'error' }
     | {
           status: 'loaded';
           /** What they were searched with, which trails what is typed. */
           search: string;
-          candidates: RecurringLinkCandidates;
+          candidates: T;
       };
 
-/**
- * The transactions that can be added to a charge, asked again 300ms after the
- * search changes. The last ones stay until the new ones come.
- */
+interface Candidates<T> {
+    state: CandidatesState<T>;
+    retry: () => void;
+}
+
+/** The transactions that can be added to a charge. */
 export function useRecurringLinkCandidates(
     key: string,
     search: string,
-): { state: RecurringLinkCandidatesState; retry: () => void } {
-    const [state, setState] = useState<RecurringLinkCandidatesState>({
+): Candidates<RecurringLinkCandidates> {
+    return useCandidates(index.url(key, { query: { search } }), search);
+}
+
+/** The charges a transaction can be added to. */
+export function useRecurringChargeCandidates(
+    transactionId: string,
+): Candidates<RecurringChargeCandidates> {
+    return useCandidates(chargesIndex.url(transactionId), '');
+}
+
+/**
+ * What a picker offers, asked again 300ms after the search changes. The last
+ * answer stays until the new one comes.
+ */
+function useCandidates<T>(url: string, search: string): Candidates<T> {
+    const [state, setState] = useState<CandidatesState<T>>({
         status: 'loading',
     });
     const [attempt, setAttempt] = useState(0);
@@ -31,20 +52,16 @@ export function useRecurringLinkCandidates(
         const controller = new AbortController();
         const load = async () => {
             try {
-                const response = await fetch(
-                    index.url(key, { query: { search } }),
-                    {
-                        headers: { Accept: 'application/json' },
-                        signal: controller.signal,
-                    },
-                );
+                const response = await fetch(url, {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
 
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}`);
                 }
 
-                const candidates: RecurringLinkCandidates =
-                    await response.json();
+                const candidates: T = await response.json();
                 setState({ status: 'loaded', search, candidates });
             } catch {
                 if (!controller.signal.aborted) {
@@ -58,7 +75,7 @@ export function useRecurringLinkCandidates(
             clearTimeout(timer);
             controller.abort();
         };
-    }, [key, search, attempt]);
+    }, [url, search, attempt]);
 
     const retry = () => {
         setState({ status: 'loading' });

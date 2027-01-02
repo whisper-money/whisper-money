@@ -1,6 +1,7 @@
 import { AutomateCategorizationDialog } from '@/components/automation-rules/automate-categorization-dialog';
 import { PostSaveApplyRulePrompt } from '@/components/automation-rules/post-save-apply-rule-prompt';
 import { EditTransactionDialog } from '@/components/transactions/edit-transaction-dialog';
+import { RecurringChargePicker } from '@/components/transactions/recurring-charge-picker';
 import { SplitTransactionDialog } from '@/components/transactions/split-transaction-dialog';
 import { TransactionShareDialog } from '@/components/transactions/transaction-share-dialog';
 import { UnsplitTransactionDialog } from '@/components/transactions/unsplit-transaction-dialog';
@@ -31,7 +32,7 @@ interface TransactionRowDialogsProps {
 
 /**
  * The dialogs a row action opens: edit, duplicate, split, merge back, my
- * share and automate. Delete is not here, as it shares its confirmation with the bulk
+ * share, add to a recurring charge and automate. Delete is not here, as it shares its confirmation with the bulk
  * delete of each table.
  */
 export function TransactionRowDialogs({
@@ -118,6 +119,13 @@ export function TransactionRowDialogs({
                     !open && editing.setShareTransaction(null)
                 }
                 onSaved={editing.updateTransaction}
+            />
+
+            <RecurringChargePicker
+                transaction={editing.recurringTransaction}
+                open={editing.recurringPickerOpen}
+                onClose={() => editing.setRecurringPickerOpen(false)}
+                viewCharge={editing.rowActions.recurringPanel?.open}
             />
 
             <AutomateCategorizationDialog

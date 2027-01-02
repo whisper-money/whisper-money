@@ -51,16 +51,6 @@ export type UnlinkRecurringConcept = (
     transactionId: string | null,
 ) => void;
 
-/** A click on a toast (its Undo) is not one outside the panel: it stays open. */
-export function keepOpenOnToast(event: Event) {
-    if (
-        event.target instanceof Element &&
-        event.target.closest('[data-sonner-toast]')
-    ) {
-        event.preventDefault();
-    }
-}
-
 export function frequencyLabel(
     frequency: ForecastRecurringCharge['frequency'],
 ): string {

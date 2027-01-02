@@ -92,6 +92,8 @@ mod forecast_writers_parity;
 mod loan_amortization;
 #[path = "../net_worth.rs"]
 mod net_worth;
+#[path = "../recurring_charge_candidates.rs"]
+mod recurring_charge_candidates;
 #[path = "../recurring_charges.rs"]
 mod recurring_charges;
 #[path = "../recurring_link_candidates.rs"]

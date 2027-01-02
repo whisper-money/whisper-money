@@ -73,13 +73,13 @@ impl RecurringLinks {
     }
 
     /// The link that puts the concept straight into another charge.
-    fn link_of(&self, concept_key: &str) -> Option<&ForecastRecurringLink> {
+    pub(super) fn link_of(&self, concept_key: &str) -> Option<&ForecastRecurringLink> {
         self.0.iter().find(|link| link.concept_key == concept_key)
     }
 
     /// The last link on the way from a concept to the charge it ends up in, `None` for one that is
     /// its own.
-    fn link_to_root(&self, concept_key: &str) -> Option<&ForecastRecurringLink> {
+    pub(super) fn link_to_root(&self, concept_key: &str) -> Option<&ForecastRecurringLink> {
         let mut link = self.link_of(concept_key)?;
         // Bounded, so rows that made a cycle couldn't hang the page.
         for _ in 0..self.0.len() {
@@ -415,6 +415,57 @@ pub async fn unlink(link: &mut ForecastRecurringLink) -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+/// Takes a linked concept out of its charge and back into the one it was in, by the link it had
+/// there: that charge may have left the list since, and [`link`] would refuse it. `false` when the
+/// links changed meanwhile and there is no going back.
+///
+/// # Errors
+///
+/// Fails when the links can't be read or stored.
+pub async fn move_back(link: &ForecastRecurringLink, previous_id: Uuid) -> laravel::Result<bool> {
+    let Some(space_id) = link.space_id else {
+        return Ok(false);
+    };
+    let moved = db::transaction(async |_| {
+        // As when linking: one change at a time per account.
+        Account::query()
+            .filter(Account::id.eq(link.account_id))
+            .lock_for_update()
+            .first()
+            .await?;
+        let links = RecurringLinks::of_space(link.user_id, space_id).await?;
+        let Some(mut current) = links
+            .link_of(&link.concept_key)
+            .filter(|current| current.id == link.id)
+            .cloned()
+        else {
+            return Ok(false);
+        };
+        let Some(mut previous) = ForecastRecurringLink::find(previous_id).await?.filter(|previous| {
+            previous.user_id == link.user_id
+                && previous.space_id == link.space_id
+                && previous.concept_key == link.concept_key
+                // Linked to the concept since, they would go round in circles.
+                && links.root_key(&previous.charge_key) != links.root_key(&link.concept_key)
+        }) else {
+            return Ok(false);
+        };
+        mark_rejected(&mut current).await?;
+        update!(previous {
+            status: RecurringLinkStatus::Linked
+        })
+        .await?;
+
+        Ok(true)
+    })
+    .await?;
+    if moved {
+        recurring::forget(link.user_id, space_id).await?;
+    }
+
+    Ok(moved)
 }
 
 /// Keeps that the user said a concept isn't the charge's, so it isn't proposed again.

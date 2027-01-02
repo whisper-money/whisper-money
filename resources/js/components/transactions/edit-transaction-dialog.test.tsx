@@ -1078,6 +1078,7 @@ describe('EditTransactionDialog', () => {
             onSplit: vi.fn(),
             onUnsplit: vi.fn(),
             onShare: vi.fn(),
+            onAddToRecurringCharge: vi.fn(),
         };
     }
 
@@ -1117,6 +1118,7 @@ describe('EditTransactionDialog', () => {
             'Duplicate',
             'Split',
             'My share…100%',
+            'Add to a recurring charge',
             'Apply rules',
             'Create rule',
             'Delete',
@@ -1131,6 +1133,7 @@ describe('EditTransactionDialog', () => {
 
         expect(await moreActionsLabels()).toEqual([
             'My share…100%',
+            'Add to a recurring charge',
             'Apply rules',
             'Create rule',
             'Merge the split back',

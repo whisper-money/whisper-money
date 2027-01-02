@@ -4,6 +4,7 @@ pub mod account_settings;
 pub mod alert_snoozes;
 pub mod estimates;
 pub mod items;
+pub mod recurring_charge_candidates;
 pub mod recurring_charges;
 pub mod recurring_link_candidates;
 pub mod recurring_links;

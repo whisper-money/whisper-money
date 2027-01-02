@@ -17,7 +17,7 @@ use crate::services::forecast::suggestions::{days_between, fingerprint_of, group
 
 /// How long ago a concept may have first arrived. Charges are judged as they were back then, so one
 /// that looks stopped today still counts when the user hadn't opened the app.
-const LOOK_BACK_DAYS: i64 = 60;
+pub(super) const LOOK_BACK_DAYS: i64 = 60;
 /// How long after its due date a charge can still arrive under its own name.
 const GRACE_DAYS: i64 = 3;
 /// How far from the charge's due date the new concept may first arrive.
@@ -274,6 +274,34 @@ impl Pair<'_> {
     fn competes_with(&self, other: &Self) -> bool {
         (self.charge == other.charge) != (self.concept == other.concept)
     }
+
+    fn has_rivals(&self, pairs: &[Self]) -> bool {
+        pairs.iter().any(|other| self.competes_with(other))
+    }
+
+    /// The likeliest first.
+    fn rank(&self) -> (Reverse<bool>, i64, Uuid, Uuid) {
+        (Reverse(self.same_amount()), self.days_off, self.last.id, self.first.id)
+    }
+}
+
+/// The charge that looks like the concept's, by its key, and whether both take the same: what would
+/// be linked or asked about, without waiting for the charge to be late.
+pub(super) fn likely_charge(
+    history: &History,
+    rejections: &Rejections,
+    not_recurring: &HashSet<String>,
+    concept_key: &str,
+    today: Date,
+) -> Option<(String, bool)> {
+    let pairs = pairs(history, rejections, today);
+
+    pairs
+        .iter()
+        .filter(|pair| pair.concept.key() == concept_key && !not_recurring.contains(&pair.charge.key()))
+        .filter(|pair| pair.shares_word || !pair.has_rivals(&pairs))
+        .min_by_key(|pair| pair.rank())
+        .map(|pair| (pair.charge.key(), pair.same_amount()))
 }
 
 /// Every plausible pair the user hasn't rejected.
@@ -417,8 +445,7 @@ fn sort_out(pairs: &[Pair<'_>], not_recurring: &HashSet<String>) -> Matches {
         {
             continue;
         }
-        let has_rivals = pairs.iter().any(|other| pair.competes_with(other));
-        let reason = match (pair.shares_word, pair.same_amount(), has_rivals) {
+        let reason = match (pair.shares_word, pair.same_amount(), pair.has_rivals(pairs)) {
             (true, true, false) => {
                 matches.automatic.push((pair.charge.clone(), pair.concept.clone()));
                 continue;
@@ -431,7 +458,7 @@ fn sort_out(pairs: &[Pair<'_>], not_recurring: &HashSet<String>) -> Matches {
         doubtful.push((pair, reason));
     }
 
-    doubtful.sort_by_key(|(pair, _)| (Reverse(pair.same_amount()), pair.days_off, pair.last.id, pair.first.id));
+    doubtful.sort_by_key(|(pair, _)| pair.rank());
     for (pair, reason) in doubtful {
         if matches
             .suggestions

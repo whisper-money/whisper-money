@@ -97,6 +97,7 @@ const rowActions = {
     onSplit: vi.fn(),
     onUnsplit: vi.fn(),
     onShare: vi.fn(),
+    onAddToRecurringCharge: vi.fn(),
 };
 
 function Harness(props: Partial<ComponentProps<typeof EditTransactionDialog>>) {
@@ -193,6 +194,27 @@ describe('leaving the transaction dialog', () => {
             expect(onClose).toHaveBeenCalledOnce();
             expectNext?.();
         });
+    });
+
+    it('adds to a recurring charge over the form, which keeps what was typed', async () => {
+        render(<Harness />);
+        type(description(), 'Rent');
+        fireEvent.pointerDown(
+            screen.getByRole('button', { name: 'More actions' }),
+            { button: 0, ctrlKey: false },
+        );
+        fireEvent.click(
+            await screen.findByRole('menuitem', {
+                name: 'Add to a recurring charge',
+            }),
+        );
+
+        expect(rowActions.onAddToRecurringCharge).toHaveBeenCalledWith(
+            transaction,
+        );
+        expect(warning()).toBeNull();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(description()).toHaveValue('Rent');
     });
 
     it('keeps everything typed, and the focus, on Keep editing', async () => {

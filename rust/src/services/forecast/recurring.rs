@@ -208,7 +208,7 @@ pub struct History {
 }
 
 impl History {
-    async fn of_space(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Result<Self> {
+    pub(super) async fn of_space(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Result<Self> {
         let settings = plan::settings(user_id, space_id).await?;
         let account_ids: Vec<Uuid> = plan::included(user_id, space_id, &settings)
             .await?
@@ -261,6 +261,11 @@ impl History {
 
         charges
     }
+
+    /// The charges with the ones that stopped as far back as the matcher looks.
+    pub(super) fn recent_charges(&self, today: Date) -> Vec<RecurringCharge> {
+        self.charges(today.saturating_sub(recurring_matcher::LOOK_BACK_DAYS.days()))
+    }
 }
 
 /// The charge with `key`, if the user still pays it in the space.
@@ -270,6 +275,21 @@ impl History {
 /// Fails when the charges can't be worked out.
 pub async fn find(user: &User, space_id: Uuid, key: &str) -> laravel::Result<Option<RecurringCharge>> {
     Ok(kept(user, space_id).await?.into_iter().find(|charge| charge.key == key))
+}
+
+/// The charge with `key` worked out afresh, even if it stopped arriving lately and left the list.
+///
+/// # Errors
+///
+/// Fails when the charges can't be worked out.
+pub async fn find_recent(user: &User, space_id: Uuid, key: &str) -> laravel::Result<Option<RecurringCharge>> {
+    let today = user.local_today();
+    let history = History::of_space(user.id, space_id, today).await?;
+
+    Ok(history
+        .recent_charges(today)
+        .into_iter()
+        .find(|charge| charge.key == key))
 }
 
 fn charge_of(
