@@ -23,6 +23,7 @@ import {
     describesSameData,
     fillDeferredPropsFromShownPage,
     isKeptView,
+    isPlainPageVisit,
     JSON_COMPONENT,
     OFFLINE_COMPONENT,
     PageCache,
@@ -790,6 +791,37 @@ export async function openFromDevice(page: Page | null): Promise<Page | null> {
 }
 
 /**
+ * Opens the page that says a screen needs a connection, with the ones that do
+ * not, instead of a visit that could only fail. Returns false to stop it.
+ */
+function openOfflinePage(visit: PendingVisit): false | void {
+    const page = currentPage;
+
+    if (
+        page === null ||
+        navigator.onLine ||
+        !isPlainPageVisit(visit) ||
+        pathAndQuery(visit.url) === pathAndQuery(page.url) ||
+        // Our own refresh of the copy standing in for it, which stays.
+        pathAndQuery(visit.url) === requestedUrl
+    ) {
+        return;
+    }
+
+    visits.delete(visit.id);
+    router.push({
+        component: OFFLINE_COMPONENT,
+        url: pathAndQuery(visit.url),
+        props: (current) => ({
+            ...current,
+            views: pageCache.keptViews(page),
+        }),
+    });
+
+    return false;
+}
+
+/**
  * Drops the copy on screen after it crashed the page, so that opening the view
  * again does not repeat it: it may be from before a deploy.
  */
@@ -1016,7 +1048,7 @@ export function installOfflinePageCache(): void {
         );
 
         if (entry === null) {
-            return;
+            return openOfflinePage(visit);
         }
 
         // Inertia's instant visit: it renders this page, then sends the

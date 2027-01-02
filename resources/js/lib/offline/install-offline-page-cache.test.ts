@@ -51,6 +51,7 @@ async function install() {
             return () => delete listeners[name];
         },
         replace: vi.fn(),
+        push: vi.fn(),
         visit: vi.fn(),
         cancelAll: vi.fn(),
         flush: vi.fn(),
@@ -594,6 +595,36 @@ describe('installOfflinePageCache', () => {
         });
     });
 
+    it('opens the offline page for a view without a copy, only with no network', async () => {
+        const { emit, router } = await install();
+        const onLine = vi.spyOn(navigator, 'onLine', 'get');
+        await seedDashboard(emit);
+
+        onLine.mockReturnValue(true);
+        emit('before', { visit: visit('online', '/budgets') });
+        expect(router.push).not.toHaveBeenCalled();
+
+        onLine.mockReturnValue(false);
+        emit('before', {
+            visit: visit('prefetch', '/budgets', { prefetch: true }),
+        });
+        emit('before', {
+            visit: visit('save', '/budgets', { method: 'post' }),
+        });
+        expect(router.push).not.toHaveBeenCalled();
+
+        emit('before', { visit: visit('click', '/budgets') });
+        expect(router.push).toHaveBeenCalledOnce();
+
+        const [pushed] = router.push.mock.calls[0];
+        expect(pushed).toMatchObject({ component: 'offline', url: '/budgets' });
+        expect(pushed.props({ auth: { user: USER } })).toMatchObject({
+            auth: { user: USER },
+            views: [{ component: 'dashboard', url: '/dashboard' }],
+        });
+        onLine.mockRestore();
+    });
+
     it('ignores the success of an async request for a page already left', async () => {
         const { emit, status } = await install();
 
@@ -836,6 +867,20 @@ describe('installOfflinePageCache', () => {
                 expect(lastVisit(app)[1]).toMatchObject({
                     preserveState: false,
                 });
+            });
+
+            it('keeps the copy on screen when that finds no connection', async () => {
+                const app = await openFiltered();
+                const onLine = vi
+                    .spyOn(navigator, 'onLine', 'get')
+                    .mockReturnValue(false);
+
+                app.emit('before', {
+                    visit: visit('refresh', '/transactions?search=x'),
+                });
+
+                expect(app.router.push).not.toHaveBeenCalled();
+                onLine.mockRestore();
             });
 
             it('asks for the page on screen once the answer has landed', async () => {

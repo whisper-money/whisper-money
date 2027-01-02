@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLocale } from '@/hooks/use-locale';
+import { useReadOnly } from '@/hooks/use-read-only';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import {
     applyFilteredOrder,
@@ -75,6 +76,7 @@ export default function BudgetsIndex({
     savingsGoalReminderDefault = true,
     currencyCode,
 }: Props) {
+    const isReadOnly = useReadOnly();
     const [createType, setCreateType] = useState<'budget' | 'goal' | null>(
         null,
     );
@@ -187,7 +189,7 @@ export default function BudgetsIndex({
                         <CreateMenu
                             onCreate={setCreateType}
                             trigger={
-                                <Button>
+                                <Button disabled={isReadOnly}>
                                     <Plus />
                                     {__('Create')}
                                     <ChevronDown className="ml-1 h-4 w-4" />
@@ -234,6 +236,7 @@ export default function BudgetsIndex({
                             variant="outline"
                             size="sm"
                             className="ml-auto"
+                            disabled={isReadOnly}
                             onClick={() => setReorderOpen(true)}
                             aria-label={__('Edit order')}
                         >

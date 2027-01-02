@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { setBrowserOnline } from '@/lib/offline/offline-status';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BudgetsIndex, { budgetTypeFilterFromUrl } from './index';
 
@@ -199,6 +206,21 @@ describe('BudgetsIndex filter', () => {
             preserveScroll: true,
             preserveState: true,
         });
+    });
+});
+
+describe('BudgetsIndex offline', () => {
+    it('disables creating and reordering', () => {
+        renderPage();
+        act(() => setBrowserOnline(false));
+
+        expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+        expect(
+            screen.getByRole('button', { name: 'Edit order' }),
+        ).toBeDisabled();
+
+        act(() => setBrowserOnline(true));
+        expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();
     });
 });
 

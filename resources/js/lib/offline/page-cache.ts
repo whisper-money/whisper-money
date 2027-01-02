@@ -18,6 +18,16 @@ const CACHED_COMPONENTS = new Set([
     'transactions/index',
     'Accounts/Index',
     'Accounts/Show',
+    'budgets/index',
+    'budgets/show',
+    'savings-goals/show',
+]);
+
+/** Each opened from the list it is in, not on its own. */
+const DETAIL_COMPONENTS = new Set([
+    'Accounts/Show',
+    'budgets/show',
+    'savings-goals/show',
 ]);
 
 /**
@@ -29,6 +39,9 @@ const EDITED_COMPONENTS = new Set([
     'forecast/index',
     'transactions/index',
     'Accounts/Show',
+    'budgets/index',
+    'budgets/show',
+    'savings-goals/show',
 ]);
 
 /** The view that pages and filters its rows on the server, by its URL. */
@@ -195,6 +208,11 @@ export function shouldStorePage(page: Page): boolean {
     }
 
     if (Object.keys(page.props.errors ?? {}).length > 0 || hasFlash(page)) {
+        return false;
+    }
+
+    // A new budget still looking for its transactions, which the page waits for.
+    if (getPath(page.props, 'currentPeriod.processing_historical') === true) {
         return false;
     }
 
@@ -615,8 +633,7 @@ export class PageCache {
             const copy =
                 copies.find(({ url }) => !url.includes('?')) ?? copies[0];
 
-            // An account is reached from the list of them.
-            return copy === undefined || component === 'Accounts/Show'
+            return copy === undefined || DETAIL_COMPONENTS.has(component)
                 ? []
                 : [{ component, url: copy.url }];
         });

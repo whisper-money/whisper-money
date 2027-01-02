@@ -1,7 +1,8 @@
 import { PrivacyModeProvider } from '@/contexts/privacy-mode-context';
+import { setBrowserOnline } from '@/lib/offline/offline-status';
 import { type BalanceDialogAccount } from '@/types/account';
 import { type SetupChecklistStep } from '@/types/dashboard';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SetupChecklistCard } from './setup-checklist-card';
 
@@ -167,6 +168,20 @@ describe('SetupChecklistCard', () => {
                 .getByRole('link', { name: 'Set limit' })
                 .getAttribute('href'),
         ).toBe('/budgets');
+    });
+
+    it('disables what a step leads to while offline', () => {
+        renderCard([imported, categorize, balance]);
+
+        act(() => setBrowserOnline(false));
+        const areDisabled = ['Categorize', 'Add balance'].flatMap((name) =>
+            screen
+                .getAllByRole<HTMLButtonElement>('button', { name })
+                .map(({ disabled }) => disabled),
+        );
+        act(() => setBrowserOnline(true));
+
+        expect(areDisabled).not.toContain(false);
     });
 
     it('names the step after the next one on the compact version', () => {

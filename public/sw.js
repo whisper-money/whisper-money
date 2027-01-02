@@ -62,8 +62,8 @@ const MAX_DATA_ENTRIES = 200;
 const CACHED_AT_HEADER = 'x-wm-cached-at';
 
 const MAIN_VIEW_PATHS = [
-    /^\/(dashboard|cashflow|forecast|transactions|accounts)\/?$/,
-    /^\/accounts\/[^/]+\/?$/,
+    /^\/(dashboard|cashflow|forecast|transactions|accounts|budgets)\/?$/,
+    /^\/(accounts|budgets|savings-goals)\/[^/]+\/?$/,
 ];
 
 /**
@@ -73,13 +73,13 @@ const MAIN_VIEW_PATHS = [
  * something to announce.
  */
 const FILLED_VIEW_PATHS =
-    /^\/(dashboard|cashflow|forecast|transactions|accounts)\/?$/;
+    /^\/(dashboard|cashflow|forecast|transactions|accounts|(budgets|savings-goals)\/[^/]+|budgets)\/?$/;
 
 const MANIFEST_URL = '/build/manifest.json';
 
 /** The manifest entries of the app itself and of the MAIN_VIEW_PATHS pages. */
 const MAIN_VIEW_ENTRIES =
-    /^resources\/js\/(app|pages\/(dashboard|offline|transactions\/index|(cashflow|forecast|Accounts)\/[^/]+))\.tsx$/;
+    /^resources\/js\/(app|pages\/(dashboard|offline|transactions\/index|(cashflow|forecast|Accounts|budgets|savings-goals)\/[^/]+))\.tsx$/;
 
 const PRECACHE_BATCH_SIZE = 6;
 

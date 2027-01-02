@@ -26,6 +26,8 @@ function viewTitle(component: string): string {
             return __('Transactions');
         case 'Accounts/Index':
             return __('Accounts');
+        case 'budgets/index':
+            return __('Budgets');
         default:
             return __('Dashboard');
     }

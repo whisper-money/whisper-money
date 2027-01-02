@@ -4,12 +4,16 @@ import {
     createAccount,
     createAccountBalance,
     createBank,
+    createBudget,
+    createBudgetPeriod,
     createCategory,
+    createSavingsGoal,
     createTransaction,
     createUser,
     dontSee,
     expect,
     fakeCurrencyApi,
+    forCategories,
     iPhone15,
     loginAs,
     now,
@@ -76,6 +80,19 @@ async function seed(
         transaction_date: now().toDateString(),
     });
 
+    const budget = await createBudget(
+        { user_id: user.id, name: 'Food limit' },
+        forCategories(groceries),
+    );
+    await createBudgetPeriod({
+        budget_id: budget.id,
+        allocated_amount: 60000,
+    });
+    const goal = await createSavingsGoal({
+        user_id: user.id,
+        name: 'Japan trip',
+    });
+
     return {
         user,
         views: [
@@ -85,6 +102,9 @@ async function seed(
             { path: '/transactions', shows: 'Corner shop' },
             { path: '/accounts', shows: 'Everyday Checking' },
             { path: `/accounts/${account.id}`, shows: '$2,500.00' },
+            { path: '/budgets', shows: 'Food limit' },
+            { path: `/budgets/${budget.id}`, shows: 'Groceries' },
+            { path: `/savings-goals/${goal.id}`, shows: 'Link transactions' },
         ],
     };
 }
@@ -102,6 +122,10 @@ async function visit(page: Page, { path, shows }: View): Promise<void> {
     // An account is only linked from the list of them.
     if (path.startsWith('/accounts/')) {
         await visit(page, { path: '/accounts', shows: 'Everyday Checking' });
+    }
+
+    if (/^\/(budgets|savings-goals)\//.test(path)) {
+        await visit(page, { path: '/budgets', shows: 'Food limit' });
     }
 
     await clickLink(page, path);
@@ -289,7 +313,7 @@ test('says so offline where there is no copy, and leads to the views that have o
 
     let current = page;
 
-    for (const path of ['/accounts', '/budgets', '/settings/account']) {
+    for (const path of ['/accounts', '/budgets/unknown', '/settings/account']) {
         current = await coldStart(current, path);
         await see(current, 'Esta pantalla necesita conexión');
     }
@@ -300,6 +324,95 @@ test('says so offline where there is no copy, and leads to the views that have o
     await expect(copies).toHaveCount(2);
     await copies.filter({ hasText: 'Movimientos' }).click();
     await see(current, 'Corner shop');
+});
+
+test('leads from the menu to the views that have a copy when offline', async ({
+    page,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[6]);
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    await expect(page.getByRole('button', { name: 'Create' })).toBeDisabled();
+    await clickLink(page, '/accounts');
+    await see(page, 'This screen needs a connection');
+    await expect(
+        page.locator('[data-testid=offline-copies]').getByRole('link'),
+    ).toHaveText(['Dashboard', 'Budgets']);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+
+    await page.goBack();
+    await see(page, 'Food limit');
+    await clickLink(page, '/accounts');
+    await see(page, 'This screen needs a connection');
+
+    await page.context().setOffline(false);
+    await see(page, 'Everyday Checking');
+    expect(new URL(page.url()).pathname).toBe('/accounts');
+});
+
+test('draws the budgets from the copy while online, but never one from before an edit', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[6]);
+    await visit(page, views[7]);
+    await updateWhere(
+        'budgets',
+        { user_id: user.id },
+        { name: 'Renamed elsewhere' },
+    );
+    server.hang();
+
+    try {
+        await clickLink(page, '/budgets');
+        await see(page, 'Food limit');
+        await markMounted(page, 'main h1');
+    } finally {
+        server.resume();
+    }
+
+    await see(page, 'Renamed elsewhere');
+    await expect(page.locator('main h1[data-mounted]')).toBeVisible();
+    await requestsSettled();
+
+    await clickLink(page, views[7].path);
+    await expect.poll(() => new URL(page.url()).pathname).toBe(views[7].path);
+    await see(page, 'Renamed elsewhere');
+    await requestsSettled();
+    await page.getByRole('button', { name: 'More options' }).click();
+    await page.getByRole('menuitem', { name: 'Edit budget' }).click();
+    await page
+        .getByRole('dialog')
+        .getByLabel('Budget Name')
+        .fill('Renamed here');
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Save' })
+        .click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await see(page, 'Renamed here');
+    await requestsSettled();
+    server.hang();
+
+    try {
+        await clickLink(page, '/budgets');
+        await page.waitForTimeout(1_500);
+        await dontSee(page, 'Renamed elsewhere');
+    } finally {
+        server.resume();
+    }
+
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/budgets');
+    await see(page, 'Renamed here');
 });
 
 test('opens an account offline the day after, with the balances of the last one', async ({
