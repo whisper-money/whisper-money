@@ -298,7 +298,7 @@ async fn what_cannot_make_a_charge_is_refused_with_its_reason(app: Application) 
             let errors = response.json()["errors"].take();
             let message = errors["transaction_ids"][0].as_str().unwrap_or_default();
             assert!(message.contains(reason), "{reason}: {errors}");
-            let key = in_a_charge.then(|| json!([gym.key()])).unwrap_or_default();
+            let key = if in_a_charge { json!([gym.key()]) } else { Value::Null };
             assert_eq!(errors["charge_key"], key, "{reason}");
         }
     }
