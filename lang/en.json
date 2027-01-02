@@ -19,6 +19,9 @@
     "Subscription (charge)": "Subscription",
     "Fixed (charge)": "Fixed",
     "Unclassified (charge)": "Unclassified",
+    "Linked (to a charge)": "Linked",
+    "Link (to a charge)": "Link",
+    "Add (to a charge)": "Add",
     "Updating (banks)": "Updating",
     "1 new (transactions)": "1 new",
     ":count new (transactions)": ":count new"

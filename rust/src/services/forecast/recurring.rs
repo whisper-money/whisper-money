@@ -24,7 +24,7 @@ use crate::support::money::round_half_away;
 
 /// How far back the history is read: far enough to always hold the last two charges of a yearly
 /// payment that is still going.
-const HISTORY_MONTHS: i32 = 25;
+pub(crate) const HISTORY_MONTHS: i32 = 25;
 /// How long the charges worked out for a space are kept.
 const KEPT_FOR: Duration = Duration::from_secs(3 * 24 * 60 * 60);
 /// How many of the latest charges the amount is the median of.

@@ -1,11 +1,13 @@
 import { update as moveKind } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKindController';
 import { RecurringChargeChart } from '@/components/transactions/recurring-charge-chart';
+import { RecurringChargeLinkPicker } from '@/components/transactions/recurring-charge-link-picker';
 import {
     ClassifiedByAi,
     type DismissRecurringCharge,
     frequencyLabel,
     kindLabels,
     type RunRecurringAction,
+    type UnlinkRecurringConcept,
 } from '@/components/transactions/recurring-charge-row';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Badge } from '@/components/ui/badge';
@@ -28,13 +30,14 @@ import { nextChargeLabel } from '@/lib/recurring-charges';
 import { cn } from '@/lib/utils';
 import {
     type ForecastRecurringCharge,
+    type RecurringChargeConcept,
     type RecurringChargeHistory,
     type RecurringChargeTransaction,
 } from '@/types/forecast';
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
-import { ChevronLeft, CircleOff } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { ChevronLeft, CircleOff, Link2, Plus } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 type Kind = NonNullable<ForecastRecurringCharge['kind']>;
 
@@ -337,6 +340,87 @@ function MonthlySpend({
     );
 }
 
+/** "Since 2 Jan 2027" for a linked concept, "24 transactions until 3 Dec 2026" for the charge's own. */
+function conceptDetails(
+    { id, firstDate, lastDate, count }: RecurringChargeConcept,
+    locale: string,
+): string {
+    if (firstDate === null || lastDate === null) {
+        return __('No recent transactions');
+    }
+
+    const transactions =
+        count === 1
+            ? __('1 transaction')
+            : __(':count transactions', { count });
+
+    return id === null
+        ? __(':transactions until :date', {
+              transactions,
+              date: formatDate(lastDate, 'd MMM yyyy', locale),
+          })
+        : __('Since :date · :transactions', {
+              date: formatDate(firstDate, 'd MMM yyyy', locale),
+              transactions,
+          });
+}
+
+/** The descriptions the charge has come under, the latest linked first and its own last. */
+function Concepts({
+    history,
+    busy,
+    onUnlink,
+}: {
+    history: RecurringChargeHistory;
+    busy: boolean;
+    onUnlink: (link: { id: string; name: string }) => void;
+}) {
+    const locale = useLocale();
+
+    return (
+        <section className="flex flex-col border-t" aria-label={__('Concepts')}>
+            <h3 className="px-6 pt-4 pb-2 text-sm font-semibold">
+                {__('Concepts · :count', { count: history.concepts.length })}
+            </h3>
+            <ul className="divide-y">
+                {[...history.concepts].reverse().map(({ id, ...concept }) => (
+                    <li
+                        key={id}
+                        className="flex min-h-13 items-center gap-3 px-6 py-1.5"
+                        data-test="recurring-detail-concept"
+                    >
+                        <span className="flex min-w-0 flex-1 flex-col gap-px">
+                            <span className="truncate text-sm">
+                                {concept.name}
+                            </span>
+                            <span className="truncate text-xs text-muted-foreground">
+                                {conceptDetails({ id, ...concept }, locale)}
+                            </span>
+                        </span>
+                        {id !== null && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="-mr-2 h-11 px-2 text-[13px] text-muted-foreground md:h-8"
+                                disabled={busy}
+                                onClick={() =>
+                                    onUnlink({ id, name: concept.name })
+                                }
+                                aria-label={__('Unlink :name', {
+                                    name: concept.name,
+                                })}
+                                data-test="recurring-detail-unlink"
+                            >
+                                {__('Unlink')}
+                            </Button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 function TransactionRow({
     transaction,
 }: {
@@ -357,8 +441,16 @@ function TransactionRow({
                 {date}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
-                <span className="truncate text-sm">
-                    {transaction.description}
+                <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-sm">
+                        {transaction.description}
+                    </span>
+                    {transaction.linkId !== null && (
+                        <Badge variant="secondary" className="px-1.5 py-0">
+                            <Link2 aria-hidden />
+                            {__('Linked (to a charge)')}
+                        </Badge>
+                    )}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                     <span className="md:hidden">
@@ -376,17 +468,38 @@ function TransactionRow({
     );
 }
 
-function Transactions({ history }: { history: RecurringChargeHistory }) {
+function Transactions({
+    history,
+    onAdd,
+}: {
+    history: RecurringChargeHistory;
+    onAdd: () => void;
+}) {
     return (
         <section
             className="flex flex-col border-t"
             aria-label={__('Transactions')}
         >
-            <h3 className="px-6 pt-4 pb-2 text-sm font-semibold">
-                {__('Transactions · :count', {
-                    count: history.transactions.length,
-                })}
-            </h3>
+            <div className="flex min-h-12 items-center justify-between gap-2 px-6">
+                <h3 className="text-sm font-semibold">
+                    {__('Transactions · :count', {
+                        count: history.transactions.length,
+                    })}
+                </h3>
+                {history.canLinkConcepts && (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="-mr-2 h-11 px-2 md:h-8"
+                        onClick={onAdd}
+                        aria-label={__('Add a transaction')}
+                        data-test="recurring-detail-add"
+                    >
+                        <Plus aria-hidden />
+                        {__('Add (to a charge)')}
+                    </Button>
+                )}
+            </div>
             {history.transactions.length === 0 ? (
                 <div className="px-6 pb-4">
                     <EmptyState size="inline">
@@ -432,16 +545,19 @@ function HistorySkeleton() {
 
 /**
  * The body of one opened charge, under its heading: its kind controls, what
- * it cost over the last 12 months (tiles and a bar a month) and the
- * transactions it was detected from.
+ * it cost over the last 12 months (tiles and a bar a month), the concepts it
+ * is made of when there are several and the transactions it was detected from,
+ * with a way to add others.
  */
 export function RecurringChargeDetail({
     charge,
     busy,
     run,
     dismiss,
-}: KindControlsProps) {
-    const { state, retry } = useRecurringChargeHistory(charge.key);
+    unlink,
+}: KindControlsProps & { unlink: UnlinkRecurringConcept }) {
+    const { state, retry } = useRecurringChargeHistory(charge);
+    const [adding, setAdding] = useState(false);
     const KindControls = charge.kind === null ? AskKind : SwitchKind;
 
     return (
@@ -489,7 +605,36 @@ export function RecurringChargeDetail({
                             currencyCode={charge.currencyCode}
                         />
                     </div>
-                    <Transactions history={state.history} />
+                    {/* One block, so their borders meet. */}
+                    <div className="flex flex-col">
+                        {state.history.concepts.length > 1 && (
+                            <Concepts
+                                history={state.history}
+                                busy={busy}
+                                onUnlink={(link) =>
+                                    unlink(
+                                        charge,
+                                        link,
+                                        state.history.transactions.find(
+                                            (transaction) =>
+                                                transaction.linkId === link.id,
+                                        )?.id ?? null,
+                                    )
+                                }
+                            />
+                        )}
+                        <Transactions
+                            history={state.history}
+                            onAdd={() => setAdding(true)}
+                        />
+                    </div>
+                    <RecurringChargeLinkPicker
+                        open={adding}
+                        charge={charge}
+                        busy={busy}
+                        run={run}
+                        onClose={() => setAdding(false)}
+                    />
                 </>
             )}
         </div>

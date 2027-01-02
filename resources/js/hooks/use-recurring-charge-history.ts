@@ -1,5 +1,8 @@
 import { show } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringChargeController';
-import { type RecurringChargeHistory } from '@/types/forecast';
+import {
+    type ForecastRecurringCharge,
+    type RecurringChargeHistory,
+} from '@/types/forecast';
 import { __ } from '@/utils/i18n';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -12,8 +15,10 @@ export type RecurringChargeHistoryState =
 /**
  * A charge's last 12 months, loaded when the panel opens it rather than sent
  * with every charge; a failure says so in a toast, and `retry` asks again.
+ * The charges coming again after a change bring a new `charge`, which loads it
+ * again under the one shown. Mount it anew for another charge.
  */
-export function useRecurringChargeHistory(key: string): {
+export function useRecurringChargeHistory(charge: ForecastRecurringCharge): {
     state: RecurringChargeHistoryState;
     retry: () => void;
 } {
@@ -24,9 +29,11 @@ export function useRecurringChargeHistory(key: string): {
 
     useEffect(() => {
         const controller = new AbortController();
-        setState({ status: 'loading' });
+        setState((current) =>
+            current.status === 'loaded' ? current : { status: 'loading' },
+        );
 
-        fetch(show.url(key), {
+        fetch(show.url(charge.key), {
             headers: { Accept: 'application/json' },
             signal: controller.signal,
         })
@@ -48,7 +55,7 @@ export function useRecurringChargeHistory(key: string): {
             });
 
         return () => controller.abort();
-    }, [key, attempt]);
+    }, [charge, attempt]);
 
     return { state, retry: () => setAttempt((count) => count + 1) };
 }

@@ -405,6 +405,10 @@ pub fn routes(route: &mut Router) {
         // Outside the Forecast group: the Transactions page's panel is every user's. Its writes are
         // closed to the shared accounts, whose charges everybody sees.
         route.get("/forecast/recurring-charges/{key}", forecast::recurring_charges::show);
+        route.get(
+            "/forecast/recurring-charges/{key}/link-candidates",
+            forecast::recurring_link_candidates::index,
+        );
         route.middleware(block_shared).group(|route| {
             route.put(
                 "/forecast/recurring-charges/kinds",
