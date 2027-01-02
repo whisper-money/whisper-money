@@ -51,6 +51,7 @@ async function install() {
             return () => delete listeners[name];
         },
         replace: vi.fn(),
+        push: vi.fn(),
         visit: vi.fn(),
         cancelAll: vi.fn(),
         flush: vi.fn(),
@@ -594,6 +595,65 @@ describe('installOfflinePageCache', () => {
         });
     });
 
+    it('opens the offline page for a view without a copy, only while the app is offline', async () => {
+        const { emit, router, status } = await install();
+        // Some browsers say so wrongly: what counts is what the app found out.
+        const onLine = vi
+            .spyOn(navigator, 'onLine', 'get')
+            .mockReturnValue(false);
+        await seedDashboard(emit);
+
+        emit('before', { visit: visit('online', '/budgets') });
+        expect(router.push).not.toHaveBeenCalled();
+
+        onLine.mockReturnValue(true);
+        status.setRequestFailed(true);
+        emit('before', {
+            visit: visit('prefetch', '/budgets', { prefetch: true }),
+        });
+        emit('before', {
+            visit: visit('save', '/budgets', { method: 'post' }),
+        });
+        expect(router.push).not.toHaveBeenCalled();
+
+        emit('before', { visit: visit('click', '/budgets') });
+        expect(router.push).toHaveBeenCalledOnce();
+
+        const [pushed] = router.push.mock.calls[0];
+        expect(pushed).toMatchObject({ component: 'offline', url: '/budgets' });
+        expect(pushed.props({ auth: { user: USER } })).toMatchObject({
+            auth: { user: USER },
+            views: [{ component: 'dashboard', url: '/dashboard' }],
+        });
+        onLine.mockRestore();
+    });
+
+    it('stores a new budget once its poll finds its transactions', async () => {
+        const { emit, rows } = await install();
+        const budget = (processing_historical: boolean) =>
+            page('budgets/show', '/budgets/1', {
+                currentPeriod: { processing_historical },
+            });
+        emit('navigate', { page: budget(true), type: 'initial' });
+        await vi.waitFor(() => Promise.resolve());
+
+        for (const [id, isProcessing] of [
+            ['poll-1', true],
+            ['poll-2', false],
+        ] as const) {
+            expect(rows.size).toBe(0);
+            emit('before', {
+                visit: visit(id, '/budgets/1', {
+                    async: true,
+                    preserveState: true,
+                }),
+            });
+            emit('success', { page: budget(isProcessing), visitId: id });
+        }
+
+        await vi.waitFor(() => expect(rows.size).toBe(1));
+    });
+
     it('ignores the success of an async request for a page already left', async () => {
         const { emit, status } = await install();
 
@@ -836,6 +896,17 @@ describe('installOfflinePageCache', () => {
                 expect(lastVisit(app)[1]).toMatchObject({
                     preserveState: false,
                 });
+            });
+
+            it('keeps the copy on screen when that finds no connection', async () => {
+                const app = await openFiltered();
+                app.status.setBrowserOnline(false);
+
+                app.emit('before', {
+                    visit: visit('refresh', '/transactions?search=x'),
+                });
+
+                expect(app.router.push).not.toHaveBeenCalled();
             });
 
             it('asks for the page on screen once the answer has landed', async () => {

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { captureSetupCardDismissed } from '@/hooks/use-setup-checklist-telemetry';
 import { categorizeHref } from '@/lib/categorize-href';
 import { captureEvent } from '@/lib/posthog';
@@ -238,6 +239,7 @@ function StepActionButton({
     primary: boolean;
     className?: string;
 }) {
+    const isReadOnly = useReadOnly();
     const variant = primary ? 'default' : 'outline';
     const captureClick = () =>
         captureEvent('dashboard_setup_step_clicked', {
@@ -245,7 +247,7 @@ function StepActionButton({
             is_primary: primary,
         });
 
-    if ('href' in action) {
+    if ('href' in action && !isReadOnly) {
         return (
             <Button asChild size="sm" variant={variant} className={className}>
                 <Link href={action.href} onClick={captureClick}>
@@ -260,9 +262,13 @@ function StepActionButton({
             size="sm"
             variant={variant}
             className={className}
+            disabled={isReadOnly}
             onClick={() => {
                 captureClick();
-                action.onClick();
+
+                if ('onClick' in action) {
+                    action.onClick();
+                }
             }}
         >
             {action.label}

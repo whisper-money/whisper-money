@@ -8,3 +8,13 @@ import { useOfflineStatus } from './use-offline-status';
 export function useReadOnly(): boolean {
     return !useOfflineStatus().isOnline;
 }
+
+/**
+ * For a form that sends back everything it was filled with: it must not open on
+ * a copy either, or saving would undo what changed elsewhere since.
+ */
+export function useEditLocked(): boolean {
+    const { isOnline, cachedAt } = useOfflineStatus();
+
+    return !isOnline || cachedAt !== null;
+}

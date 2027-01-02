@@ -847,7 +847,7 @@ describe('service worker', () => {
             expect(fetchMock).not.toHaveBeenCalledWith('/build/assets/app.js');
         });
 
-        it('matches the page files of the six main views and the shell', () => {
+        it('matches the page files of the main views and the shell', () => {
             const pages = globSync('resources/js/pages/**/*.tsx', {
                 cwd: resolve(__dirname, '../..'),
             }).filter((path) => !path.endsWith('.test.tsx'));
@@ -859,10 +859,13 @@ describe('service worker', () => {
                 [
                     'Accounts/Index',
                     'Accounts/Show',
+                    'budgets/index',
+                    'budgets/show',
                     'cashflow/index',
                     'dashboard',
                     'forecast/index',
                     'offline',
+                    'savings-goals/show',
                     'transactions/index',
                 ].map((name) => `/build/resources/js/pages/${name}.tsx`),
             );

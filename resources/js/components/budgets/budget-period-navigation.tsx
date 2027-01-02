@@ -2,6 +2,7 @@ import { show } from '@/actions/App/Http/Controllers/BudgetController';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { useLocale } from '@/hooks/use-locale';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { Budget, BudgetPeriod } from '@/types/budget';
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
@@ -22,6 +23,8 @@ export function BudgetPeriodNavigation({
     nextPeriod,
 }: BudgetPeriodNavigationProps) {
     const locale = useLocale();
+    // Few periods have a copy, and looking for one would leave the budget.
+    const isReadOnly = useReadOnly();
 
     const periodLabel = (() => {
         const start = formatDate(
@@ -59,7 +62,7 @@ export function BudgetPeriodNavigation({
                 variant="outline"
                 size="icon"
                 onClick={handlePrevious}
-                disabled={!previousPeriod}
+                disabled={!previousPeriod || isReadOnly}
                 aria-label={__('Previous period')}
             >
                 <ChevronLeft className="size-4" />
@@ -76,7 +79,7 @@ export function BudgetPeriodNavigation({
                 variant="outline"
                 size="icon"
                 onClick={handleNext}
-                disabled={!nextPeriod}
+                disabled={!nextPeriod || isReadOnly}
                 aria-label={__('Next period')}
             >
                 <ChevronRight className="size-4" />

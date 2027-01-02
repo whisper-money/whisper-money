@@ -9,6 +9,7 @@ import { announceCopyReplaced, announcePageRefreshed } from '../page-refresh';
 import { readStoredValue, writeStoredValue } from '../safe-storage';
 import { wasUnattended } from '../unattended-requests';
 import {
+    getOfflineStatus,
     isServerDown,
     pathAndQuery,
     setBrowserOnline,
@@ -23,6 +24,7 @@ import {
     describesSameData,
     fillDeferredPropsFromShownPage,
     isKeptView,
+    isPlainPageVisit,
     JSON_COMPONENT,
     OFFLINE_COMPONENT,
     PageCache,
@@ -73,22 +75,6 @@ const UP_TO_TODAY_PATHS =
 
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
-
-/**
- * Pages that draw the user's money and may be refreshed under them. Not the
- * rest: some hold a form or a step half done, and some act on being asked for.
- */
-const REFRESHABLE_COMPONENTS = new Set([
-    'dashboard',
-    'cashflow/index',
-    'forecast/index',
-    'transactions/index',
-    'Accounts/Index',
-    'Accounts/Show',
-    'budgets/index',
-    'budgets/show',
-    'savings-goals/show',
-]);
 
 const dexieBackend: PageCacheBackend = {
     loadForUser: (userId) =>
@@ -497,10 +483,9 @@ function catchUpWith(changedAt: number): void {
 }
 
 function refreshWithNews(): void {
-    if (
-        currentPage === null ||
-        !REFRESHABLE_COMPONENTS.has(currentPage.component)
-    ) {
+    // Not the rest: some hold a form or a step half done, and some act on being
+    // asked for.
+    if (currentPage === null || !isKeptView(currentPage.component)) {
         return;
     }
 
@@ -790,6 +775,38 @@ export async function openFromDevice(page: Page | null): Promise<Page | null> {
 }
 
 /**
+ * Opens the page that says a screen needs a connection, with the ones that do
+ * not, instead of a visit that could only fail. Returns false to stop it.
+ */
+function openOfflinePage(visit: PendingVisit): false | void {
+    const page = currentPage;
+
+    if (
+        page === null ||
+        // Not `navigator.onLine`, which is wrong both ways (connection-recovery).
+        getOfflineStatus().isOnline ||
+        !isPlainPageVisit(visit) ||
+        pathAndQuery(visit.url) === pathAndQuery(page.url) ||
+        // Our own refresh of the copy standing in for it, which stays.
+        pathAndQuery(visit.url) === requestedUrl
+    ) {
+        return;
+    }
+
+    visits.delete(visit.id);
+    router.push({
+        component: OFFLINE_COMPONENT,
+        url: pathAndQuery(visit.url),
+        props: (current) => ({
+            ...current,
+            views: pageCache.keptViews(page),
+        }),
+    });
+
+    return false;
+}
+
+/**
  * Drops the copy on screen after it crashed the page, so that opening the view
  * again does not repeat it: it may be from before a deploy.
  */
@@ -1016,7 +1033,7 @@ export function installOfflinePageCache(): void {
         );
 
         if (entry === null) {
-            return;
+            return openOfflinePage(visit);
         }
 
         // Inertia's instant visit: it renders this page, then sends the

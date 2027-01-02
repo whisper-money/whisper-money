@@ -18,6 +18,16 @@ const CACHED_COMPONENTS = new Set([
     'transactions/index',
     'Accounts/Index',
     'Accounts/Show',
+    'budgets/index',
+    'budgets/show',
+    'savings-goals/show',
+]);
+
+/** Each opened from the list it is in, not on its own. */
+const DETAIL_COMPONENTS = new Set([
+    'Accounts/Show',
+    'budgets/show',
+    'savings-goals/show',
 ]);
 
 /**
@@ -29,6 +39,9 @@ const EDITED_COMPONENTS = new Set([
     'forecast/index',
     'transactions/index',
     'Accounts/Show',
+    'budgets/index',
+    'budgets/show',
+    'savings-goals/show',
 ]);
 
 /** The view that pages and filters its rows on the server, by its URL. */
@@ -63,7 +76,7 @@ const DISMISSIBLE_PROPS = new Set([
  * How many pages one user keeps. The newest page of each main view always
  * stays, so a run of filtered URLs cannot push the dashboard out.
  */
-export const PAGE_CACHE_LIMIT = 30;
+export const PAGE_CACHE_LIMIT = 60;
 
 /**
  * How many JSON answers one user keeps, apart from the pages so neither pushes
@@ -195,6 +208,11 @@ export function shouldStorePage(page: Page): boolean {
     }
 
     if (Object.keys(page.props.errors ?? {}).length > 0 || hasFlash(page)) {
+        return false;
+    }
+
+    // A new budget still looking for its transactions, which the page waits for.
+    if (getPath(page.props, 'currentPeriod.processing_historical') === true) {
         return false;
     }
 
@@ -615,8 +633,7 @@ export class PageCache {
             const copy =
                 copies.find(({ url }) => !url.includes('?')) ?? copies[0];
 
-            // An account is reached from the list of them.
-            return copy === undefined || component === 'Accounts/Show'
+            return copy === undefined || DETAIL_COMPONENTS.has(component)
                 ? []
                 : [{ component, url: copy.url }];
         });

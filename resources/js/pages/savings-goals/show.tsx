@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/stat-tile';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
+import { useEditLocked, useReadOnly } from '@/hooks/use-read-only';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { BreadcrumbItem } from '@/types';
 import { Account, Bank } from '@/types/account';
@@ -91,6 +92,8 @@ export default function SavingsGoalShow({
     autoTagAccounts,
 }: Props) {
     const locale = useLocale();
+    const isReadOnly = useReadOnly();
+    const isEditLocked = useEditLocked();
     const [linkOpen, setLinkOpen] = useState(false);
     const [countingOpen, setCountingOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
@@ -195,6 +198,7 @@ export default function SavingsGoalShow({
                                     {savingsGoal.kind === 'one_off' && (
                                         <Button
                                             variant="outline"
+                                            disabled={isEditLocked}
                                             onClick={() =>
                                                 setCountingOpen(true)
                                             }
@@ -203,17 +207,22 @@ export default function SavingsGoalShow({
                                             {__('Change how we count')}
                                         </Button>
                                     )}
-                                    <Button onClick={() => setLinkOpen(true)}>
+                                    <Button
+                                        disabled={isEditLocked}
+                                        onClick={() => setLinkOpen(true)}
+                                    >
                                         {__('Link transactions')}
                                     </Button>
                                     <Button
                                         variant="outline"
+                                        disabled={isEditLocked}
                                         onClick={() => setEditOpen(true)}
                                     >
                                         {__('Edit')}
                                     </Button>
                                     <Button
                                         variant="outline"
+                                        disabled={isReadOnly}
                                         onClick={() => setArchiveOpen(true)}
                                     >
                                         {__('Archive')}
@@ -233,6 +242,7 @@ export default function SavingsGoalShow({
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     <DropdownMenuItem
+                                        disabled={isReadOnly}
                                         onClick={() => setDeleteOpen(true)}
                                         variant="destructive"
                                     >

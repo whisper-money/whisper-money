@@ -122,6 +122,17 @@ describe('shouldStorePage', () => {
         ).toBe(false);
     });
 
+    it('waits for a new budget to find its transactions', () => {
+        const budget = (processing_historical: boolean) =>
+            makePage(
+                { component: 'budgets/show', url: '/budgets/1' },
+                { currentPeriod: { processing_historical } },
+            );
+
+        expect(shouldStorePage(budget(true))).toBe(false);
+        expect(shouldStorePage(budget(false))).toBe(true);
+    });
+
     it('skips rescued deferred props, errors, flash and other pages', () => {
         const complete = { netWorth: [], spending: 0 };
 

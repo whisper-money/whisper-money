@@ -1,5 +1,6 @@
 import { AiSparkleIcon } from '@/components/ui/ai-sparkle-icon';
 import { Button } from '@/components/ui/button';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { cn } from '@/lib/utils';
 import { __ } from '@/utils/i18n';
 import { ChevronRight, X } from 'lucide-react';
@@ -19,6 +20,8 @@ export function AiConsentBanner({
     onEnable: () => void;
     onDismiss: () => void;
 }) {
+    const isDisabled = useReadOnly() || isSaving;
+
     return (
         <div
             className={cn(
@@ -44,7 +47,7 @@ export function AiConsentBanner({
             <div className="flex items-center gap-2">
                 <Button
                     onClick={onDismiss}
-                    disabled={isSaving}
+                    disabled={isDisabled}
                     className="opacity-20 transition-all duration-300 hover:opacity-100"
                     variant="ghost"
                     size="icon"
@@ -54,7 +57,7 @@ export function AiConsentBanner({
                 </Button>
                 <Button
                     onClick={onEnable}
-                    disabled={isSaving}
+                    disabled={isDisabled}
                     variant="secondary"
                     className="max-w-[calc(var(--spacing)_*_86)] bg-white px-6! dark:bg-white/10"
                 >

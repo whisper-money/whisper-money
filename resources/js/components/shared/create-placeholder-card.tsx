@@ -1,4 +1,5 @@
 import { Card, CardContent } from '@/components/ui/card';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
 import { ComponentProps } from 'react';
@@ -12,16 +13,22 @@ import { ComponentProps } from 'react';
  * it in an `asChild` trigger — a Radix `DialogTrigger` or `DropdownMenuTrigger`
  * hands the child its onClick and ref, and swallowing them leaves a card that
  * looks right and opens nothing.
+ *
+ * Creating needs the server, so offline it can't be clicked.
  */
 export function CreatePlaceholderCard({
     children,
     className,
     ...props
 }: ComponentProps<'div'>) {
+    const isReadOnly = useReadOnly();
+
     return (
         <Card
+            aria-disabled={isReadOnly || undefined}
             className={cn(
                 'cursor-pointer opacity-50 transition-opacity duration-200 hover:opacity-100',
+                isReadOnly && 'pointer-events-none opacity-25',
                 className,
             )}
             {...props}
