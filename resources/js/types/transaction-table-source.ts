@@ -9,8 +9,7 @@ import { type Dispatch, type SetStateAction } from 'react';
 export interface TransactionTablePagination {
     /** How many rows the table draws. */
     displayedCount: number;
-    /** How many rows there are in all, when the source knows. */
-    total?: number;
+    /** The whole count, number included: "25 of 60 transactions total". */
     rowCountLabel: string;
     hasMore: boolean;
     isLoadingMore: boolean;

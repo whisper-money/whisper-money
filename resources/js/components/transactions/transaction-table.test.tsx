@@ -93,7 +93,7 @@ function source(
         daySummaryOf: () => ({ count: 0, total: { status: 'pending' } }),
         pagination: {
             displayedCount: 2,
-            rowCountLabel: 'transactions loaded',
+            rowCountLabel: '2 transactions loaded',
             hasMore: true,
             isLoadingMore: false,
             loadMore: vi.fn(),

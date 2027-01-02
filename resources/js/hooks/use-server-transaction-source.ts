@@ -371,7 +371,12 @@ export function useServerTransactionSource({
         daySummaryOf,
         pagination: {
             displayedCount: allTransactions.length,
-            rowCountLabel: __('transactions loaded'),
+            rowCountLabel:
+                allTransactions.length === 1
+                    ? __('1 transaction loaded')
+                    : __(':count transactions loaded', {
+                          count: allTransactions.length,
+                      }),
             hasMore: nextCursor !== null,
             isLoadingMore,
             loadMore,
