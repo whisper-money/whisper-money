@@ -600,9 +600,10 @@ function HistorySkeleton() {
 
 /**
  * The body of one opened charge, under its heading: the concept it was linked
- * to by itself, if it was lately, its kind controls, what it cost over the last 12 months (tiles and a bar a month), the concepts it
- * is made of when there are several and the transactions it was detected from,
- * with a way to add others.
+ * to by itself, if it was lately, its kind controls, what it cost over the last
+ * 12 months (tiles and a bar a month), the concepts it is made of when there
+ * are several and the transactions it was detected from, with a way to add
+ * others.
  */
 export function RecurringChargeDetail({
     charge,
