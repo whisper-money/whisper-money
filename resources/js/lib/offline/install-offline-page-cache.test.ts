@@ -797,6 +797,80 @@ describe('installOfflinePageCache', () => {
             },
         );
 
+        describe('as the copy of another filter', () => {
+            async function openFiltered() {
+                const app = await installWith(transactions);
+                const opened = await app.open(
+                    shell('offline', '/transactions?search=x'),
+                );
+                await app.fill(opened);
+                app.emit('navigate', { page: opened, type: 'initial' });
+
+                return app;
+            }
+
+            const lastVisit = ({
+                router,
+            }: Awaited<ReturnType<typeof install>>) =>
+                router.visit.mock.lastCall as [string, Record<string, unknown>];
+
+            it.each([
+                ['the user comes back', true],
+                ['the connection does', false],
+            ])('still asks for the one wanted when %s', async (_, isNews) => {
+                const app = await openFiltered();
+                // The first request found no connection.
+                app.router.visit.mock.calls[0][1].onFinish({
+                    cancelled: false,
+                    interrupted: false,
+                });
+
+                if (isNews) {
+                    app.refreshShownPage();
+                } else {
+                    window.dispatchEvent(new Event('online'));
+                }
+
+                expect(app.router.visit).toHaveBeenCalledTimes(2);
+                expect(lastVisit(app)[0]).toBe('/transactions?search=x');
+                expect(lastVisit(app)[1]).toMatchObject({
+                    preserveState: false,
+                });
+            });
+
+            it('asks for the page on screen once the answer has landed', async () => {
+                const app = await openFiltered();
+                const fresh = page(
+                    'transactions/index',
+                    '/transactions?search=x',
+                );
+                app.emit('before', { visit: visit('fresh', fresh.url) });
+                window.history.replaceState(null, '', fresh.url);
+                app.emit('success', { page: fresh, visitId: 'fresh' });
+                window.history.replaceState(null, '', '/transactions?search=y');
+
+                app.refreshShownPage();
+
+                expect(lastVisit(app)[0]).toMatch(/search=y$/);
+                expect(lastVisit(app)[1]).toMatchObject({
+                    preserveState: true,
+                });
+            });
+
+            it('forgets it when the user goes somewhere else', async () => {
+                const app = await openFiltered();
+                window.history.replaceState(null, '', '/dashboard');
+                app.emit('navigate', {
+                    page: page('dashboard', '/dashboard'),
+                    type: 'visit',
+                });
+
+                app.refreshShownPage();
+
+                expect(lastVisit(app)[0]).toMatch(/\/dashboard$/);
+            });
+        });
+
         it('says there is no copy, and which views have one', async () => {
             const { open, rows, status } = await installWith(
                 dashboardRow(),

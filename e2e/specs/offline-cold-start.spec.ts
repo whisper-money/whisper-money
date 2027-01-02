@@ -351,6 +351,26 @@ test('opens a view under a filter nobody kept as the copy there is, until the se
     }
 });
 
+test('ends on the filter asked for when the connection comes back to the copy of another', async ({
+    page,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[3]);
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    const reopened = await coldStart(page, '/transactions?search=nothing');
+    await see(reopened, 'Corner shop');
+    await expect(reopened.getByText(/data from/)).toBeVisible();
+
+    await reopened.context().setOffline(false);
+    await expect(reopened.getByText('Corner shop')).toHaveCount(0);
+    expect(new URL(reopened.url()).search).toBe('?search=nothing');
+});
+
 /** Marks an element, to tell later whether the page is still the same one. */
 async function markMounted(page: Page, selector: string): Promise<void> {
     await page

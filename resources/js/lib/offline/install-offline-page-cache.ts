@@ -221,16 +221,16 @@ let initialFill: { cachedAt: number; props: string[] } | null = null;
  */
 let isAwaitingServer = false;
 
-/** What {@link openFromDevice} was asked for, if it opened another copy. */
+/**
+ * What {@link openFromDevice} was asked for, if it opened another copy: every
+ * refresh asks for it until it lands or the user goes somewhere else.
+ */
 let requestedUrl: string | null = null;
 
 /** The last session stored, to write it again only when it changes. */
 let storedSession = '';
 
 interface Refresh {
-    /** The page on screen, unless something else was asked for. */
-    url?: string;
-    preserveState: boolean;
     /** Asked for by {@link refreshShownPage}: the user did nothing, so it may not show. */
     isNews: boolean;
     /** Cancels its request while one is in flight. */
@@ -437,22 +437,16 @@ function markFresh(page: Page): void {
  * Asks the server for the page on screen. A full, synchronous visit rather
  * than `router.reload()`: a 409 after a deploy reloads the app, which Inertia
  * skips for async visits. The page stays mounted, with its filters, selection
- * and scroll, and hears of it through `useCopyReplaced()`; without
- * `preserveState` it starts over. Offline it fails quietly
- * (failed-navigation-toast).
+ * and scroll, and hears of it through `useCopyReplaced()`; it starts over only
+ * for another month or filter than the copy's ({@link requestedUrl}). Offline
+ * it fails quietly (failed-navigation-toast).
  *
  * Never under something the user is typing: it waits until they are done, and
  * a request already in flight when they start is dropped and sent again then.
  */
-function revalidate({
-    url,
-    preserveState = true,
-    isNews = false,
-}: Partial<Pick<Refresh, 'url' | 'preserveState' | 'isNews'>> = {}): void {
+function revalidate(isNews = false): void {
     dropRefresh();
     refresh = {
-        url,
-        preserveState,
         isNews,
         cancel: null,
         stopWatching: watchUserEditing(advanceRefresh),
@@ -466,7 +460,6 @@ function revalidate({
  */
 function adoptOpeningVisit(id: string): void {
     refresh = {
-        preserveState: true,
         isNews: false,
         cancel: () => {
             if (visits.has(id)) {
@@ -511,11 +504,7 @@ function refreshWithNews(): void {
         return;
     }
 
-    // One already waiting to remount the page has its own reasons to.
-    revalidate({
-        preserveState: refresh?.preserveState ?? true,
-        isNews: true,
-    });
+    revalidate(true);
 }
 
 function dropRefresh(): void {
@@ -558,12 +547,13 @@ function advanceRefresh(): void {
     }
 
     const wasCopy = isCopyOnScreen;
+    const preserveState = requestedUrl === null;
     current.openingVisitId = undefined;
     current.missedSave = false;
 
-    router.visit(current.url ?? window.location.href, {
+    router.visit(requestedUrl ?? window.location.href, {
         preserveScroll: true,
-        preserveState: current.preserveState,
+        preserveState,
         replace: true,
         onCancelToken: ({ cancel }) => {
             current.cancel = cancel;
@@ -575,7 +565,7 @@ function advanceRefresh(): void {
 
             succeeded = true;
 
-            if (current.preserveState && (current.isNews || !wasCopy)) {
+            if (preserveState && (current.isNews || !wasCopy)) {
                 announcePageRefreshed(props, wasCopy);
             }
         },
@@ -616,18 +606,6 @@ function forgetPageVisits(): void {
 
 function isPageVisitInFlight(): boolean {
     return [...visits.values()].some((visit) => !visit.async);
-}
-
-/** Right after entering the app. */
-function revalidateFirstPage(): void {
-    if (requestedUrl !== null) {
-        // Another month or filter than the copy's: the page starts over.
-        revalidate({ url: requestedUrl, preserveState: false });
-
-        return;
-    }
-
-    revalidate();
 }
 
 /**
@@ -962,7 +940,7 @@ async function revalidateServiceWorkerPage(
         markShownFromCache(page, entry.cached_at);
     }
 
-    revalidateFirstPage();
+    revalidate();
 }
 
 /**
@@ -994,8 +972,8 @@ export function installOfflinePageCache(): void {
 
         if (staleProps.size > 0) {
             forgetPageVisits();
-            // One for news must not turn into one that remounts the page.
-            revalidate(refresh?.isNews ? refresh : undefined);
+            // One for news stays one: the page hears of it, and not of a failure.
+            revalidate(refresh?.isNews);
         } else {
             catchUpWith(newsAt);
         }
@@ -1055,6 +1033,10 @@ export function installOfflinePageCache(): void {
             visitId === undefined ? undefined : cachedRenders.get(visitId);
         const restoredCachedAt = cachedOnScreen.get(pathAndQuery(page.url));
 
+        if (!isFirst) {
+            requestedUrl = null;
+        }
+
         isFirstNavigate = false;
         dropRefresh();
         currentPage = page;
@@ -1074,7 +1056,7 @@ export function installOfflinePageCache(): void {
             markShownFromCache(page, initialFill.cachedAt, initialFill.props);
 
             if (swCachedAt !== null || isAwaitingServer) {
-                revalidateFirstPage();
+                revalidate();
             }
 
             return;
@@ -1082,7 +1064,7 @@ export function installOfflinePageCache(): void {
 
         if (isFirst && isAwaitingServer && initialFill !== null) {
             markShownFromCache(page, initialFill.cachedAt);
-            revalidateFirstPage();
+            revalidate();
 
             return;
         }
@@ -1168,6 +1150,11 @@ export function installOfflinePageCache(): void {
         // still reports success with the page on screen.
         if (visit.async && pathname(visit.url) !== pathname(page.url)) {
             return;
+        }
+
+        // It landed, or the user has filtered the copy meanwhile.
+        if (!visit.async && visit.method === 'get') {
+            requestedUrl = null;
         }
 
         const landed =
