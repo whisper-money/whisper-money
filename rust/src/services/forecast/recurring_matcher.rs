@@ -54,7 +54,6 @@ const GENERIC_WORDS: &[&str] = &[
     "transferencias",
     "transf",
     "traspaso",
-    "bizum",
     "cuota",
     "cuotas",
     "factura",
@@ -98,8 +97,14 @@ const GENERIC_WORDS: &[&str] = &[
     "cajero",
     "movimiento",
     "contactless",
+    "recurrente",
+    "recurrentes",
     "españa",
     "espana",
+    "madrid",
+    "barcelona",
+    "valencia",
+    "sevilla",
     // English
     "payment",
     "payments",
@@ -145,6 +150,13 @@ const GENERIC_WORDS: &[&str] = &[
     "mastercard",
     "maestro",
     "paypal",
+    "sumup",
+    "stripe",
+    "klarna",
+    "zettle",
+    "square",
+    "redsys",
+    "bizum",
     "http",
     "https",
     "spain",
@@ -162,6 +174,12 @@ const GENERIC_WORDS: &[&str] = &[
     "facture",
     "prelevement",
     "prélèvement",
+    "prelevements",
+    "prélèvements",
+    "crédit",
+    "débit",
+    "récurrent",
+    "recurrent",
     "virement",
     "abonnement",
     "abonnements",
@@ -177,6 +195,7 @@ const GENERIC_WORDS: &[&str] = &[
     "frais",
     "magasin",
     "assurance",
+    "paris",
     "pour",
     "avec",
 ];
@@ -237,6 +256,9 @@ struct Pair<'a> {
     concept: Concept,
     first: &'a Transaction,
     days_off: i64,
+    /// Whether the charge had time to arrive under its own name. Until then it only makes the
+    /// others doubtful.
+    is_overdue: bool,
     shares_word: bool,
 }
 
@@ -292,9 +314,6 @@ fn pairs<'a>(history: &'a History, rejections: &Rejections, today: Date) -> Vec<
             continue;
         };
         let last = *paid.last().expect("a charge has payments");
-        if due.saturating_add(GRACE_DAYS.days()) > today {
-            continue;
-        }
         let fitting: Vec<(&str, &[&Transaction])> = arrivals
             .iter()
             .map(|(key, (fingerprint, arrived))| (key, fingerprint.as_str(), arrived.as_slice()))
@@ -323,6 +342,7 @@ fn pairs<'a>(history: &'a History, rejections: &Rejections, today: Date) -> Vec<
                 },
                 first,
                 days_off: days_between(due, first.transaction_date),
+                is_overdue: due.saturating_add(GRACE_DAYS.days()) <= today,
                 shares_word: own
                     .iter()
                     .any(|own| share_a_distinctive_word(own, fingerprint, &others)),
@@ -393,7 +413,8 @@ fn sort_out(pairs: &[Pair<'_>], not_recurring: &HashSet<String>) -> Matches {
     let mut matches = Matches::default();
     let mut doubtful: Vec<(&Pair<'_>, RecurringSuggestionReason)> = Vec::new();
     for pair in pairs {
-        if not_recurring.contains(&pair.charge.key()) || not_recurring.contains(&pair.concept.key()) {
+        if !pair.is_overdue || not_recurring.contains(&pair.charge.key()) || not_recurring.contains(&pair.concept.key())
+        {
             continue;
         }
         let has_rivals = pairs.iter().any(|other| pair.competes_with(other));

@@ -16,7 +16,7 @@ use crate::enums::{
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, ForecastRecurringKind, ForecastRecurringLink, ForecastRecurringView, Transaction, User};
 use crate::services::forecast::calendar::{month_key, month_start};
-use crate::services::forecast::recurring_links::{self, Concept, RecurringLinks};
+use crate::services::forecast::recurring_links::{self, Concept, RecurringLinks, Rejections};
 use crate::services::forecast::recurring_matcher::{self, RecurringSuggestion};
 use crate::services::forecast::suggestions::{
     ForecastCandidate, annual, build, days_between, fingerprint_of, groups, has_stopped, name,
@@ -114,7 +114,7 @@ struct Kept {
 ///
 /// # Errors
 ///
-/// Fails when the charges can't be worked out or kept, or a concept linked.
+/// Fails when the charges can't be worked out or kept.
 pub async fn kept(user: &User, space_id: Uuid) -> laravel::Result<Vec<RecurringCharge>> {
     Ok(kept_with_suggestions(user, space_id).await?.charges)
 }
@@ -141,7 +141,11 @@ async fn work_out(user: &User, space_id: Uuid) -> laravel::Result<Kept> {
     let mut matches = recurring_matcher::find(user, space_id, &history, today).await?;
     let mut linked = false;
     for (charge, concept) in &matches.automatic {
-        linked |= recurring_links::link(user, space_id, charge, concept, RecurringLinkSource::Auto).await?;
+        match recurring_links::link(user, space_id, charge, concept, RecurringLinkSource::Auto).await {
+            Ok(made) => linked |= made,
+            // The charges can be read without it, and the next time it is tried again.
+            Err(error) => laravel::report(error),
+        }
     }
     if linked {
         history = History::of_space(user.id, space_id, today).await?;
@@ -508,8 +512,8 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
         .into_iter()
         .filter(|charge| account_names.contains_key(&charge.account_id))
         .partition(|charge| is_dismissed(&charge.key));
-    // Dismissing a charge doesn't forget what is kept.
-    let suggestions: Vec<Value> = suggestions
+    let suggestions: Vec<Value> = still_open(user.id, space_id, suggestions)
+        .await?
         .iter()
         .filter(|suggestion| !is_dismissed(&suggestion.charge.key()) && !is_dismissed(&suggestion.concept.key()))
         .filter_map(|suggestion| {
@@ -579,6 +583,34 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
     }))
 }
 
+/// The suggestions without the ones answered, or whose payment was deleted, since they were kept.
+async fn still_open(
+    user_id: Uuid,
+    space_id: Uuid,
+    mut suggestions: Vec<RecurringSuggestion>,
+) -> laravel::Result<Vec<RecurringSuggestion>> {
+    if suggestions.is_empty() {
+        return Ok(suggestions);
+    }
+    let links = RecurringLinks::of_space(user_id, space_id).await?;
+    let rejections = Rejections::of_space(user_id, space_id).await?;
+    let ids: Vec<Uuid> = suggestions.iter().map(|suggestion| suggestion.transaction_id).collect();
+    let payments: HashSet<Uuid> = Transaction::query()
+        .filter(Transaction::id.is_in(ids) & Transaction::not_deleted())
+        .pluck(Transaction::id)
+        .await?
+        .into_iter()
+        .collect();
+    suggestions.retain(|suggestion| {
+        let (charge, concept) = (suggestion.charge.key(), suggestion.concept.key());
+        payments.contains(&suggestion.transaction_id)
+            && links.root_key(&concept) == concept
+            && !rejections.has(&links, &charge, &concept)
+    });
+
+    Ok(suggestions)
+}
+
 /// The concept last linked to each charge by itself, by the charge's key, while it is news.
 async fn changed_concepts(
     user_id: Uuid,
@@ -597,7 +629,7 @@ async fn changed_concepts(
             continue;
         };
         let since = Transaction::query()
-            .filter(Transaction::id.is_in(charge.transaction_ids.clone()))
+            .filter(Transaction::id.is_in(charge.transaction_ids.clone()) & Transaction::not_deleted())
             .get()
             .await?
             .iter()

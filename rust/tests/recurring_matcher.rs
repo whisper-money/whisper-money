@@ -256,6 +256,41 @@ async fn two_charges_reworded_at_once_are_never_linked(app: Application) -> lara
     Ok(())
 }
 
+/// One due two days later may still be the one that was reworded.
+#[laravel::test]
+async fn a_charge_that_may_still_arrive_makes_the_others_doubtful(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    paid_until_december(&world, -2999, "GIMNASIO").await?;
+    for month in MONTHS {
+        pay(&world.account, &format!("{month}-04"), -2999, OLD).await?;
+    }
+    pay(&world.account, "2027-01-02", -2999, NEW).await?;
+
+    travel(&app, "2027-01-05")?;
+    assert_left_alone(&world, "the 5th").await?;
+    travel(&app, "2027-01-08")?;
+    assert_eq!(suggestions(&fresh_panel(&world).await?)[0]["chargeName"], OLD);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_question_about_a_deleted_payment_is_dropped(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    paid_until_december(&world, -2999, OLD).await?;
+    let payment = pay(&world.account, "2027-01-02", -2999, "ALPHABET").await?;
+    travel(&app, "2027-01-06")?;
+    assert_eq!(suggestions(&world.panel().await?).len(), 1);
+
+    app.delete(format!("/transactions/{}", payment.id))
+        .acting_as(&world.user)
+        .await;
+
+    assert_eq!(world.panel().await?["suggestions"], json!([]));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn a_charge_gets_one_question_at_most(app: Application) -> laravel::Result<()> {
     let world = world(&app).await?;
@@ -276,7 +311,7 @@ async fn a_charge_gets_one_question_at_most(app: Application) -> laravel::Result
 #[laravel::test]
 async fn an_ordinary_purchase_is_never_linked_and_hardly_ever_asked_about(app: Application) -> laravel::Result<()> {
     for (day, amount, description, asks) in [
-        // Only words every charge has.
+        // Only words any charge may have.
         ("2027-01-02", -2999, "Pago en LIBRERIA CENTRAL", true),
         ("2027-01-02", -2999, "Compra tarjeta ZAPATERIA", true),
         ("2027-01-06", -2999, "Pago en LIBRERIA CENTRAL", false),
