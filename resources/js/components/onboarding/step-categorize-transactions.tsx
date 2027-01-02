@@ -1,3 +1,4 @@
+import { AutomateCategorizationDialog } from '@/components/automation-rules/automate-categorization-dialog';
 import { AutomationRulesDialog } from '@/components/automation-rules/automation-rules-dialog';
 import { PostSaveApplyRulePrompt } from '@/components/automation-rules/post-save-apply-rule-prompt';
 import { StepButton } from '@/components/onboarding/step-button';
@@ -19,6 +20,7 @@ import { type Account, type Bank } from '@/types/account';
 import { type Category } from '@/types/category';
 import { type Transaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
+import { router } from '@inertiajs/react';
 import { Check, Settings2, SkipForward } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -60,10 +62,14 @@ export function StepCategorizeTransactions({
         setSearchValue,
         rulesDialogOpen,
         setRulesDialogOpen,
+        automateDialogOpen,
+        automateCandidate,
         categorizedCount,
         handleCategorySelect,
         handleSkip,
         handleRulesDialogClose,
+        handleAutomateDialogOpenChange,
+        handleAutomateSaved,
         commandInputRef,
     } = useCategorizeTransactions({
         categories,
@@ -115,6 +121,14 @@ export function StepCategorizeTransactions({
         setShowRulesHint(false);
         setHasSeenHint(true);
     }, []);
+
+    // "Create rule" on the toast gets there before the hint has been answered,
+    // and makes its point: it would only be in the way of the next one.
+    useEffect(() => {
+        if (automateDialogOpen) {
+            dismissRulesHint();
+        }
+    }, [automateDialogOpen, dismissRulesHint]);
 
     const handleRulesButtonClick = useCallback(() => {
         dismissRulesHint();
@@ -334,7 +348,20 @@ export function StepCategorizeTransactions({
                 open={rulesDialogOpen}
                 onOpenChange={handleRulesDialogCloseWithHint}
             />
-            <PostSaveApplyRulePrompt />
+            <AutomateCategorizationDialog
+                open={automateDialogOpen}
+                candidate={automateCandidate}
+                categories={categories}
+                onOpenChange={handleAutomateDialogOpenChange}
+                onSaved={handleAutomateSaved}
+            />
+            <PostSaveApplyRulePrompt
+                onApplied={() =>
+                    router.reload({
+                        only: ['transactions', 'rulesFiledTransactions'],
+                    })
+                }
+            />
         </StepScreen>
     );
 }

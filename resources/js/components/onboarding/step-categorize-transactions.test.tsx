@@ -30,6 +30,24 @@ vi.mock('@/components/automation-rules/automation-rules-dialog', () => ({
     AutomationRulesDialog: () => null,
 }));
 
+vi.mock('@/components/automation-rules/automate-categorization-dialog', () => ({
+    AutomateCategorizationDialog: ({
+        open,
+        candidate,
+    }: {
+        open: boolean;
+        candidate: {
+            transaction: { description: string };
+            category: { name: string };
+        } | null;
+    }) =>
+        open && candidate ? (
+            <div role="dialog">
+                {candidate.transaction.description} → {candidate.category.name}
+            </div>
+        ) : null,
+}));
+
 vi.mock('@/components/automation-rules/post-save-apply-rule-prompt', () => ({
     PostSaveApplyRulePrompt: () => null,
 }));
@@ -203,6 +221,20 @@ describe('StepCategorizeTransactions gate', () => {
         cleanup();
 
         expect(toast.dismiss.mock.calls).toEqual([['first'], ['last']]);
+    });
+
+    // The button did nothing here: the step never rendered the dialog.
+    it('opens the rule dialog from the confirmation, in place of the rules hint', async () => {
+        renderStep();
+        await act(async () => {});
+        const filed = screen.getByTestId('card').textContent;
+
+        await file();
+        expect(screen.getByText('Got it')).toBeTruthy();
+        act(() => toast.success.mock.calls[0][1].action.onClick());
+
+        expect(screen.getByRole('dialog').textContent).toBe(`${filed} → Food`);
+        expect(screen.queryByText('Got it')).toBeNull();
     });
 });
 
