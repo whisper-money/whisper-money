@@ -154,9 +154,17 @@ pub async fn for_user(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Re
     )
     .await?;
     let links = RecurringLinks::of_space(user_id, space_id).await?;
-    let (groups, legs) = (links.merge(groups(&transactions)), transfers::pair(&transactions));
-    let mut candidates = detect(&groups, &legs, today);
-    candidates.extend(annual(&groups, &legs, today));
+    let (groups, legs) = (groups(&transactions), transfers::pair(&transactions));
+    let repeating = |groups: &[(String, Vec<&Transaction>)]| {
+        let mut candidates = detect(groups, &legs, today);
+        candidates.extend(annual(groups, &legs, today));
+        candidates
+    };
+    let mut candidates = repeating(&links.merge(groups.clone()));
+    let found: HashSet<String> = candidates.iter().map(key_of_candidate).collect();
+    // A linked concept whose later payments don't follow the charge's schedule mustn't take the
+    // charge out of the list, where it is unlinked from.
+    candidates.extend(repeating(&links.apart(groups, &found)));
     let by_id: HashMap<Uuid, &Transaction> = transactions
         .iter()
         .map(|transaction| (transaction.id, transaction))
@@ -197,7 +205,7 @@ fn charge_of(
             .collect(),
     );
     let yearly = amount * i64::from(candidate.frequency.per_year().unwrap_or(0));
-    let key = RecurringCharge::key_of(candidate.account_id, &candidate.identity());
+    let key = key_of_candidate(candidate);
 
     RecurringCharge {
         name: original_name(candidate, by_id, &links.into_charge(&key)).unwrap_or_else(|| candidate.name.clone()),
@@ -214,6 +222,10 @@ fn charge_of(
         next_charge_on: candidate.next_date,
         transaction_ids: candidate.transaction_ids.clone(),
     }
+}
+
+fn key_of_candidate(candidate: &ForecastCandidate) -> String {
+    RecurringCharge::key_of(candidate.account_id, &candidate.identity())
 }
 
 /// What a charge with linked concepts is called: as its own latest payment, or as it was when the

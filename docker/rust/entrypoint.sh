@@ -81,9 +81,11 @@ fi
 
 if [ "$RUN_MIGRATIONS" = true ]; then
     echo "Running migrations..."
-    app migrate --force
-    # It doesn't run the 0.x migrations: a database an older 0.x left would fail query by query.
+    # It doesn't run the 0.x migrations: on a database an older 0.x left, a migration may fail, and
+    # so would the app, query by query.
+    app migrate --force || migrated=false
     app schema:check || fail "The database is from an older 0.x. Start ghcr.io/whisper-money/whisper-money:v0.2.16-production on it once, which migrates it, and then this image (README.md, \"Upgrading from 0.x\")."
+    [ "${migrated:-true}" = true ] || fail "The migrations failed."
 else
     echo "Checking the schema (RUN_MIGRATIONS=false)..."
     # `schema:check` compares the migrations of the baseline dump; `migrate:status` lists the ones

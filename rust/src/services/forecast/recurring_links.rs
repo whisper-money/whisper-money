@@ -5,7 +5,7 @@
 //! A charge can itself be linked to another, so the links make trees: [`RecurringLinks`] resolves
 //! every concept to the root, and unlinking one gives back whatever had been linked to it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use laravel::db;
@@ -138,6 +138,26 @@ impl RecurringLinks {
 
         merged
     }
+
+    /// The groups, as they came, of the charges with linked concepts that aren't in `found`.
+    #[must_use]
+    pub fn apart<'a>(
+        &self,
+        mut groups: Vec<(String, Vec<&'a Transaction>)>,
+        found: &HashSet<String>,
+    ) -> Vec<(String, Vec<&'a Transaction>)> {
+        groups.retain(|(fingerprint, charges)| {
+            if self.0.is_empty() || fingerprint.is_empty() || charges[0].amount > 0 {
+                return false;
+            }
+            let key = RecurringCharge::key_of(charges[0].account_id, fingerprint);
+            let root = self.root_key(&key);
+
+            !found.contains(root) && self.0.iter().any(|link| link.charge_key == root)
+        });
+
+        groups
+    }
 }
 
 /// The charge would stop being one with the concept's payments in it.
@@ -203,14 +223,9 @@ async fn store_link(
 ) -> laravel::Result<bool> {
     let links = RecurringLinks::of_space(user.id, space_id).await?;
     let (charge_key, concept_key) = (charge.key(), concept.key());
-    let root = match links.link_to_root(&charge_key) {
-        Some(link) => Concept {
-            account_id: link.account_id,
-            fingerprint: link.charge_fingerprint.clone(),
-            name: link.charge_name.clone(),
-        },
-        None => charge.clone(),
-    };
+    let root = links
+        .link_to_root(&charge_key)
+        .map_or_else(|| charge.clone(), charge_of);
     let root_key = root.key();
     if links.root_key(&concept_key) == root_key {
         return Ok(true);
@@ -218,7 +233,7 @@ async fn store_link(
 
     let current = links.link_of(&concept_key);
     if source == RecurringLinkSource::Auto
-        && (current.is_some() || is_rejected(user.id, space_id, &root_key, &concept_key).await?)
+        && (current.is_some() || is_rejected(user.id, space_id, &links, &root_key, &concept_key).await?)
     {
         return Ok(false);
     }
@@ -229,24 +244,73 @@ async fn store_link(
     store(user.id, space_id, &root, concept, RecurringLinkStatus::Linked, source).await?;
 
     let charges = recurring::for_user(user.id, space_id, user.local_today()).await?;
-    if !charges.iter().any(|charge| charge.key == root_key) {
+    let paid = match charges.into_iter().find(|charge| charge.key == root_key) {
+        Some(charge) => {
+            Transaction::query()
+                .filter(Transaction::id.is_in(charge.transaction_ids))
+                .get()
+                .await?
+        }
+        None => Vec::new(),
+    };
+    if !paid
+        .iter()
+        .any(|payment| fingerprint_of(payment) == concept.fingerprint)
+    {
         return Err(BreaksTheCharge.into());
     }
 
     Ok(true)
 }
 
-async fn is_rejected(user_id: Uuid, space_id: Uuid, charge_key: &str, concept_key: &str) -> laravel::Result<bool> {
-    ForecastRecurringLink::query()
+/// The charge some concept is or was linked to, by its key, whether or not it is still paid.
+///
+/// # Errors
+///
+/// Fails when the links can't be read.
+pub async fn once_linked_charge(user_id: Uuid, space_id: Uuid, charge_key: &str) -> laravel::Result<Option<Concept>> {
+    Ok(ForecastRecurringLink::query()
         .filter(
             ForecastRecurringLink::user_id.eq(user_id)
                 & ForecastRecurringLink::for_space(space_id)
-                & ForecastRecurringLink::charge_key.eq(charge_key)
-                & ForecastRecurringLink::concept_key.eq(concept_key)
+                & ForecastRecurringLink::charge_key.eq(charge_key),
+        )
+        .first()
+        .await?
+        .map(|link| charge_of(&link)))
+}
+
+fn charge_of(link: &ForecastRecurringLink) -> Concept {
+    Concept {
+        account_id: link.account_id,
+        fingerprint: link.charge_fingerprint.clone(),
+        name: link.charge_name.clone(),
+    }
+}
+
+/// Whether the user said the two aren't the same charge, whichever was linked to the other and
+/// whatever that charge has been linked to since.
+async fn is_rejected(
+    user_id: Uuid,
+    space_id: Uuid,
+    links: &RecurringLinks,
+    charge_key: &str,
+    concept_key: &str,
+) -> laravel::Result<bool> {
+    let rejected = ForecastRecurringLink::query()
+        .filter(
+            ForecastRecurringLink::user_id.eq(user_id)
+                & ForecastRecurringLink::for_space(space_id)
+                & ForecastRecurringLink::concept_key.is_in([charge_key, concept_key])
                 & ForecastRecurringLink::status.eq(RecurringLinkStatus::Rejected),
         )
-        .exists()
-        .await
+        .get()
+        .await?;
+
+    Ok(rejected.iter().any(|link| {
+        let pair = (links.root_key(&link.charge_key), link.concept_key.as_str());
+        pair == (charge_key, concept_key) || pair == (concept_key, charge_key)
+    }))
 }
 
 async fn store(

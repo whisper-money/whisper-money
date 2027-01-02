@@ -4,12 +4,13 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::validation::{ValidRequest, invalid};
 
-use super::recurring_charges::{ChargeKey, charge};
+use super::recurring_charges::ChargeKey;
 use super::scope;
 use crate::enums::RecurringLinkSource;
 use crate::http::handlers::translate;
 use crate::http::redirects::back;
 use crate::models::{ForecastRecurringLink, Transaction, User};
+use crate::services::forecast::recurring;
 use crate::services::forecast::recurring_links::{self, Concept, RecurringLinks};
 
 #[laravel::input]
@@ -32,16 +33,25 @@ pub async fn store(
     let space_id = user.active_space().await?.id;
     // A page from before the charge was linked to another still names it by its own key.
     let links = RecurringLinks::of_space(user.id, space_id).await?;
-    let charge = charge(&user, space_id, links.root_key(&form.key)).await?;
+    let key = links.root_key(&form.key);
+    let original = match recurring::find(&user, space_id, key).await? {
+        Some(charge) => charge.concept(),
+        // Out of the list since its last concept was unlinked, which can be undone.
+        None => Some(
+            recurring_links::once_linked_charge(user.id, space_id, key)
+                .await?
+                .ok_or_else(|| laravel::abort(404))?,
+        ),
+    };
+    let Some(original) = original else {
+        invalid!(key => translate("This charge's transactions have no description to recognize them by, so no others can be added to it."));
+    };
     let transaction = Transaction::find(form.transaction_id)
         .await?
-        .filter(|transaction| transaction.account_id == charge.account_id)
+        .filter(|transaction| transaction.account_id == original.account_id)
         .ok_or_else(|| laravel::abort(404))?;
     scope::owned_transaction(&user, space_id, &transaction).await?;
 
-    let Some(original) = charge.concept() else {
-        invalid!(key => translate("This charge's transactions have no description to recognize them by, so no others can be added to it."));
-    };
     let Some(concept) = Concept::of(&transaction) else {
         invalid!(transaction_id => translate("Only a payment with a description can be added to a recurring charge."));
     };

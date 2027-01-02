@@ -27,7 +27,7 @@ impl ValidationRule for ChargeKey {
 
 /// The charge with `key`, worked out again from the history: a 404 when the user doesn't pay it
 /// (any more) in their space.
-pub(super) async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
+async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
     recurring::find(user, space_id, key)
         .await?
         .ok_or_else(|| laravel::abort(404))

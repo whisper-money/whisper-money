@@ -176,6 +176,12 @@ async fn a_reworded_charge_goes_on_as_one_once_linked(app: Application) -> larav
     assert_eq!(later.transaction_ids.len(), 6);
     assert_eq!(later.next_charge_on, "2027-03-02".parse::<Date>()?);
 
+    // Unlinking now leaves nothing in the list, and can still be undone.
+    world.unlink(&app, &link).await.assert_redirect();
+    assert!(world.charges().await?.is_empty());
+    world.link(&app, &before.key, &reworded).await.assert_redirect();
+    assert_eq!(world.charge().await?.transaction_ids.len(), 6);
+
     Ok(())
 }
 
@@ -270,6 +276,47 @@ async fn a_concept_linked_by_hand_to_another_charge_leaves_the_one_it_was_in(app
     };
     assert_eq!((paid(&music), paid(&video)), (4, 5));
     assert_eq!(world.links().await?[0].status, RecurringLinkStatus::Rejected);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_automatic_link_respects_a_rejection_through_other_links(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let a = monthly(&world, &["2026-01", "2026-02", "2026-03", "2026-04"], "ALFA VIDEO").await?;
+    let b = monthly(&world, &["2026-05", "2026-06", "2026-07", "2026-08"], "BRAVO VIDEO").await?;
+    let c = monthly(&world, &["2026-09", "2026-10", "2026-11", "2026-12"], "CHARLIE VIDEO").await?;
+    assert!(world.join(&b, &c, RecurringLinkSource::User).await?);
+    assert!(world.join(&a, &b, RecurringLinkSource::User).await?);
+
+    let to_b = world.links().await?.remove(0);
+    world.unlink(&app, &to_b).await.assert_redirect();
+
+    assert!(!world.join(&a, &c, RecurringLinkSource::Auto).await?);
+    assert!(!world.join(&c, &a, RecurringLinkSource::Auto).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_linked_concept_that_stops_repeating_does_not_take_the_charge_out_of_the_list(
+    app: Application,
+) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let reworded = reworded_youtube(&world).await?;
+    let before = world.charge().await?;
+    world.link(&app, &before.key, &reworded).await.assert_redirect();
+
+    app.travel_to("2027-01-08T12:00:00Z".parse::<Timestamp>()?);
+    for day in ["2027-01-04", "2027-01-05", "2027-01-07"] {
+        pay(&world.account, day, -1200, NEW).await?;
+    }
+    recurring::forget(world.user.id, world.space_id).await?;
+
+    let charge = world.charge().await?;
+    assert_eq!((&charge.key, charge.transaction_ids.len()), (&before.key, 4));
+    let detail = recurring::history_of(&world.user, world.space_id, &charge).await?;
+    assert_eq!(detail["concepts"][1]["id"], json!(world.links().await?[0].id));
 
     Ok(())
 }
