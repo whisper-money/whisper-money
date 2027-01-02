@@ -934,7 +934,10 @@ describe('service worker', () => {
     });
 
     describe('handleData', () => {
-        it('falls back to the last good JSON when the network fails', async () => {
+        it.each([
+            ['the network fails', offline],
+            ['a proxy says it is down', async () => jsonResponse({}, 503)],
+        ])('falls back to the last good JSON when %s', async (_, failure) => {
             installFakeCaches();
             const fetchMock = stubFetch(async () =>
                 jsonResponse({ total: 42 }),
@@ -944,7 +947,7 @@ describe('service worker', () => {
             const first = fakeEvent(request);
             await sw.handleData(first);
             await first.settle();
-            fetchMock.mockImplementation(offline);
+            fetchMock.mockImplementation(failure);
 
             const fallback = await sw.handleData(fakeEvent(request));
             expect(await fallback.json()).toEqual({ total: 42 });

@@ -834,6 +834,14 @@ async function handleData(event) {
         throw error;
     }
 
+    if (SERVER_DOWN_STATUSES.includes(response.status)) {
+        const cached = await matchCached(DATA_CACHE, request);
+
+        if (cached && (await canStandIn(cached))) {
+            return cached;
+        }
+    }
+
     if (isSignedOut(response)) {
         inBackground(event, purgeUserCaches);
     } else if (isStorableData(response)) {

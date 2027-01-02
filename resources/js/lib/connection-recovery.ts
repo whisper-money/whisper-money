@@ -1,5 +1,6 @@
 import {
     getOfflineStatus,
+    isServerDown,
     subscribeToOfflineStatus,
 } from './offline/offline-status';
 
@@ -21,6 +22,7 @@ const PROBE_URL = '/favicon/favicon.ico';
  */
 export function installConnectionRecovery(): void {
     let isProbing = false;
+    let reachedAt = -Infinity;
 
     async function probeUntilReachable(): Promise<void> {
         if (isProbing) {
@@ -30,7 +32,12 @@ export function installConnectionRecovery(): void {
         isProbing = true;
 
         while (!getOfflineStatus().isOnline) {
-            if (await canReachServer()) {
+            // Reached a moment ago and offline again: the server answers this but
+            // not the page, which would be asked for non-stop.
+            const isTooSoon = Date.now() - reachedAt < RETRY_MS;
+
+            if (!isTooSoon && (await canReachServer())) {
+                reachedAt = Date.now();
                 window.dispatchEvent(new Event('online'));
             } else {
                 await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
@@ -46,13 +53,13 @@ export function installConnectionRecovery(): void {
 
 async function canReachServer(): Promise<boolean> {
     try {
-        await fetch(PROBE_URL, {
+        const response = await fetch(PROBE_URL, {
             method: 'HEAD',
             cache: 'no-store',
             signal: AbortSignal.timeout(RETRY_MS),
         });
 
-        return true;
+        return !isServerDown(response.status);
     } catch {
         return false;
     }

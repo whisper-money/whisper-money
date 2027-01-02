@@ -7,6 +7,7 @@ import { isLeavingPage, reloadPage } from '../leave-page';
 import { announcePageRefreshed } from '../page-refresh';
 import { wasUnattended } from '../unattended-requests';
 import {
+    isServerDown,
     pathAndQuery,
     setBrowserOnline,
     setRequestFailed,
@@ -1085,8 +1086,11 @@ export function installOfflinePageCache(): void {
 
     // A response, even an error one, means the server is reachable.
     router.on('error', () => setRequestFailed(false));
-    router.on('httpException', () => {
-        setRequestFailed(false);
+    router.on('httpException', (event) => {
+        // Opened from the device, the page waits for the server to be back.
+        setRequestFailed(
+            isAwaitingServer && isServerDown(event.detail.response.status),
+        );
 
         // Inertia's error dialog, over a page the user did not ask to refresh.
         if ((refresh?.isNews || isAwaitingServer) && refresh?.cancel != null) {

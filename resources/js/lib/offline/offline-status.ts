@@ -123,6 +123,11 @@ export function setBrowserOnline(online: boolean): void {
     publish();
 }
 
+/** What a proxy answers when the app behind it does not, as in public/sw.js. */
+export function isServerDown(status: number): boolean {
+    return status >= 502 && status <= 504;
+}
+
 export function setRequestFailed(failed: boolean): void {
     requestFailed = failed;
     publish();

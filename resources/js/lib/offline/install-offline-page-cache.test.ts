@@ -808,6 +808,20 @@ describe('installOfflinePageCache', () => {
             expect(rows.size).toBe(3);
         });
 
+        it('stays offline while a proxy says the server is down', async () => {
+            const { emit, open, fill, router, status } =
+                await installWith(dashboardRow());
+            const opened = await open(shell('offline', '/dashboard'));
+            await fill(opened);
+            emit('navigate', { page: opened, type: 'initial' });
+            router.visit.mock.calls[0][1].onCancelToken({ cancel: vi.fn() });
+
+            expect(emit('httpException', { response: { status: 502 } })).toBe(
+                false,
+            );
+            expect(status.getOfflineStatus().isOnline).toBe(false);
+        });
+
         it('leaves a page from the server as it came', async () => {
             const { open } = await installWith(dashboardRow());
             const fresh = page('dashboard', '/dashboard');
@@ -1116,11 +1130,15 @@ describe('refreshing the page on screen for news of its banks', () => {
         const options = app.router.visit.mock.calls[0][1];
         options.onCancelToken({ cancel: vi.fn() });
         expect(app.status.getOfflineStatus().cachedAt).not.toBeNull();
-        expect(app.emit('httpException', {})).toBe(false);
+        expect(app.emit('httpException', { response: { status: 500 } })).toBe(
+            false,
+        );
         options.onFinish({ cancelled: false, interrupted: false });
 
         expect(app.status.getOfflineStatus().cachedAt).toBeNull();
-        expect(app.emit('httpException', {})).toBeUndefined();
+        expect(
+            app.emit('httpException', { response: { status: 500 } }),
+        ).toBeUndefined();
     });
 
     it('catches up a page that history brings back from before the news', async () => {
