@@ -34,10 +34,32 @@ export type RunRecurringAction = (
     route: RouteDefinition,
     data?: Record<string, string | null>,
     onSuccess?: () => void,
+    /** Shows the server's message, in place of a toast. */
+    onError?: (message: string) => void,
 ) => void;
 
 /** Dismisses a charge as not recurring, with a way to undo it. */
 export type DismissRecurringCharge = (charge: ForecastRecurringCharge) => void;
+
+/**
+ * Takes a linked concept out of a charge. One of its transactions links it
+ * again to undo it; without any there is no undoing it.
+ */
+export type UnlinkRecurringConcept = (
+    charge: ForecastRecurringCharge,
+    link: { id: string; name: string },
+    transactionId: string | null,
+) => void;
+
+/** A click on a toast (its Undo) is not one outside the panel: it stays open. */
+export function keepOpenOnToast(event: Event) {
+    if (
+        event.target instanceof Element &&
+        event.target.closest('[data-sonner-toast]')
+    ) {
+        event.preventDefault();
+    }
+}
 
 export function frequencyLabel(
     frequency: ForecastRecurringCharge['frequency'],

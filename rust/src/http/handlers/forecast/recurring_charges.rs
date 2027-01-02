@@ -27,7 +27,7 @@ impl ValidationRule for ChargeKey {
 
 /// The charge with `key`, worked out again from the history: a 404 when the user doesn't pay it
 /// (any more) in their space.
-async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
+pub(super) async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
     recurring::find(user, space_id, key)
         .await?
         .ok_or_else(|| laravel::abort(404))
@@ -35,7 +35,7 @@ async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<Recur
 
 /// Whether a path segment is one the charge route takes: a lowercase SHA-1, as its
 /// `where('key', '[0-9a-f]{40}')` constraint, which the router here has no equivalent of.
-fn is_charge_key(key: &str) -> bool {
+pub(super) fn is_charge_key(key: &str) -> bool {
     key.len() == 40
         && key
             .bytes()

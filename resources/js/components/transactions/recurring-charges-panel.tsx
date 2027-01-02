@@ -1,5 +1,9 @@
 import { update as moveKind } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringKindController';
 import {
+    store as linkConcept,
+    destroy as unlinkConcept,
+} from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringLinkController';
+import {
     RecurringChargeBack,
     RecurringChargeDetail,
     RecurringChargeHeading,
@@ -8,10 +12,12 @@ import {
     chargeDetails,
     type DismissRecurringCharge,
     frequencyLabel,
+    keepOpenOnToast,
     RecurringChargeRow,
     RecurringChargesEmpty,
     RecurringChargesSkeleton,
     type RunRecurringAction,
+    type UnlinkRecurringConcept,
     useLastCharges,
 } from '@/components/transactions/recurring-charge-row';
 import { AmountDisplay } from '@/components/ui/amount-display';
@@ -63,20 +69,35 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 /**
+ * Says what was done, with a way back. The open panel leaves the page without
+ * pointer events: the toast takes them back, so Undo can be clicked.
+ */
+function toastWithUndo(message: string, undo: (() => void) | null) {
+    toast.success(message, {
+        closeButton: true,
+        duration: 10000,
+        className: 'pointer-events-auto',
+        action:
+            undo === null ? undefined : { label: __('Undo'), onClick: undo },
+    });
+}
+
+/**
  * Classifying a charge from the panel: the request redirects back to the
  * Transactions page, which answers with the charges alone, so the panel and
  * the header's count move together while the rows stay as they are.
  * Dismissing one as not recurring says so in a toast that can undo it,
- * putting back the kind it had.
+ * putting back the kind it had, and so does taking a concept out of it.
  */
 function useRecurringChargeActions(): {
     run: RunRecurringAction;
     dismiss: DismissRecurringCharge;
+    unlink: UnlinkRecurringConcept;
     busy: boolean;
 } {
     const [busy, setBusy] = useState(false);
 
-    const run: RunRecurringAction = (route, data = {}, onSuccess) =>
+    const run: RunRecurringAction = (route, data = {}, onSuccess, onError) =>
         router.visit(route.url, {
             method: route.method,
             data,
@@ -87,7 +108,7 @@ function useRecurringChargeActions(): {
             onFinish: () => setBusy(false),
             onSuccess,
             onError: (errors) => {
-                toast.error(
+                (onError ?? toast.error)(
                     Object.values(errors)[0] ??
                         __('The change could not be saved.'),
                 );
@@ -96,38 +117,31 @@ function useRecurringChargeActions(): {
 
     const dismiss: DismissRecurringCharge = (charge) =>
         run(moveKind(), { key: charge.key, kind: 'not_recurring' }, () =>
-            toast.success(
+            toastWithUndo(
                 __(':name is no longer listed as a recurring charge.', {
                     name: charge.name,
                 }),
-                {
-                    closeButton: true,
-                    duration: 10000,
-                    // The open panel leaves the page without pointer events: the toast takes them back, so Undo can be clicked.
-                    className: 'pointer-events-auto',
-                    action: {
-                        label: __('Undo'),
-                        onClick: () =>
-                            run(moveKind(), {
-                                key: charge.key,
-                                kind: charge.kind,
-                            }),
-                    },
-                },
+                () => run(moveKind(), { key: charge.key, kind: charge.kind }),
             ),
         );
 
-    return { run, dismiss, busy };
-}
+    const unlink: UnlinkRecurringConcept = (charge, link, transactionId) =>
+        run(unlinkConcept(link.id), {}, () =>
+            toastWithUndo(
+                __('“:name” is no longer part of this recurring charge.', {
+                    name: link.name,
+                }),
+                transactionId === null
+                    ? null
+                    : () =>
+                          run(linkConcept(), {
+                              key: charge.key,
+                              transaction_id: transactionId,
+                          }),
+            ),
+        );
 
-/** A click on a toast (its Undo) is not one outside the panel: it stays open. */
-function keepOpenOnToast(event: Event) {
-    if (
-        event.target instanceof Element &&
-        event.target.closest('[data-sonner-toast]')
-    ) {
-        event.preventDefault();
-    }
+    return { run, dismiss, unlink, busy };
 }
 
 /**
@@ -434,8 +448,9 @@ interface RecurringChargesPanelProps {
 
 /**
  * The charge open in the panel, by key: read from the charges as they are
- * now, so moving it to another kind shows at once, and from the row it was
- * opened from while they reload. Closing the panel goes back to the list.
+ * now, so moving it to another kind shows at once. Closing the panel goes back
+ * to the list, and so does a charge that leaves it: dismissed as not recurring,
+ * or no longer one without a concept that was unlinked.
  */
 function useOpenedCharge(
     open: boolean,
@@ -446,40 +461,28 @@ function useOpenedCharge(
     back: () => void;
 } {
     const latest = useLastCharges(recurringCharges);
-    const [opened, setOpened] = useState<ForecastRecurringCharge | null>(null);
+    const [openedKey, setOpenedKey] = useState<string | null>(null);
+    const charge =
+        latest?.charges.find((charge) => charge.key === openedKey) ?? null;
+    const gone = openedKey !== null && charge === null;
 
+    // Forgotten once it is gone, so bringing it back doesn't open it again.
     useEffect(() => {
-        if (!open) {
-            setOpened(null);
+        if (!open || gone) {
+            setOpenedKey(null);
         }
-    }, [open]);
-
-    // Dismissed as not recurring: back to the list, where it left.
-    const dismissedKey = latest?.dismissed.find(
-        (charge) => charge.key === opened?.key,
-    )?.key;
-
-    useEffect(() => {
-        if (dismissedKey !== undefined) {
-            setOpened(null);
-        }
-    }, [dismissedKey]);
+    }, [open, gone]);
 
     return {
-        charge:
-            opened === null
-                ? null
-                : (latest?.charges.find(
-                      (charge) => charge.key === opened.key,
-                  ) ?? opened),
-        openCharge: setOpened,
-        back: () => setOpened(null),
+        charge,
+        openCharge: (charge) => setOpenedKey(charge.key),
+        back: () => setOpenedKey(null),
     };
 }
 
 /** One opened charge, with the actions that move it to another kind. */
 function ChargeDetailBody({ charge }: { charge: ForecastRecurringCharge }) {
-    const { run, dismiss, busy } = useRecurringChargeActions();
+    const { run, dismiss, unlink, busy } = useRecurringChargeActions();
 
     return (
         <RecurringChargeDetail
@@ -487,6 +490,7 @@ function ChargeDetailBody({ charge }: { charge: ForecastRecurringCharge }) {
             busy={busy}
             run={run}
             dismiss={dismiss}
+            unlink={unlink}
         />
     );
 }

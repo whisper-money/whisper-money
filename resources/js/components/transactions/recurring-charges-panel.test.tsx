@@ -3,8 +3,10 @@ import {
     type ForecastRecurringCharge,
     type ForecastRecurringCharges,
     type RecurringChargeHistory,
+    type RecurringLinkCandidates,
 } from '@/types/forecast';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -149,6 +151,7 @@ const gymHistory: RecurringChargeHistory = {
     })),
     transactions: ['2026-11-02', '2026-10-02', '2026-09-02'].map((date) => ({
         id: `gym-${date}`,
+        linkId: null,
         date,
         description: 'GYM BASIC FIT',
         accountName: 'Checking',
@@ -156,10 +159,100 @@ const gymHistory: RecurringChargeHistory = {
         amount: -4500,
         currencyCode: 'EUR',
     })),
+    concepts: [
+        {
+            id: null,
+            name: 'GYM BASIC FIT',
+            firstDate: '2026-09-02',
+            lastDate: '2026-11-02',
+            count: 3,
+            source: null,
+        },
+    ],
+    canLinkConcepts: true,
     lastCharge: 4500,
     total: 13500,
     average: 4500,
 };
+
+/** The same once the bank renamed it in November, and the user linked that. */
+const linkedGymHistory: RecurringChargeHistory = {
+    ...gymHistory,
+    transactions: gymHistory.transactions.map((transaction, index) =>
+        index === 0
+            ? { ...transaction, linkId: 'link-1', description: 'BF CLUBS' }
+            : transaction,
+    ),
+    concepts: [
+        { ...gymHistory.concepts[0], lastDate: '2026-10-02', count: 2 },
+        {
+            id: 'link-1',
+            name: 'BF CLUBS',
+            firstDate: '2026-11-02',
+            lastDate: '2026-11-02',
+            count: 1,
+            source: 'user',
+        },
+    ],
+};
+
+const candidates: RecurringLinkCandidates = {
+    match: {
+        id: 'tx-clubs',
+        date: '2026-12-02',
+        name: 'BF CLUBS',
+        description: 'BF CLUBS',
+        sourceText: 'BF CLUBS',
+        chargeName: null,
+        amount: -4500,
+        currencyCode: 'EUR',
+        count: 1,
+        reason: 'same_amount',
+    },
+    others: [
+        {
+            id: 'tx-market',
+            date: '2026-12-01',
+            name: 'MARKET',
+            description: 'MARKET',
+            sourceText: 'MARKET 24H',
+            chargeName: 'Groceries',
+            amount: -3524,
+            currencyCode: 'EUR',
+            count: 4,
+        },
+    ],
+};
+
+/** Answers a charge's history, and its picker with `candidates`. */
+function answerPicker(
+    answer: (search: string) => RecurringLinkCandidates = () => candidates,
+) {
+    const fetchMock = vi.fn((input: string) => {
+        const url = new URL(input, 'http://localhost');
+        const body = url.pathname.endsWith('/link-candidates')
+            ? answer(url.searchParams.get('search') ?? '')
+            : gymHistory;
+
+        return Promise.resolve(
+            new Response(JSON.stringify(body), { status: 200 }),
+        );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    return fetchMock;
+}
+
+function byTest(name: string): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`[data-test="${name}"]`);
+}
+
+async function openPicker() {
+    openRow('Gym');
+    fireEvent.click(
+        await screen.findByRole('button', { name: 'Add a transaction' }),
+    );
+}
 
 function answerHistory(history: RecurringChargeHistory | null) {
     const fetchMock = vi.fn(() =>
@@ -758,5 +851,228 @@ describe('RecurringChargesPanel', () => {
         expect(
             within(rowOf('Netflix')).getByRole('img', { name: 'New' }),
         ).toBeTruthy();
+    });
+});
+
+describe("a charge's concepts", () => {
+    const gym = charge({ key: 'Gym', amount: 4500 });
+
+    it('are listed only once another was linked', async () => {
+        answerHistory(gymHistory);
+        renderPanel(data([gym]));
+        openRow('Gym');
+        await screen.findAllByText('GYM BASIC FIT');
+
+        expect(screen.queryByText(/^Concepts/)).toBe(null);
+        expect(screen.queryByText('Linked (to a charge)')).toBe(null);
+    });
+
+    it('say since when and how many, the linked ones first', async () => {
+        answerHistory(linkedGymHistory);
+        renderPanel(data([gym]));
+        openRow('Gym');
+        await screen.findByText('Concepts · 2');
+
+        const rows = [
+            ...document.querySelectorAll<HTMLElement>(
+                '[data-test="recurring-detail-concept"]',
+            ),
+        ];
+        expect(rows.map((row) => row.textContent)).toEqual([
+            'BF CLUBSSince Nov 2, 2026 · 1 transactionUnlink',
+            'GYM BASIC FIT2 transactions until Oct 2, 2026',
+        ]);
+        expect(screen.getAllByText('Linked (to a charge)')).toHaveLength(1);
+    });
+
+    it('can be unlinked, with a toast that links them again, and the detail follows', async () => {
+        answerHistory(linkedGymHistory);
+        const { rerender } = renderPanel(data([gym]));
+        openRow('Gym');
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'Unlink BF CLUBS' }),
+        );
+
+        expect(router.visit.mock.calls.at(-1)![0]).toBe(
+            '/forecast/recurring-charges/links/link-1',
+        );
+        expect(succeedLastVisit()).toMatchObject({
+            method: 'delete',
+            only: ['recurringCharges'],
+        });
+
+        answerHistory(gymHistory);
+        rerender(
+            <RecurringChargesPanel
+                open
+                onOpenChange={() => {}}
+                recurringCharges={data([{ ...gym }])}
+                highlightedKey={null}
+            />,
+        );
+
+        // Loaded again under what was shown, without a skeleton.
+        expect(byTest('recurring-detail-loading')).toBe(null);
+        await waitFor(() =>
+            expect(screen.queryByText('Concepts · 2')).toBe(null),
+        );
+        expect(detail()).not.toBe(null);
+
+        undoLastToast();
+
+        const [url, options] = router.visit.mock.calls.at(-1)!;
+        expect(url).toBe('/forecast/recurring-charges/links');
+        expect(options).toMatchObject({
+            method: 'post',
+            data: { key: 'Gym', transaction_id: 'gym-2026-11-02' },
+        });
+    });
+
+    it('goes back to the list when the charge is no longer one', async () => {
+        answerHistory(linkedGymHistory);
+        const { rerender } = renderPanel(data([gym]));
+        openRow('Gym');
+        await screen.findByText('Concepts · 2');
+        const panelWith = (charges: ForecastRecurringCharge[]) => (
+            <RecurringChargesPanel
+                open
+                onOpenChange={() => {}}
+                recurringCharges={data(charges)}
+                highlightedKey={null}
+            />
+        );
+
+        rerender(panelWith([charge({ key: 'Spotify' })]));
+        expect(detail()).toBe(null);
+        expect(rows()).toHaveLength(1);
+
+        // Undone: back in the list, not open over it.
+        rerender(panelWith([gym]));
+        expect(detail()).toBe(null);
+        expect(toast.error).not.toHaveBeenCalled();
+    });
+});
+
+describe('adding a transaction to a charge', () => {
+    const gym = charge({ key: 'Gym', amount: 4500 });
+
+    it('is not offered for a charge recognized only by its amount and day', async () => {
+        answerHistory({ ...gymHistory, canLinkConcepts: false });
+        renderPanel(data([gym]));
+        openRow('Gym');
+        await screen.findAllByText('GYM BASIC FIT');
+
+        expect(byTest('recurring-detail-add')).toBe(null);
+    });
+
+    it('proposes the one that looks like it, says what linking does, and links it', async () => {
+        answerPicker();
+        renderPanel(data([gym]));
+        await openPicker();
+
+        await screen.findByText('Looks like this one');
+        expect(screen.getByText('Same amount and day')).toBeTruthy();
+        expect(
+            screen
+                .getByRole('radio', { name: /BF CLUBS/ })
+                .getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(byTest('recurring-link-consequence')?.textContent).toContain(
+            'later charges that arrive as “BF CLUBS”',
+        );
+
+        fireEvent.click(byTest('recurring-link-submit')!);
+        expect(router.visit.mock.calls.at(-1)![1]).toMatchObject({
+            method: 'post',
+            data: { key: 'Gym', transaction_id: 'tx-clubs' },
+            only: ['recurringCharges'],
+        });
+
+        succeedLastVisit();
+        await waitFor(() => expect(byTest('recurring-link-picker')).toBe(null));
+        await waitFor(() =>
+            expect(document.activeElement).toBe(byTest('recurring-detail-add')),
+        );
+        expect(detail()).not.toBe(null);
+        expect(toast.success).toHaveBeenCalledWith(
+            '“BF CLUBS” is now part of this recurring charge.',
+        );
+    });
+
+    it('warns that every transaction with the description joins', async () => {
+        answerPicker();
+        renderPanel(data([gym]));
+        await openPicker();
+
+        fireEvent.click(await screen.findByRole('radio', { name: /MARKET/ }));
+
+        expect(byTest('recurring-link-consequence')?.textContent).toContain(
+            'all 4 transactions that arrived as “MARKET 24H”',
+        );
+        expect(byTest('recurring-link-consequence')?.textContent).toContain(
+            'It will move here from the recurring charge “Groceries”.',
+        );
+    });
+
+    it("shows the server's reason in the picker when it is refused", async () => {
+        answerPicker();
+        renderPanel(data([gym]));
+        await openPicker();
+        await screen.findByText('Looks like this one');
+        fireEvent.click(byTest('recurring-link-submit')!);
+
+        act(() =>
+            router.visit.mock.calls
+                .at(-1)![1]
+                .onError({ transaction_id: 'It no longer repeats.' }),
+        );
+
+        expect(screen.getByRole('alert').textContent).toBe(
+            'It no longer repeats.',
+        );
+        expect(toast.error).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('radio', { name: /MARKET/ }));
+        expect(screen.queryByRole('alert')).toBe(null);
+    });
+
+    it('searches, and links nothing that is not on screen', async () => {
+        const fetchMock = answerPicker((search) =>
+            search === '' ? candidates : { match: null, others: [] },
+        );
+        renderPanel(data([gym]));
+        await openPicker();
+        await screen.findByText('Looks like this one');
+
+        fireEvent.change(screen.getByRole('searchbox'), {
+            target: { value: 'nothing ' },
+        });
+
+        await screen.findByText(
+            'No payment in this account matches your search.',
+        );
+        expect(fetchMock.mock.calls.at(-1)![0]).toBe(
+            '/forecast/recurring-charges/Gym/link-candidates?search=nothing',
+        );
+        expect(byTest('recurring-link-submit')!.hasAttribute('disabled')).toBe(
+            true,
+        );
+    });
+
+    it('opens over the panel on the phone, and back closes it alone', async () => {
+        mobile.value = true;
+        answerPicker();
+        renderPanel(data([gym]));
+        await openPicker();
+        await screen.findByText('Looks like this one');
+
+        window.dispatchEvent(new PopStateEvent('popstate'));
+
+        await waitFor(() =>
+            expect(byTest('recurring-link-picker')?.dataset.state).not.toBe(
+                'open',
+            ),
+        );
+        expect(detail()).not.toBe(null);
     });
 });

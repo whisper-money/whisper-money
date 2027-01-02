@@ -597,6 +597,8 @@ export interface RecurringChargeMonth {
 /** One of the transactions a charge was detected from. */
 export interface RecurringChargeTransaction {
     id: string;
+    /** The linked concept that put it in the charge; null for the charge's own. */
+    linkId: string | null;
     /** `YYYY-MM-DD`. */
     date: string;
     description: string;
@@ -605,6 +607,52 @@ export interface RecurringChargeTransaction {
     /** Signed, in minor units. */
     amount: number;
     currencyCode: string;
+}
+
+/** What the bank calls some of a charge's payments. */
+export interface RecurringChargeConcept {
+    /** The link to undo; null for the charge's own concept. */
+    id: string | null;
+    name: string;
+    /** `YYYY-MM-DD`; null when none of its payments are in the charge. */
+    firstDate: string | null;
+    lastDate: string | null;
+    count: number;
+    source: 'user' | 'auto' | null;
+}
+
+/** A payment that can be added to a charge. */
+export interface RecurringLinkCandidate {
+    id: string;
+    /** `YYYY-MM-DD`. */
+    date: string;
+    /** Its concept, which is what gets linked. */
+    name: string;
+    description: string;
+    /** What the bank calls it, though the user renamed it. */
+    sourceText: string;
+    /** The recurring charge it is in now, which it would leave. */
+    chargeName: string | null;
+    /** Signed, in minor units. */
+    amount: number;
+    currencyCode: string;
+    /** The payments that share its concept, itself included. */
+    count: number;
+}
+
+export interface RecurringLinkMatch extends RecurringLinkCandidate {
+    reason: 'same_amount' | 'similar_amount';
+}
+
+/**
+ * What the picker of a charge's detail offers, as present() in
+ * rust/src/services/forecast/recurring_link_candidates.rs builds it.
+ */
+export interface RecurringLinkCandidates {
+    /** The one that looks like the charge's next payment. */
+    match: RecurringLinkMatch | null;
+    /** Newest first. */
+    others: RecurringLinkCandidate[];
 }
 
 /**
@@ -617,6 +665,10 @@ export interface RecurringChargeHistory {
     months: RecurringChargeMonth[];
     /** Newest first. */
     transactions: RecurringChargeTransaction[];
+    /** The charge's own first, then the linked ones, oldest link first. */
+    concepts: RecurringChargeConcept[];
+    /** False for a charge recognized only by its amount and day. */
+    canLinkConcepts: boolean;
     /** Positive; null when it took nothing in the window. */
     lastCharge: number | null;
     total: number;

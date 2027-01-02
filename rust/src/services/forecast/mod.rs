@@ -30,6 +30,7 @@ pub mod plan;
 pub mod presenter;
 pub mod projector;
 pub mod recurring;
+pub mod recurring_link_candidates;
 pub mod recurring_links;
 pub mod refresh;
 pub mod rest_of_month;
