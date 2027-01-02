@@ -123,6 +123,8 @@ interface RecurringPickerBodyProps {
     othersHeading: string;
     /** Said when there is nothing to pick. */
     empty: string;
+    /** No search would find any: `empty` is all there is to show. */
+    nothingToPick?: boolean;
     picked: RecurringPickerOption | null;
     onPick: (id: string) => void;
     /** What linking the picked one does. */
@@ -145,6 +147,7 @@ export function RecurringPickerBody({
     others,
     othersHeading,
     empty,
+    nothingToPick = false,
     picked,
     onPick,
     consequence,
@@ -155,23 +158,25 @@ export function RecurringPickerBody({
 
     return (
         <>
-            <div className="relative mx-6">
-                <Search
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden
-                />
-                <Input
-                    type="search"
-                    value={search}
-                    onChange={(event) => {
-                        onSearchChange(event.target.value);
-                        setError(undefined);
-                    }}
-                    placeholder={searchLabel}
-                    aria-label={searchLabel}
-                    className="h-11 pl-9 md:h-9"
-                />
-            </div>
+            {!nothingToPick && (
+                <div className="relative mx-6">
+                    <Search
+                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden
+                    />
+                    <Input
+                        type="search"
+                        value={search}
+                        onChange={(event) => {
+                            onSearchChange(event.target.value);
+                            setError(undefined);
+                        }}
+                        placeholder={searchLabel}
+                        aria-label={searchLabel}
+                        className="h-11 pl-9 md:h-9"
+                    />
+                </div>
+            )}
             <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
                 {status === 'loading' && (
                     <div
@@ -242,26 +247,30 @@ export function RecurringPickerBody({
                     )}
                 </RadioGroup>
             </div>
-            <div className="flex flex-col gap-3 border-t px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-                {consequence !== null && (
-                    <p
-                        className="text-[13px] text-pretty text-muted-foreground"
-                        data-test="recurring-link-consequence"
+            {!nothingToPick && (
+                <div className="flex flex-col gap-3 border-t px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+                    {consequence !== null && error === undefined && (
+                        <p
+                            className="text-[13px] text-pretty text-muted-foreground"
+                            data-test="recurring-link-consequence"
+                        >
+                            {consequence}
+                        </p>
+                    )}
+                    <InputError message={error} role="alert" />
+                    <Button
+                        className="h-11 md:h-9"
+                        disabled={
+                            busy || picked === null || error !== undefined
+                        }
+                        onClick={() => onLink(setError)}
+                        data-test="recurring-link-submit"
                     >
-                        {consequence}
-                    </p>
-                )}
-                <InputError message={error} role="alert" />
-                <Button
-                    className="h-11 md:h-9"
-                    disabled={busy || picked === null}
-                    onClick={() => onLink(setError)}
-                    data-test="recurring-link-submit"
-                >
-                    <Link2 aria-hidden />
-                    {__('Link (to a charge)')}
-                </Button>
-            </div>
+                        <Link2 aria-hidden />
+                        {__('Link (to a charge)')}
+                    </Button>
+                </div>
+            )}
         </>
     );
 }
@@ -301,7 +310,7 @@ export function RecurringPickerOverlay({
         return (
             <Drawer open={open} onOpenChange={onOpenChange}>
                 <DrawerContent
-                    className="h-[80dvh]"
+                    className="h-[80dvh] outline-none"
                     onInteractOutside={keepOpenOnToast}
                     onCloseAutoFocus={onCloseAutoFocus}
                     // On the drawer itself: on the search it would bring the keyboard up over the list.
@@ -324,7 +333,7 @@ export function RecurringPickerOverlay({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="flex h-[min(85dvh,680px)] flex-col gap-0 p-0 sm:max-w-[480px]"
+                className="flex h-[min(85dvh,680px)] flex-col gap-0 p-0 outline-none sm:max-w-[480px]"
                 onInteractOutside={keepOpenOnToast}
                 onCloseAutoFocus={onCloseAutoFocus}
                 data-test="recurring-link-picker"

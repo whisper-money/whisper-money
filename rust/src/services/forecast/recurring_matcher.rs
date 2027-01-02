@@ -290,6 +290,7 @@ impl Pair<'_> {
 pub(super) fn likely_charge(
     history: &History,
     rejections: &Rejections,
+    not_recurring: &HashSet<String>,
     concept_key: &str,
     today: Date,
 ) -> Option<(String, bool)> {
@@ -297,7 +298,8 @@ pub(super) fn likely_charge(
 
     pairs
         .iter()
-        .filter(|pair| pair.concept.key() == concept_key && (pair.shares_word || !pair.has_rivals(&pairs)))
+        .filter(|pair| pair.concept.key() == concept_key && !not_recurring.contains(&pair.charge.key()))
+        .filter(|pair| pair.shares_word || !pair.has_rivals(&pairs))
         .min_by_key(|pair| pair.rank())
         .map(|pair| (pair.charge.key(), pair.same_amount()))
 }

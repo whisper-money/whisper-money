@@ -24,24 +24,41 @@ import { __ } from '@/utils/i18n';
 import { useState } from 'react';
 
 const NOTHING: RecurringChargeCandidates = {
+    unavailable: null,
     concept: null,
     match: null,
     others: [],
 };
 
 /** Why there is no charge to pick, before any search. */
-function emptyReason({ concept }: RecurringChargeCandidates): string {
-    if (concept === null) {
-        return __(
-            'This transaction’s description has no words to recognize it by, so it can’t be added to a recurring charge.',
-        );
+function emptyReason({
+    unavailable,
+    concept,
+}: RecurringChargeCandidates): string {
+    switch (unavailable) {
+        case 'other_space':
+            return __(
+                'This transaction is in another space. Switch to it to add it to a recurring charge.',
+            );
+        case 'no_concept':
+            return __(
+                'This transaction’s description has no words to recognize it by, so it can’t be added to a recurring charge.',
+            );
+        case 'account_left_out':
+            return __(
+                'We only look for recurring charges in the accounts of your forecast, and this one isn’t among them.',
+            );
+        case 'out_of_history':
+            return __(
+                'We look for recurring charges in the payments of the last two years, and none of them has this description.',
+            );
+        case null:
+            return concept?.charge
+                ? __('This account has no other recurring charges.')
+                : __(
+                      'A recurring charge belongs to one account, and this one has none yet. They appear by themselves once a payment has repeated a few times.',
+                  );
     }
-
-    return concept.charge === null
-        ? __(
-              'This account has no recurring charges to add it to. They appear by themselves once a payment has repeated a few times.',
-          )
-        : __('This account has no other recurring charges.');
 }
 
 interface PickerProps {
@@ -123,6 +140,11 @@ function PickerBody({
                         ? emptyReason(candidates)
                         : __('No recurring charge matches your search.')
                 }
+                nothingToPick={
+                    state.status === 'loaded' &&
+                    candidates.match === null &&
+                    candidates.others.length === 0
+                }
                 picked={picked && optionOf(picked)}
                 onPick={setPickedKey}
                 consequence={
@@ -136,7 +158,7 @@ function PickerBody({
                         {
                             chargeKey: picked.key,
                             chargeName: picked.name,
-                            transactionId: transaction.id,
+                            transactionId: concept.transactionId,
                             conceptName: concept.sourceText,
                             linkedBefore: concept.charge?.isLinked
                                 ? concept.charge

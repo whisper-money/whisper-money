@@ -1,6 +1,6 @@
 //! The recurring charges offered to add a transaction to.
 
-use app::enums::{RecurringChargeKind, RecurringChargeKindSource};
+use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
 use app::models::{Account, ForecastRecurringKind, Space, Transaction, User};
 use app::services::forecast::recurring;
 use laravel::model::create;
@@ -58,7 +58,7 @@ async fn the_charge_it_looks_like_comes_first_then_the_rest_of_the_account(app: 
 
     assert_eq!(
         offered["concept"],
-        json!({ "sourceText": NEW, "count": 1, "charge": null })
+        json!({ "transactionId": reworded.id, "sourceText": NEW, "count": 1, "charge": null })
     );
     assert_eq!(
         offered["match"],
@@ -130,6 +130,20 @@ async fn one_already_in_a_charge_says_which_and_is_offered_the_others(app: Appli
     assert_eq!(offered["match"], json!(null));
     assert_eq!(names(&offered), ["GIMNASIO"]);
 
+    // Nor does it lose its way back once that charge is out of the list.
+    create!(ForecastRecurringKind {
+        user_id: world.user.id,
+        space_id: Some(world.space_id),
+        charge_key: key.clone(),
+        kind: Some(RecurringChargeKind::NotRecurring),
+        source: RecurringChargeKindSource::User,
+    })
+    .await?;
+    assert_eq!(
+        candidates(&app, &world, &reworded).await["concept"]["charge"],
+        offered["concept"]["charge"]
+    );
+
     // The charge's own payment brings the concept linked to it too.
     let own = Transaction::query()
         .filter(Transaction::account_id.eq(world.account.id) & Transaction::description.eq(OLD))
@@ -138,7 +152,7 @@ async fn one_already_in_a_charge_says_which_and_is_offered_the_others(app: Appli
         .expect("a payment");
     let concept = &candidates(&app, &world, &own).await["concept"];
     assert_eq!(concept["count"], 5);
-    assert_eq!(concept["charge"]["isLinked"], false);
+    assert_eq!(concept["charge"], json!(null));
 
     Ok(())
 }
@@ -147,26 +161,46 @@ async fn one_already_in_a_charge_says_which_and_is_offered_the_others(app: Appli
 async fn nothing_is_offered_for_what_no_charge_takes(app: Application) -> laravel::Result<()> {
     let world = world(&app).await?;
     reworded_youtube(&world).await?;
-    for (amount, description) in [(2999, "GOOGLE REFUND"), (-2999, "00012345")] {
-        let transaction = pay(&world.account, "2027-01-02", amount, description).await?;
+    let space = create!(Space::factory() { owner_id: world.user.id }).await?;
+    let elsewhere = create!(Account::factory() { user_id: world.user.id, space_id: Some(space.id) }).await?;
+    let card = create!(Account::factory() { user_id: world.user.id, r#type: AccountType::CreditCard }).await?;
+    for (account, date, amount, description, reason) in [
+        (&world.account, "2027-01-02", 2999, "GOOGLE REFUND", "no_concept"),
+        (&world.account, "2027-01-02", -2999, "00012345", "no_concept"),
+        (&world.account, "2023-01-02", -2999, "HACE MUCHO", "out_of_history"),
+        (&card, "2027-01-02", -2999, NEW, "account_left_out"),
+        (&elsewhere, "2027-01-02", -2999, NEW, "other_space"),
+    ] {
+        let transaction = pay(account, date, amount, description).await?;
         assert_eq!(
             candidates(&app, &world, &transaction).await,
-            json!({ "concept": null, "match": null, "others": [] })
+            json!({ "unavailable": reason, "concept": null, "match": null, "others": [] })
         );
     }
 
-    let space = create!(Space::factory() { owner_id: world.user.id }).await?;
-    let elsewhere = create!(Account::factory() { user_id: world.user.id, space_id: Some(space.id) }).await?;
     let stranger = User::find(User::factory().onboarded().create().await?.id)
         .await?
         .unwrap();
-    for account in [elsewhere, account_of(&stranger).await?] {
-        let transaction = pay(&account, "2027-01-02", -2999, NEW).await?;
-        app.get(url(&transaction))
-            .acting_as(&world.user)
-            .await
-            .assert_not_found();
-    }
+    let transaction = pay(&account_of(&stranger).await?, "2027-01-02", -2999, NEW).await?;
+    app.get(url(&transaction))
+        .acting_as(&world.user)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn one_older_than_the_history_stands_for_the_last_with_its_concept(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    monthly(&world, &AUTUMN, "NETFLIX").await?;
+    let old = pay(&world.account, "2023-01-02", -2999, "NETFLIX").await?;
+
+    let concept = &candidates(&app, &world, &old).await["concept"];
+
+    assert_eq!(concept["charge"]["name"], "NETFLIX");
+    assert_eq!(concept["count"], 4);
+    assert_ne!(concept["transactionId"], json!(old.id));
 
     Ok(())
 }

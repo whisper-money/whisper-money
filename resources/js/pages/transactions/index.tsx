@@ -244,6 +244,7 @@ export default function Transactions({
                 onOpenChange={recurring.onOpenChange}
                 recurringCharges={recurringCharges}
                 highlightedKey={recurring.highlightedKey}
+                requestedCharge={recurring.requestedCharge}
                 newKeys={recurring.newKeys}
             />
         </AppSidebarLayout>

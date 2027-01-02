@@ -415,6 +415,8 @@ interface RecurringChargesPanelProps {
     recurringCharges: ForecastRecurringCharges | undefined;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
+    /** The charge to show in place of the list: a new object each time. */
+    requestedCharge?: { key: string } | null;
     /**
      * The charges new when it opened, which keep their dot while it stays
      * open; without it, each charge's own `isNew` decides.
@@ -431,6 +433,7 @@ interface RecurringChargesPanelProps {
 function useOpenedCharge(
     open: boolean,
     recurringCharges: ForecastRecurringCharges | undefined,
+    requestedCharge: { key: string } | null,
 ): {
     charge: ForecastRecurringCharge | null;
     openCharge: (key: string) => void;
@@ -448,6 +451,13 @@ function useOpenedCharge(
             setOpenedKey(null);
         }
     }, [open, gone]);
+
+    // Before it paints, so the list doesn't flash first.
+    useLayoutEffect(() => {
+        if (open && requestedCharge !== null) {
+            setOpenedKey(requestedCharge.key);
+        }
+    }, [open, requestedCharge]);
 
     return {
         charge,
@@ -486,6 +496,7 @@ export function RecurringChargesPanel({
     onOpenChange,
     recurringCharges,
     highlightedKey,
+    requestedCharge = null,
     newKeys,
 }: RecurringChargesPanelProps) {
     const isMobile = useIsMobile();
@@ -494,6 +505,7 @@ export function RecurringChargesPanel({
     const { charge, openCharge, back } = useOpenedCharge(
         open,
         recurringCharges,
+        requestedCharge,
     );
     // Back closes the opened charge first, then the panel (its own Drawer or
     // Sheet does that).

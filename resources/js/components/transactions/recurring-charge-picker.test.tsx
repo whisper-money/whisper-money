@@ -40,7 +40,13 @@ const charge = {
 } as const;
 
 const candidates: RecurringChargeCandidates = {
-    concept: { sourceText: 'Google YouTube', count: 1, charge: null },
+    unavailable: null,
+    concept: {
+        transactionId: 'tx-new',
+        sourceText: 'Google YouTube',
+        count: 1,
+        charge: null,
+    },
     match: {
         ...charge,
         key: 'youtube',
@@ -174,7 +180,10 @@ describe('RecurringChargePicker', () => {
 
     it('says which charge it is in, and undoing puts it back there', async () => {
         openPicker({
+            unavailable: null,
             concept: {
+                // The one picked is too old to be linked by.
+                transactionId: 'tx-recent',
                 sourceText: 'Google YouTube',
                 count: 4,
                 charge: { key: 'music', name: 'Music', isLinked: true },
@@ -194,8 +203,13 @@ describe('RecurringChargePicker', () => {
 
         expect(lastVisit()[1].data).toEqual({
             key: 'music',
-            transaction_id: 'tx-new',
+            transaction_id: 'tx-recent',
         });
+
+        // Undoing that one moves it again.
+        act(() => lastVisit()[1].onSuccess());
+        act(() => lastToast()[1].action!.onClick());
+        expect(lastVisit()[1].data.key).toBe('internet');
     });
 
     it('searches by name without accents, and links nothing off screen', async () => {
@@ -224,16 +238,36 @@ describe('RecurringChargePicker', () => {
 
         expect(screen.getByRole('alert').textContent).toBe('No schedule.');
         expect(toast.error).not.toHaveBeenCalled();
+        // What it promised is gone, and so is asking again, until another is picked.
+        expect(byTest('recurring-link-consequence')).toBe(null);
+        const submit = byTest('recurring-link-submit');
+        expect(submit).toHaveProperty('disabled', true);
+        fireEvent.click(screen.getByRole('radio', { name: /Internet/ }));
+        expect(screen.queryByRole('alert')).toBe(null);
+        expect(submit).toHaveProperty('disabled', false);
     });
 
     it.each([
-        [candidates.concept, /This account has no recurring charges to add/],
-        [null, /has no words to recognize it by/],
-    ])('explains why there is nothing to pick', async (concept, reason) => {
-        openPicker({ concept, match: null, others: [] });
+        [null, /this one has none yet/],
+        ['no_concept', /has no words to recognize it by/],
+        ['account_left_out', /accounts of your forecast/],
+        ['out_of_history', /payments of the last two years/],
+        ['other_space', /is in another space/],
+    ] as const)(
+        'explains why there is nothing to pick (%s), with nothing else to use',
+        async (unavailable, reason) => {
+            openPicker({
+                unavailable,
+                concept: unavailable === null ? candidates.concept : null,
+                match: null,
+                others: [],
+            });
 
-        expect(await screen.findByText(reason)).toBeTruthy();
-    });
+            expect(await screen.findByText(reason)).toBeTruthy();
+            expect(screen.queryByRole('searchbox')).toBe(null);
+            expect(byTest('recurring-link-submit')).toBe(null);
+        },
+    );
 
     it('closes on back on the phone', async () => {
         mobile.value = true;

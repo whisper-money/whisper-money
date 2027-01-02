@@ -810,6 +810,29 @@ describe('RecurringChargesPanel', () => {
         expect(rowOf('Loan').dataset.highlighted).toBeUndefined();
     });
 
+    it('opens on the charge a menu asked for, with the list behind it', async () => {
+        answerHistory(gymHistory);
+        const panel = (open: boolean) => (
+            <RecurringChargesPanel
+                open={open}
+                onOpenChange={() => {}}
+                recurringCharges={data(charges)}
+                highlightedKey="Gym"
+                requestedCharge={requested}
+            />
+        );
+        const requested = { key: 'Gym' };
+        const { rerender } = render(panel(false));
+        rerender(panel(true));
+
+        expect(screen.getByRole('heading', { name: 'Gym' })).toBeTruthy();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Recurring charges' }),
+        );
+        expect(detail()).toBe(null);
+        expect(rowOf('Gym').dataset.highlighted).toBe('true');
+    });
+
     it('is a bottom drawer on the phone', () => {
         mobile.value = true;
         renderPanel(data(charges));

@@ -22,6 +22,8 @@ export interface RecurringChargesPanelState {
     onOpenChange: (open: boolean) => void;
     /** The charge a transaction's mark opened the panel on. */
     highlightedKey: string | null;
+    /** The charge the panel was asked to show: a new object each time. */
+    requestedCharge: { key: string } | null;
     /**
      * The charges that were new when the panel last opened: their rows
      * keep a dot while it is open, though opening it marked them seen.
@@ -110,6 +112,8 @@ export function useRecurringChargesPanel(
 ): RecurringChargesPanelState {
     const [open, setOpen] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+    const [requestedCharge, setRequestedCharge] =
+        useState<RecurringChargesPanelState['requestedCharge']>(null);
     const newKeys = useNewOnOpen(open, recurringCharges);
 
     // Built from what the charges say, not from their identity: the table
@@ -127,13 +131,17 @@ export function useRecurringChargesPanel(
 
     const openOn = useCallback((chargeKey: string) => {
         setHighlightedKey(chargeKey);
+        setRequestedCharge(null);
         setOpen(true);
     }, []);
 
     const panel = useMemo<RecurringPanel>(
         () => ({
             chargeKeyOf: ({ id }) => byTransactionId.get(id)?.key ?? null,
-            open: openOn,
+            open: (key) => {
+                openOn(key);
+                setRequestedCharge({ key });
+            },
         }),
         [byTransactionId, openOn],
     );
@@ -156,6 +164,7 @@ export function useRecurringChargesPanel(
         open,
         onOpenChange: setOpen,
         highlightedKey,
+        requestedCharge,
         newKeys,
         markOf,
         panel,
@@ -163,6 +172,7 @@ export function useRecurringChargesPanel(
             unreviewedCount: recurringCharges?.unreviewedCount,
             onOpen: () => {
                 setHighlightedKey(null);
+                setRequestedCharge(null);
                 setOpen(true);
             },
         },

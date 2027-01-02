@@ -171,6 +171,10 @@ export function useRecurringChargeActions(): RecurringChargeActions {
                                       ...linked,
                                       chargeKey: linkedBefore.key,
                                       chargeName: linkedBefore.name,
+                                      linkedBefore: {
+                                          key: pair.chargeKey,
+                                          name: pair.chargeName,
+                                      },
                                   },
                                   viewCharge,
                               )

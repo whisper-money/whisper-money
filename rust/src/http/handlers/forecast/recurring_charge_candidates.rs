@@ -12,7 +12,8 @@ pub async fn index(
     transaction: Transaction,
 ) -> laravel::Result<Json<Value>> {
     let space_id = user.active_space().await?.id;
-    scope::owned_transaction(&user, space_id, &transaction).await?;
+    // One of the user's other spaces is told apart: the list has its rows too.
+    scope::owned_transaction(&user, transaction.space_id.unwrap_or(space_id), &transaction).await?;
 
     Ok(Json(
         recurring_charge_candidates::present(&user, space_id, &transaction).await?,

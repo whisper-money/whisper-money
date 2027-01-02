@@ -79,7 +79,7 @@ impl RecurringLinks {
 
     /// The last link on the way from a concept to the charge it ends up in, `None` for one that is
     /// its own.
-    fn link_to_root(&self, concept_key: &str) -> Option<&ForecastRecurringLink> {
+    pub(super) fn link_to_root(&self, concept_key: &str) -> Option<&ForecastRecurringLink> {
         let mut link = self.link_of(concept_key)?;
         // Bounded, so rows that made a cycle couldn't hang the page.
         for _ in 0..self.0.len() {

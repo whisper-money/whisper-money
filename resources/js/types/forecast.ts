@@ -699,9 +699,18 @@ export type RecurringChargeCandidate = Pick<
  * rust/src/services/forecast/recurring_charge_candidates.rs builds it.
  */
 export interface RecurringChargeCandidates {
-    /** What gets linked; null when its text has no words to tell it by. */
+    /** Why no charge can take it. */
+    unavailable:
+        | 'other_space'
+        | 'no_concept'
+        | 'account_left_out'
+        | 'out_of_history'
+        | null;
+    /** What gets linked; null when no charge can take it. */
     concept:
         | (Pick<RecurringLinkCandidate, 'sourceText' | 'count'> & {
+              /** The one to link it by: another with its text when it is too old. */
+              transactionId: string;
               /** The charge it is in now, by a link or because it makes it up. */
               charge: { key: string; name: string; isLinked: boolean } | null;
           })
