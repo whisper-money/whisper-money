@@ -36,6 +36,7 @@ const spotify: ForecastRecurringCharge = {
     kind: 'subscription',
     kindSource: 'user',
     isNew: false,
+    changedConcept: null,
 };
 
 function transaction(id: string): ServerTransaction {
@@ -55,7 +56,13 @@ function renderMarks(
     function Rows() {
         const panel = useRecurringChargesPanel(
             charges
-                ? { charges, totals: [], unreviewedCount: 1, dismissed: [] }
+                ? {
+                      charges,
+                      totals: [],
+                      unreviewedCount: 1,
+                      dismissed: [],
+                      suggestions: [],
+                  }
                 : undefined,
         );
 
@@ -103,7 +110,13 @@ describe('useRecurringChargesPanel', () => {
             charges: ForecastRecurringCharge[] | undefined,
         ): ForecastRecurringCharges | undefined =>
             charges
-                ? { charges, totals: [], unreviewedCount: 0, dismissed: [] }
+                ? {
+                      charges,
+                      totals: [],
+                      unreviewedCount: 0,
+                      dismissed: [],
+                      suggestions: [],
+                  }
                 : undefined;
         const marks: unknown[] = [];
 
@@ -223,6 +236,7 @@ describe('useRecurringChargesPanel', () => {
                 totals: [],
                 unreviewedCount: 0,
                 dismissed: [],
+                suggestions: [],
             };
         }
 

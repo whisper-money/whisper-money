@@ -21,6 +21,18 @@ fn as_recorded(mut history: Value) -> Value {
     history
 }
 
+/// The panel without what came after the recording; nothing in it was reworded.
+fn panel_as_recorded(mut panel: Value) -> Value {
+    let fields = panel.as_object_mut().expect("an object");
+    assert_eq!(fields.remove("suggestions"), Some(serde_json::json!([])));
+    for charge in fields["charges"].as_array_mut().expect("charges") {
+        let changed = charge.as_object_mut().expect("an object").remove("changedConcept");
+        assert_eq!(changed, Some(Value::Null));
+    }
+
+    panel
+}
+
 /// Replays every scenario: its recorded rows inserted, then each recorded day.
 #[laravel::test]
 async fn recurring_charges_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
@@ -39,7 +51,7 @@ async fn recurring_charges_match_the_recorded_ones(app: Application) -> laravel:
             let label = format!("scenario {index}, {}", expected["now"]);
             compared += 1;
 
-            let panel = recurring::present(&user, space_id).await?;
+            let panel = panel_as_recorded(recurring::present(&user, space_id).await?);
             if let Some(difference) = first_difference("panel", &panel, &expected["panel"]) {
                 mismatches.push(format!("{label}: {difference}"));
             }

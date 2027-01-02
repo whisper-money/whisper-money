@@ -560,16 +560,49 @@ export interface ForecastRecurringCharge {
      * marks every charge in it as seen.
      */
     isNew: boolean;
+    /**
+     * The new concept it was linked to by itself in the last 30 days: its
+     * first payment was on `since` (`YYYY-MM-DD`), and deleting the link
+     * `linkId` undoes it.
+     */
+    changedConcept: { linkId: string; name: string; since: string } | null;
+}
+
+/**
+ * A charge that stopped arriving and a new concept that may have taken its
+ * place, for the user to say. The charge may not be in `charges` any more.
+ * Answered with `{ key: chargeKey, transaction_id: transactionId }`, sent to
+ * the links to accept it or to the rejections. Amounts are positive, in minor
+ * units.
+ */
+export interface RecurringChargeSuggestion {
+    chargeKey: string;
+    chargeName: string;
+    accountName: string;
+    currencyCode: string;
+    /** What the charge's last payment took, and its `YYYY-MM-DD`. */
+    chargeAmount: number;
+    chargeLastDate: string;
+    /** The concept's first payment. */
+    transactionId: string;
+    conceptName: string;
+    amount: number;
+    /** `YYYY-MM-DD`. */
+    date: string;
+    reason: 'same_amount_and_date' | 'price_changed' | 'several_candidates';
 }
 
 export interface ForecastRecurringCharges {
     /** The most expensive a month first. */
     charges: ForecastRecurringCharge[];
+    /** At most one for each charge and concept. */
+    suggestions: RecurringChargeSuggestion[];
     /** What they all cost a month and a year, per currency. */
     totals: { currencyCode: string; monthly: number; yearly: number }[];
     /**
      * The charges nobody classified yet (`kind` null) or new to the user
-     * (`isNew`), each counted once: what the header button shows.
+     * (`isNew`), each counted once, and the suggestions: what the header
+     * button shows.
      */
     unreviewedCount: number;
     /**

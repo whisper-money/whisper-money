@@ -32,6 +32,7 @@ pub mod projector;
 pub mod recurring;
 pub mod recurring_link_candidates;
 pub mod recurring_links;
+pub mod recurring_matcher;
 pub mod refresh;
 pub mod rest_of_month;
 pub mod review;

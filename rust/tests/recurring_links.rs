@@ -14,17 +14,17 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-const OLD: &str = "Pago en GOOGLE*YOUTUBEPREMIUM";
-const NEW: &str = "Pago en Google YouTube";
+pub const OLD: &str = "Pago en GOOGLE*YOUTUBEPREMIUM";
+pub const NEW: &str = "Pago en Google YouTube";
 
-struct World {
-    user: User,
-    space_id: Uuid,
-    account: Account,
+pub struct World {
+    pub user: User,
+    pub space_id: Uuid,
+    pub account: Account,
 }
 
 /// It is 2 Jan 2027 for a user with a checking account.
-async fn world(app: &Application) -> laravel::Result<World> {
+pub async fn world(app: &Application) -> laravel::Result<World> {
     app.travel_to("2027-01-02T12:00:00Z".parse::<Timestamp>()?);
     let user = create!(User::factory().onboarded() { currency_code: "EUR" }).await?;
     let user = User::find(user.id).await?.expect("the user");
@@ -37,11 +37,11 @@ async fn world(app: &Application) -> laravel::Result<World> {
     })
 }
 
-async fn account_of(user: &User) -> laravel::Result<Account> {
+pub async fn account_of(user: &User) -> laravel::Result<Account> {
     create!(Account::factory() { user_id: user.id, r#type: AccountType::Checking, currency_code: "EUR" }).await
 }
 
-async fn pay(account: &Account, on: &str, amount: i64, description: &str) -> laravel::Result<Transaction> {
+pub async fn pay(account: &Account, on: &str, amount: i64, description: &str) -> laravel::Result<Transaction> {
     create!(Transaction::factory() {
         user_id: account.user_id,
         space_id: account.space_id,
@@ -56,7 +56,7 @@ async fn pay(account: &Account, on: &str, amount: i64, description: &str) -> lar
 }
 
 /// The charge as the bank called it until December, and its first payment under the new name.
-async fn reworded_youtube(world: &World) -> laravel::Result<Transaction> {
+pub async fn reworded_youtube(world: &World) -> laravel::Result<Transaction> {
     for day in ["2026-09-02", "2026-10-02", "2026-11-02", "2026-12-03"] {
         pay(&world.account, day, -2999, OLD).await?;
     }
@@ -65,7 +65,7 @@ async fn reworded_youtube(world: &World) -> laravel::Result<Transaction> {
 }
 
 /// The concept paid on the 2nd of each month.
-async fn monthly(world: &World, months: &[&str], description: &str) -> laravel::Result<Concept> {
+pub async fn monthly(world: &World, months: &[&str], description: &str) -> laravel::Result<Concept> {
     let mut last = None;
     for month in months {
         last = Some(pay(&world.account, &format!("{month}-02"), -2999, description).await?);
@@ -75,19 +75,19 @@ async fn monthly(world: &World, months: &[&str], description: &str) -> laravel::
 }
 
 impl World {
-    async fn charges(&self) -> laravel::Result<Vec<RecurringCharge>> {
+    pub async fn charges(&self) -> laravel::Result<Vec<RecurringCharge>> {
         recurring::for_user(self.user.id, self.space_id, self.user.local_today()).await
     }
 
     /// The user's only charge.
-    async fn charge(&self) -> laravel::Result<RecurringCharge> {
+    pub async fn charge(&self) -> laravel::Result<RecurringCharge> {
         let mut charges = self.charges().await?;
         assert_eq!(charges.len(), 1, "{charges:?}");
 
         Ok(charges.remove(0))
     }
 
-    async fn links(&self) -> laravel::Result<Vec<ForecastRecurringLink>> {
+    pub async fn links(&self) -> laravel::Result<Vec<ForecastRecurringLink>> {
         ForecastRecurringLink::query()
             .filter(ForecastRecurringLink::user_id.eq(self.user.id))
             .order_by(ForecastRecurringLink::id)
@@ -95,20 +95,20 @@ impl World {
             .await
     }
 
-    async fn link(&self, app: &Application, key: &str, transaction: &Transaction) -> TestResponse {
+    pub async fn link(&self, app: &Application, key: &str, transaction: &Transaction) -> TestResponse {
         app.post("/forecast/recurring-charges/links")
             .acting_as(&self.user)
             .json(json!({ "key": key, "transaction_id": transaction.id }))
             .await
     }
 
-    async fn unlink(&self, app: &Application, link: &ForecastRecurringLink) -> TestResponse {
+    pub async fn unlink(&self, app: &Application, link: &ForecastRecurringLink) -> TestResponse {
         app.delete(format!("/forecast/recurring-charges/links/{}", link.id))
             .acting_as(&self.user)
             .await
     }
 
-    async fn panel(&self) -> laravel::Result<Value> {
+    pub async fn panel(&self) -> laravel::Result<Value> {
         recurring::present(&self.user, self.space_id).await
     }
 
@@ -433,6 +433,55 @@ async fn deleting_the_account_deletes_its_links(app: Application) -> laravel::Re
         .await?;
 
     assert!(world.links().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_charge_linked_late_keeps_the_kind_the_user_gave_it(app: Application) -> laravel::Result<()> {
+    for (given, on_the_charge, kept) in [
+        (RecurringChargeKind::Subscription, None, Some("subscription")),
+        (
+            RecurringChargeKind::Subscription,
+            Some((RecurringChargeKind::Fixed, RecurringChargeKindSource::Ai)),
+            Some("subscription"),
+        ),
+        (
+            RecurringChargeKind::Subscription,
+            Some((RecurringChargeKind::Fixed, RecurringChargeKindSource::User)),
+            Some("fixed"),
+        ),
+        (RecurringChargeKind::NotRecurring, None, None),
+    ] {
+        let world = world(&app).await?;
+        let old = monthly(&world, &["2026-06", "2026-07", "2026-08", "2026-09"], "ALFA VIDEO").await?;
+        let new = monthly(&world, &["2026-10", "2026-11", "2026-12", "2027-01"], "BRAVO VIDEO").await?;
+        let kinds = std::iter::once((&old, (given, RecurringChargeKindSource::User)))
+            .chain(on_the_charge.map(|kind| (&new, kind)));
+        for (concept, (kind, source)) in kinds {
+            create!(ForecastRecurringKind {
+                user_id: world.user.id,
+                space_id: Some(world.space_id),
+                charge_key: concept.key(),
+                kind: Some(kind),
+                source: source,
+            })
+            .await?;
+        }
+        // The old one left the list long ago.
+        assert_eq!(world.charge().await?.key, new.key());
+        let payment = Transaction::query()
+            .filter(Transaction::account_id.eq(world.account.id) & Transaction::description.eq("ALFA VIDEO"))
+            .first()
+            .await?
+            .expect("a payment");
+
+        world.link(&app, &new.key(), &payment).await.assert_redirect();
+
+        let charge = &world.panel().await?["charges"][0];
+        assert_eq!(charge["transactionIds"].as_array().map(Vec::len), Some(8));
+        assert_eq!(charge["kind"], json!(kept), "{given:?} over {on_the_charge:?}");
+    }
 
     Ok(())
 }

@@ -65,6 +65,7 @@ function data(
         totals: [{ currencyCode: 'EUR', monthly: 104710, yearly: 1256520 }],
         unreviewedCount: charges.length,
         dismissed,
+        suggestions: [],
     };
 }
 
