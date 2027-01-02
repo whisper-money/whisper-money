@@ -37,7 +37,13 @@ import {
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { ChevronLeft, CircleOff, Link2, Plus } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+    type ReactNode,
+    type RefObject,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 
 type Kind = NonNullable<ForecastRecurringCharge['kind']>;
 
@@ -470,9 +476,11 @@ function TransactionRow({
 
 function Transactions({
     history,
+    addButton,
     onAdd,
 }: {
     history: RecurringChargeHistory;
+    addButton: RefObject<HTMLButtonElement | null>;
     onAdd: () => void;
 }) {
     return (
@@ -491,6 +499,7 @@ function Transactions({
                         variant="ghost"
                         size="sm"
                         className="-mr-2 h-11 px-2 md:h-8"
+                        ref={addButton}
                         onClick={onAdd}
                         aria-label={__('Add a transaction')}
                         data-test="recurring-detail-add"
@@ -558,6 +567,7 @@ export function RecurringChargeDetail({
 }: KindControlsProps & { unlink: UnlinkRecurringConcept }) {
     const { state, retry } = useRecurringChargeHistory(charge);
     const [adding, setAdding] = useState(false);
+    const addButton = useRef<HTMLButtonElement>(null);
     const KindControls = charge.kind === null ? AskKind : SwitchKind;
 
     return (
@@ -625,11 +635,13 @@ export function RecurringChargeDetail({
                         )}
                         <Transactions
                             history={state.history}
+                            addButton={addButton}
                             onAdd={() => setAdding(true)}
                         />
                     </div>
                     <RecurringChargeLinkPicker
                         open={adding}
+                        opener={addButton}
                         charge={charge}
                         busy={busy}
                         run={run}

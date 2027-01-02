@@ -40,7 +40,7 @@ import {
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Link2, Search } from 'lucide-react';
-import { useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { toast } from 'sonner';
 
 function reasonLabel(reason: RecurringLinkMatch['reason']): string {
@@ -92,6 +92,8 @@ function CandidateRow({
                         accountName,
                         candidate.description !== candidate.name &&
                             candidate.description,
+                        candidate.chargeName !== null &&
+                            __('In “:name”', { name: candidate.chargeName }),
                     ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -211,7 +213,9 @@ function PickerBody({ charge, busy, run, onClose }: PickerProps) {
                         <EmptyState size="inline">
                             <EmptyStateDescription>
                                 {searched
-                                    ? __('No transactions found.')
+                                    ? __(
+                                          'No payment in this account matches your search.',
+                                      )
                                     : __(
                                           'This account has no other payments to add.',
                                       )}
@@ -225,7 +229,7 @@ function PickerBody({ charge, busy, run, onClose }: PickerProps) {
                         setError(undefined);
                     }}
                     aria-label={__('Transaction to add')}
-                    className="gap-0"
+                    className="grid-cols-1 gap-0"
                 >
                     {match !== null && (
                         <>
@@ -271,7 +275,7 @@ function PickerBody({ charge, busy, run, onClose }: PickerProps) {
                     >
                         {consequence(picked)}
                         {picked.chargeName !== null &&
-                            ` ${__('It will leave the recurring charge “:name”, where it is now.', { name: picked.chargeName })}`}
+                            ` ${__('It will move here from the recurring charge “:name”.', { name: picked.chargeName })}`}
                     </p>
                 )}
                 <InputError message={error} role="alert" />
@@ -295,14 +299,23 @@ function PickerBody({ charge, busy, run, onClose }: PickerProps) {
  */
 export function RecurringChargeLinkPicker({
     open,
+    opener,
     ...props
-}: PickerProps & { open: boolean }) {
+}: PickerProps & {
+    open: boolean;
+    /** The button that opens it, which takes the focus back. */
+    opener: RefObject<HTMLButtonElement | null>;
+}) {
     const isMobile = useIsMobile();
     const onOpenChange = (next: boolean) => {
         // While it is being saved it stays, to show why if it is refused.
         if (!next && !props.busy) {
             props.onClose();
         }
+    };
+    const returnFocus = (event: Event) => {
+        event.preventDefault();
+        opener.current?.focus();
     };
     const title = __('Add a transaction');
     const description = __('To :name', { name: props.charge.name });
@@ -313,6 +326,7 @@ export function RecurringChargeLinkPicker({
                 <DrawerContent
                     className="h-[80dvh]"
                     onInteractOutside={keepOpenOnToast}
+                    onCloseAutoFocus={returnFocus}
                     // On the drawer itself: on the search it would bring the keyboard up over the list.
                     onOpenAutoFocus={(event) => {
                         event.preventDefault();
@@ -335,6 +349,7 @@ export function RecurringChargeLinkPicker({
             <DialogContent
                 className="flex h-[min(85dvh,680px)] flex-col gap-0 p-0 sm:max-w-[480px]"
                 onInteractOutside={keepOpenOnToast}
+                onCloseAutoFocus={returnFocus}
                 data-test="recurring-link-picker"
             >
                 <DialogHeader className="gap-1 px-6 pt-6 pb-4">

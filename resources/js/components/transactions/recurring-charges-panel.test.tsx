@@ -990,6 +990,9 @@ describe('adding a transaction to a charge', () => {
 
         succeedLastVisit();
         await waitFor(() => expect(byTest('recurring-link-picker')).toBe(null));
+        await waitFor(() =>
+            expect(document.activeElement).toBe(byTest('recurring-detail-add')),
+        );
         expect(detail()).not.toBe(null);
         expect(toast.success).toHaveBeenCalledWith(
             '“BF CLUBS” is now part of this recurring charge.',
@@ -1007,7 +1010,7 @@ describe('adding a transaction to a charge', () => {
             'all 4 transactions that arrived as “MARKET 24H”',
         );
         expect(byTest('recurring-link-consequence')?.textContent).toContain(
-            'It will leave the recurring charge “Groceries”',
+            'It will move here from the recurring charge “Groceries”.',
         );
     });
 
@@ -1045,7 +1048,9 @@ describe('adding a transaction to a charge', () => {
             target: { value: 'nothing ' },
         });
 
-        await screen.findByText('No transactions found.');
+        await screen.findByText(
+            'No payment in this account matches your search.',
+        );
         expect(fetchMock.mock.calls.at(-1)![0]).toBe(
             '/forecast/recurring-charges/Gym/link-candidates?search=nothing',
         );
