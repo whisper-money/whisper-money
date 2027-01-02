@@ -64,7 +64,7 @@ async function seed(): Promise<Row> {
     return user;
 }
 
-const chip = (page: Page) => page.getByTestId('app-open-sync-chip');
+const chip = (page: Page) => page.locator('[data-testid=app-open-sync-chip]');
 
 /** How many times the page has asked for the round. */
 function countAsks(page: Page): () => number {
@@ -149,7 +149,9 @@ test.describe('opened offline', () => {
         const asks = countAsks(reopened);
         await page.close();
         await reopened.goto('/transactions');
-        await expect(reopened.getByTestId('offline-banner')).toBeVisible();
+        await expect(
+            reopened.locator('[data-testid=offline-banner]'),
+        ).toBeVisible();
         await travelTo(now().addHour());
         await reopened.waitForTimeout(5_000);
         expect(asks()).toBe(0);
