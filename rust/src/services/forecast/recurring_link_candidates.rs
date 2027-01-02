@@ -1,6 +1,6 @@
 //! The payments a user can pick from to add a concept to a recurring charge by hand.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -34,12 +34,16 @@ enum MatchReason {
 struct Candidate<'a> {
     transaction: &'a Transaction,
     concept: Concept,
+    key: String,
+    /// The charge the concept is linked to now, or its own key.
+    root: String,
 }
 
-/// The payments in the history of each concept, and when the first was.
-struct Paid {
-    count: usize,
-    since: Date,
+impl Candidate<'_> {
+    /// Whether adding `picked` adds this one too: it shares its concept or is linked to it.
+    fn joins_with(&self, picked: &Self) -> bool {
+        self.key == picked.key || self.root == picked.key
+    }
 }
 
 /// The account's payments that can be added to the charge, newest first, with the one that looks
@@ -54,30 +58,35 @@ pub async fn present(user: &User, space_id: Uuid, charge: &RecurringCharge, sear
     }
 
     let today = user.local_today();
-    let transactions = history::transactions(
-        user.id,
-        space_id,
-        month_start(today, -HISTORY_MONTHS),
-        today,
-        Some(&[charge.account_id]),
-    )
-    .await?;
+    let from = month_start(today, -HISTORY_MONTHS);
+    let transactions = history::transactions(user.id, space_id, from, today, Some(&[charge.account_id])).await?;
     let links = RecurringLinks::of_space(user.id, space_id).await?;
-    let mut candidates: Vec<Candidate> = transactions
+    let charge_root = links.root_key(&charge.key);
+    let candidates: Vec<Candidate> = transactions
         .iter()
         .rev()
         .filter_map(|transaction| {
             let concept = Concept::of(transaction)?;
-            (links.root_key(&concept.key()) != charge.key).then_some(Candidate { transaction, concept })
+            let key = concept.key();
+            let root = links.root_key(&key).to_owned();
+            (root != charge_root).then_some(Candidate {
+                transaction,
+                concept,
+                key,
+                root,
+            })
         })
         .collect();
-    // Before the search: linking adds every payment of the concept, listed or not.
-    let paid = paid_by_concept(&candidates);
-
-    if let Some(found) = found(user, charge.account_id, search).await? {
-        candidates.retain(|candidate| found.contains(&candidate.transaction.id));
-    }
-    let best = best_match(&candidates, charge, &paid);
+    let found = found(user, charge.account_id, from, search).await?;
+    let listed: Vec<&Candidate> = candidates
+        .iter()
+        .filter(|candidate| {
+            found
+                .as_ref()
+                .is_none_or(|found| found.contains(&candidate.transaction.id))
+        })
+        .collect();
+    let best = best_match(&listed, charge, &candidates);
     let present = |candidate: &Candidate| {
         json!({
             "id": candidate.transaction.id,
@@ -86,17 +95,18 @@ pub async fn present(user: &User, space_id: Uuid, charge: &RecurringCharge, sear
             "description": candidate.transaction.description,
             "amount": candidate.transaction.amount,
             "currencyCode": candidate.transaction.currency_code,
-            "count": paid[&candidate.concept.fingerprint].count,
+            // Of all of them, not only what the search found.
+            "count": candidates.iter().filter(|other| other.joins_with(candidate)).count(),
         })
     };
 
     Ok(json!({
         "match": best.map(|(index, reason)| {
-            let mut best = present(&candidates[index]);
+            let mut best = present(listed[index]);
             best["reason"] = json!(reason);
             best
         }),
-        "others": candidates
+        "others": listed
             .iter()
             .enumerate()
             .filter(|(index, _)| best.is_none_or(|(best, _)| best != *index))
@@ -106,23 +116,8 @@ pub async fn present(user: &User, space_id: Uuid, charge: &RecurringCharge, sear
     }))
 }
 
-fn paid_by_concept(newest_first: &[Candidate]) -> HashMap<String, Paid> {
-    let mut paid: HashMap<String, Paid> = HashMap::new();
-    for candidate in newest_first {
-        let since = candidate.transaction.transaction_date;
-        paid.entry(candidate.concept.fingerprint.clone())
-            .and_modify(|paid| {
-                paid.count += 1;
-                paid.since = since;
-            })
-            .or_insert(Paid { count: 1, since });
-    }
-
-    paid
-}
-
 /// The account's transactions the search finds, as the Transactions page's does; `None` without one.
-async fn found(user: &User, account_id: Uuid, search: &str) -> laravel::Result<Option<HashSet<Uuid>>> {
+async fn found(user: &User, account_id: Uuid, from: Date, search: &str) -> laravel::Result<Option<HashSet<Uuid>>> {
     let search = search.trim();
     if search.is_empty() {
         return Ok(None);
@@ -130,6 +125,7 @@ async fn found(user: &User, account_id: Uuid, search: &str) -> laravel::Result<O
     let filters = TransactionFilters {
         user_id: user.id,
         account_ids: vec![account_id],
+        date_from: Some(from.to_string()),
         search: Some(search.to_owned()),
         ..TransactionFilters::default()
     };
@@ -147,28 +143,34 @@ async fn found(user: &User, account_id: Uuid, search: &str) -> laravel::Result<O
 /// The payment closest to the charge's amount, then to the day it is due, among the concepts first
 /// paid after the charge's last payment: one paid before is something else.
 fn best_match(
-    candidates: &[Candidate],
+    listed: &[&Candidate],
     charge: &RecurringCharge,
-    paid: &HashMap<String, Paid>,
+    candidates: &[Candidate],
 ) -> Option<(usize, MatchReason)> {
-    candidates
+    let is_new = |picked: &Candidate| {
+        candidates
+            .iter()
+            .filter(|other| other.joins_with(picked))
+            .all(|other| other.transaction.transaction_date > charge.last_charged_on)
+    };
+    let (amount_gap, _, index) = listed
         .iter()
         .enumerate()
-        .filter(|(_, candidate)| paid[&candidate.concept.fingerprint].since > charge.last_charged_on)
         .map(|(index, candidate)| {
             let transaction = candidate.transaction;
             let amount_gap = (transaction.amount.abs() - charge.amount).abs();
             let day_gap = days_between(transaction.transaction_date, charge.next_charge_on);
             (amount_gap, day_gap, index)
         })
-        .filter(|(amount_gap, day_gap, _)| amount_gap * AMOUNT_SHARE <= charge.amount && *day_gap <= DUE_DAYS)
-        .min()
-        .map(|(amount_gap, _, index)| {
-            let reason = if amount_gap == 0 {
-                MatchReason::SameAmount
-            } else {
-                MatchReason::SimilarAmount
-            };
-            (index, reason)
+        .filter(|(amount_gap, day_gap, index)| {
+            amount_gap * AMOUNT_SHARE <= charge.amount && *day_gap <= DUE_DAYS && is_new(listed[*index])
         })
+        .min()?;
+    let reason = if amount_gap == 0 {
+        MatchReason::SameAmount
+    } else {
+        MatchReason::SimilarAmount
+    };
+
+    Some((index, reason))
 }

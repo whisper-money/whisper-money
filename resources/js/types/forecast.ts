@@ -614,7 +614,7 @@ export interface RecurringChargeConcept {
     /** The link to undo; null for the charge's own concept. */
     id: string | null;
     name: string;
-    /** `YYYY-MM-DD`; null when none of its payments are in the history. */
+    /** `YYYY-MM-DD`; null when none of its payments are in the charge. */
     firstDate: string | null;
     lastDate: string | null;
     count: number;

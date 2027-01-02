@@ -50,7 +50,10 @@ export function useRecurringChargeHistory(charge: ForecastRecurringCharge): {
                     return;
                 }
 
-                setState({ status: 'error' });
+                // What it showed before is still about right.
+                setState((current) =>
+                    current.status === 'loaded' ? current : { status: 'error' },
+                );
                 toast.error(__('Could not load this charge.'));
             });
 

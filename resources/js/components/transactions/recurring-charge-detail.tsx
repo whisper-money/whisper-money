@@ -346,7 +346,7 @@ function conceptDetails(
     locale: string,
 ): string {
     if (firstDate === null || lastDate === null) {
-        return __('No recent transactions');
+        return __('No transactions in this charge');
     }
 
     const transactions =

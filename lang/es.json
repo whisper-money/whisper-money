@@ -4589,7 +4589,7 @@
     "Concepts · :count": "Conceptos · :count",
     ":transactions until :date": ":transactions hasta el :date",
     "Since :date · :transactions": "Desde el :date · :transactions",
-    "No recent transactions": "Sin movimientos recientes",
+    "No transactions in this charge": "Sin movimientos en este cargo",
     "Unlink": "Desenlazar",
     "Unlink :name": "Desenlazar :name",
     "Linked (to a charge)": "Enlazado",

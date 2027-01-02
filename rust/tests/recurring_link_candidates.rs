@@ -167,6 +167,39 @@ async fn what_cannot_be_added_is_left_out(app: Application) -> laravel::Result<(
 }
 
 #[laravel::test]
+async fn a_concept_others_are_linked_to_counts_theirs_too(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let mut concepts = Vec::new();
+    for (name, months) in [("MUSICA", ["08", "09", "10"]), ("MUSICA NUEVA", ["11", "12", "12"])] {
+        for (index, month) in months.iter().enumerate() {
+            let day = if index == 2 && *month == "12" { 30 } else { 5 };
+            let paid = pay(&world.account, &format!("2026-{month}-{day:02}"), -999, name).await?;
+            concepts.push(Concept::of(&paid).unwrap());
+        }
+    }
+    assert!(
+        recurring_links::link(
+            &world.user,
+            world.space_id,
+            &concepts[0],
+            &concepts[3],
+            RecurringLinkSource::User
+        )
+        .await?
+    );
+
+    let others = world.candidates(&app, "").await["others"].clone();
+    let count_of = |name: &str| {
+        let others = others.as_array().unwrap();
+        others.iter().find(|candidate| candidate["name"] == name).unwrap()["count"].clone()
+    };
+    assert_eq!(count_of("MUSICA"), 6);
+    assert_eq!(count_of("MUSICA NUEVA"), 3);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_search_reaches_payments_past_the_listed_ones(app: Application) -> laravel::Result<()> {
     let world = world(&app).await?;
     pay(&world.account, "2026-05-10", -1500, "Librería Cervantes").await?;
