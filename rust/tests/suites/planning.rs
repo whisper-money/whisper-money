@@ -96,6 +96,8 @@ mod net_worth;
 mod recurring_charge_candidates;
 #[path = "../recurring_charges.rs"]
 mod recurring_charges;
+#[path = "../recurring_created_charges.rs"]
+mod recurring_created_charges;
 #[path = "../recurring_link_candidates.rs"]
 mod recurring_link_candidates;
 #[path = "../recurring_links.rs"]

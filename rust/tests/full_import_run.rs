@@ -708,7 +708,7 @@ async fn it_forgets_the_recurring_charges_kept_for_the_space_once_the_import_has
     let mut import = stage(&app, &user, plan(json!([new_account("a0", "Wise")]), "add"), rows).await?;
     let user = User::find(user.id).await?.expect("the user");
     let space_id = import.space_id.expect("the import's space");
-    let key = format!("forecast:recurring-charges:v4:{}:{space_id}", user.id);
+    let key = format!("forecast:recurring-charges:v5:{}:{space_id}", user.id);
     let cache = SerializedValues::database()?;
     recurring::kept(&user, space_id).await?;
 
@@ -1134,7 +1134,7 @@ async fn it_queues_the_next_run_when_one_stops_at_its_deadline(app: Application)
     let next = queue.pushed::<ProcessFullImportJob>();
     assert_eq!(next.len(), 1);
     assert_eq!(next[0].job().import.id, import.id);
-    let key = format!("forecast:recurring-charges:v4:{}:{space_id}", user.id);
+    let key = format!("forecast:recurring-charges:v5:{}:{space_id}", user.id);
     assert!(SerializedValues::database()?.array(&key).await?.is_some());
 
     Ok(())

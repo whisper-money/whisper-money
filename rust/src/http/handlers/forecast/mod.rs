@@ -6,6 +6,7 @@ pub mod estimates;
 pub mod items;
 pub mod recurring_charge_candidates;
 pub mod recurring_charges;
+pub mod recurring_created_charges;
 pub mod recurring_link_candidates;
 pub mod recurring_links;
 pub mod review_answers;

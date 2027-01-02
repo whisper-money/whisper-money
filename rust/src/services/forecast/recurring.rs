@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
+use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
@@ -11,15 +12,21 @@ use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
 use crate::enums::{
-    ForecastConfidence, ForecastFrequency, ForecastSuggestionKind, RecurringChargeKind, RecurringLinkSource,
+    ForecastConfidence, ForecastFrequency, ForecastSuggestionKind, RecurringChargeKind, RecurringChargeKindSource,
+    RecurringLinkSource,
 };
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
-use crate::models::{Account, ForecastRecurringKind, ForecastRecurringLink, ForecastRecurringView, Transaction, User};
-use crate::services::forecast::calendar::{month_key, month_start};
+use crate::models::{
+    Account, ForecastRecurringCharge, ForecastRecurringKind, ForecastRecurringLink, ForecastRecurringView, Transaction,
+    User,
+};
+use crate::services::forecast::calendar::{month_key, month_start, previous_day};
+use crate::services::forecast::recurring_created;
 use crate::services::forecast::recurring_links::{self, Concept, RecurringLinks, Rejections};
 use crate::services::forecast::recurring_matcher::{self, RecurringSuggestion};
 use crate::services::forecast::suggestions::{
-    ForecastCandidate, annual, build, days_between, fingerprint_of, groups, has_stopped, name,
+    ForecastCandidate, annual, build, currency_of, days_between, fingerprint_of, groups, has_stopped, most_frequent,
+    name,
 };
 use crate::services::forecast::transfers::{self, TransferLeg};
 use crate::services::forecast::{enum_value, history, median_of, plan};
@@ -64,6 +71,10 @@ pub struct RecurringCharge {
     /// The words that tell its concept, `None` when its charges only share an amount and a day.
     pub fingerprint: Option<String>,
     pub name: String,
+    /// What the bank calls its own concept: its name, unless the user gave it another.
+    pub concept_name: String,
+    /// Whether the user created it, which keeps it listed with what they saved.
+    pub created_by_user: bool,
     pub account_id: Uuid,
     pub currency_code: String,
     /// The top-level category of the charges' most frequent one.
@@ -92,7 +103,7 @@ impl RecurringCharge {
         Some(Concept {
             account_id: self.account_id,
             fingerprint: self.fingerprint.clone()?,
-            name: self.name.clone(),
+            name: self.concept_name.clone(),
         })
     }
 }
@@ -183,13 +194,14 @@ pub async fn forget(user_id: Uuid, space_id: Uuid) -> laravel::Result<()> {
         .await
 }
 
-/// Bump "v4" when the charge's or the suggestion's fields or the detection change.
+/// Bump "v5" when the charge's or the suggestion's fields or the detection change.
 fn kept_key(user_id: Uuid, space_id: Uuid) -> String {
-    format!("forecast:recurring-charges:v4:{user_id}:{space_id}")
+    format!("forecast:recurring-charges:v5:{user_id}:{space_id}")
 }
 
 /// The charges the user pays out of the forecast's accounts in the space, worked out afresh for a
-/// day, the most a month costs first: what repeats, and the yearly charges two payments prove.
+/// day, the most a month costs first: what repeats, the yearly charges two payments prove and the
+/// ones the user created.
 ///
 /// # Errors
 ///
@@ -204,6 +216,10 @@ pub struct History {
     pub transactions: Vec<Transaction>,
     pub legs: HashMap<Uuid, TransferLeg>,
     pub links: RecurringLinks,
+    /// The payments of the created charges from before `transactions`, oldest first.
+    pub(super) older: Vec<Transaction>,
+    /// The charges the user created, without the ones linked to another since.
+    created: Vec<ForecastRecurringCharge>,
     parents: HashMap<Uuid, Uuid>,
 }
 
@@ -215,24 +231,33 @@ impl History {
             .iter()
             .map(|account| account.id)
             .collect();
-        let transactions = history::transactions(
-            user_id,
-            space_id,
-            month_start(today, -HISTORY_MONTHS),
-            today,
-            Some(&account_ids),
-        )
-        .await?;
+        let from = month_start(today, -HISTORY_MONTHS);
+        let transactions = history::transactions(user_id, space_id, from, today, Some(&account_ids)).await?;
+        let links = RecurringLinks::of_space(user_id, space_id).await?;
+        let created = recurring_created::of_accounts(user_id, space_id, account_ids, &links).await?;
+        let concepts: Vec<(Uuid, &str)> = created
+            .iter()
+            .flat_map(|charge| {
+                links
+                    .into_charge(&charge.charge_key)
+                    .into_iter()
+                    .map(|link| (link.account_id, link.fingerprint.as_str()))
+                    .chain([(charge.account_id, charge.fingerprint.as_str())])
+            })
+            .collect();
 
         Ok(Self {
             legs: transfers::pair(&transactions),
             transactions,
-            links: RecurringLinks::of_space(user_id, space_id).await?,
+            older: history::payments_of_concepts(user_id, space_id, previous_day(from), &concepts).await?,
+            created,
+            links,
             parents: history::parent_categories(user_id).await?,
         })
     }
 
-    /// The charges that hadn't stopped on `on`, the most a month costs first.
+    /// The charges that hadn't stopped on `on` and the ones the user created, which never leave the
+    /// list, the most a month costs first.
     #[must_use]
     pub fn charges(&self, on: Date) -> Vec<RecurringCharge> {
         let groups = groups(&self.transactions);
@@ -241,8 +266,20 @@ impl History {
             candidates.extend(annual(groups, &self.legs, on));
             candidates
         };
-        let mut candidates = repeating(&self.links.merge(groups.clone()));
-        let found: HashSet<String> = candidates.iter().map(key_of_candidate).collect();
+        let (of_created, merged): (Vec<_>, Vec<_>) =
+            self.links
+                .merge(groups.clone())
+                .into_iter()
+                .partition(|(fingerprint, payments)| {
+                    payments[0].amount < 0
+                        && self.is_created(&RecurringCharge::key_of(payments[0].account_id, fingerprint))
+                });
+        let mut candidates = repeating(&merged);
+        let found: HashSet<String> = candidates
+            .iter()
+            .map(key_of_candidate)
+            .chain(self.created.iter().map(|charge| charge.charge_key.clone()))
+            .collect();
         // A linked concept whose later payments don't follow the charge's schedule mustn't take the
         // charge out of the list, where it is unlinked from.
         candidates.extend(repeating(&self.links.apart(groups, &found)));
@@ -257,9 +294,36 @@ impl History {
             .filter(|candidate| candidate.amount < 0 && candidate.kind != ForecastSuggestionKind::Transfer)
             .map(|candidate| charge_of(candidate, &by_id, &self.parents, &self.links))
             .collect();
+        charges.extend(self.created_charges(&of_created));
         charges.sort_by(|a, b| b.monthly.cmp(&a.monthly).then_with(|| a.name.cmp(&b.name)));
 
         charges
+    }
+
+    /// Whether the key is a charge's the user created.
+    pub(super) fn is_created(&self, key: &str) -> bool {
+        self.created.iter().any(|charge| charge.charge_key == key)
+    }
+
+    /// The charges the user created, with every payment of their concepts: `recent` are those of
+    /// `transactions`, by charge.
+    fn created_charges(&self, recent: &[(String, Vec<&Transaction>)]) -> Vec<RecurringCharge> {
+        let older = self.links.merge(groups(&self.older));
+
+        self.created
+            .iter()
+            .map(|charge| {
+                let payments: Vec<&Transaction> = older
+                    .iter()
+                    .chain(recent)
+                    .filter(|(fingerprint, payments)| {
+                        *fingerprint == charge.fingerprint && payments[0].account_id == charge.account_id
+                    })
+                    .flat_map(|(_, payments)| payments.iter().copied())
+                    .collect();
+                created_charge(charge, &payments, &self.parents)
+            })
+            .collect()
     }
 
     /// The charges with the ones that stopped as far back as the matcher looks.
@@ -308,9 +372,12 @@ fn charge_of(
     );
     let yearly = amount * i64::from(candidate.frequency.per_year().unwrap_or(0));
     let key = key_of_candidate(candidate);
+    let name = original_name(candidate, by_id, &links.into_charge(&key)).unwrap_or_else(|| candidate.name.clone());
 
     RecurringCharge {
-        name: original_name(candidate, by_id, &links.into_charge(&key)).unwrap_or_else(|| candidate.name.clone()),
+        concept_name: name.clone(),
+        name,
+        created_by_user: false,
         key,
         fingerprint: candidate.fingerprint.clone(),
         account_id: candidate.account_id,
@@ -323,6 +390,42 @@ fn charge_of(
         last_charged_on: candidate.last_charged_on,
         next_charge_on: candidate.next_date,
         transaction_ids: candidate.transaction_ids.clone(),
+    }
+}
+
+/// A charge as the user saved it: its payments (oldest first) only tell its last one, its category
+/// and, when they came after it was saved, its next date.
+fn created_charge(
+    saved: &ForecastRecurringCharge,
+    payments: &[&Transaction],
+    parents: &HashMap<Uuid, Uuid>,
+) -> RecurringCharge {
+    let yearly = saved.amount * i64::from(saved.frequency.per_year().unwrap_or(0));
+    let own_latest = payments
+        .iter()
+        .rfind(|payment| fingerprint_of(payment) == saved.fingerprint);
+
+    RecurringCharge {
+        key: saved.charge_key.clone(),
+        fingerprint: Some(saved.fingerprint.clone()),
+        name: saved.name.clone(),
+        concept_name: own_latest.map_or_else(|| saved.name.clone(), |payment| name(payment)),
+        created_by_user: true,
+        account_id: saved.account_id,
+        currency_code: payments
+            .last()
+            .map_or_else(|| saved.account.currency_code.clone(), |payment| currency_of(payment)),
+        category_id: most_frequent(payments.iter().map(|payment| payment.category_id))
+            .and_then(|id| parents.get(&id).copied()),
+        frequency: saved.frequency,
+        amount: saved.amount,
+        monthly: monthly_of(yearly),
+        yearly,
+        last_charged_on: payments
+            .last()
+            .map_or(saved.last_charged_on, |payment| payment.transaction_date),
+        next_charge_on: recurring_created::next_charge(saved, payments),
+        transaction_ids: payments.iter().map(|payment| payment.id).collect(),
     }
 }
 
@@ -527,6 +630,10 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
         .into_iter()
         .map(|kind| (kind.charge_key.clone(), kind))
         .collect();
+    let names: HashMap<String, String> = charges
+        .iter()
+        .map(|charge| (charge.key.clone(), charge.name.clone()))
+        .collect();
     let is_dismissed = |key: &str| kinds.get(key).and_then(|kind| kind.kind) == Some(RecurringChargeKind::NotRecurring);
     let (dismissed, charges): (Vec<RecurringCharge>, Vec<RecurringCharge>) = charges
         .into_iter()
@@ -540,7 +647,7 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
             let account_name = account_names.get(&suggestion.charge.account_id)?;
             Some(json!({
                 "chargeKey": suggestion.charge.key(),
-                "chargeName": suggestion.charge.name,
+                "chargeName": names.get(&suggestion.charge.key()).unwrap_or(&suggestion.charge.name),
                 "accountName": account_name,
                 "currencyCode": suggestion.currency_code,
                 "chargeAmount": suggestion.charge_amount,
@@ -561,7 +668,7 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
         .iter()
         .map(|charge| {
             let kind = kinds.get(&charge.key);
-            let is_new = !seen.contains(&charge.key);
+            let is_new = !charge.created_by_user && !seen.contains(&charge.key);
             let classified = kind.and_then(|kind| kind.kind);
             if classified.is_none() || is_new {
                 unreviewed += 1;
@@ -583,6 +690,7 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
                 "kindSource": kind.map(|kind| enum_value(&kind.source)),
                 "isNew": is_new,
                 "changedConcept": changed.get(&charge.key),
+                "createdByUser": charge.created_by_user,
             })
         })
         .collect();
@@ -601,6 +709,32 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
         "suggestions": suggestions,
         "unreviewedCount": unreviewed,
     }))
+}
+
+/// Keeps what the user said a charge is, over whatever the AI did; `None` leaves it unclassified.
+///
+/// # Errors
+///
+/// Fails when the kind can't be stored.
+pub async fn set_kind(
+    user_id: Uuid,
+    space_id: Uuid,
+    charge_key: &str,
+    kind: Option<RecurringChargeKind>,
+) -> laravel::Result<()> {
+    ForecastRecurringKind::update_or_create(
+        ForecastRecurringKind::user_id.eq(user_id)
+            & ForecastRecurringKind::space_id.eq(Some(space_id))
+            & ForecastRecurringKind::charge_key.eq(charge_key),
+        create!(ForecastRecurringKind {
+            kind: kind,
+            source: RecurringChargeKindSource::User,
+            ..
+        }),
+    )
+    .await?;
+
+    Ok(())
 }
 
 /// The suggestions without the ones answered, or whose payment was deleted, since they were kept.
@@ -772,7 +906,7 @@ pub async fn history_of(user: &User, space_id: Uuid, charge: &RecurringCharge) -
             .collect();
         json!({
             "id": id,
-            "name": link.map_or(&charge.name, |link| &link.name),
+            "name": link.map_or(&charge.concept_name, |link| &link.name),
             "firstDate": dates.last(),
             "lastDate": dates.first(),
             "count": dates.len(),
@@ -787,6 +921,7 @@ pub async fn history_of(user: &User, space_id: Uuid, charge: &RecurringCharge) -
             .map(concept)
             .collect::<Vec<_>>(),
         "canLinkConcepts": can_link,
+        "createdByUser": charge.created_by_user,
         "transactions": transactions.iter().zip(&link_ids).map(|(transaction, link_id)| json!({
             "id": transaction.id,
             "linkId": link_id,

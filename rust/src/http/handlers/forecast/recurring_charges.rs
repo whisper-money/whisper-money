@@ -2,15 +2,14 @@
 //! says it is and the charges they have seen.
 
 use laravel::db;
-use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::validation::{Field, Rule, RuleError, Rules, ValidRequest, ValidatesRequest, ValidationRule};
 use serde_json::Value;
 
-use crate::enums::{RecurringChargeKind, RecurringChargeKindSource};
+use crate::enums::RecurringChargeKind;
 use crate::http::redirects::back;
-use crate::models::{ForecastRecurringKind, User};
+use crate::models::User;
 use crate::services::forecast::recurring::{self, RecurringCharge};
 
 /// `size:40` on a string: a charge's key, a SHA-1 in hex.
@@ -88,33 +87,7 @@ pub async fn update_kind(
     let space_id = user.active_space().await?.id;
     let charge = charge(&user, space_id, &form.key).await?;
 
-    let existing = ForecastRecurringKind::query()
-        .filter(
-            ForecastRecurringKind::user_id.eq(user.id)
-                & ForecastRecurringKind::space_id.eq(Some(space_id))
-                & ForecastRecurringKind::charge_key.eq(charge.key.clone()),
-        )
-        .first()
-        .await?;
-    match existing {
-        Some(mut row) => {
-            update!(row {
-                kind: form.kind,
-                source: RecurringChargeKindSource::User,
-            })
-            .await?;
-        }
-        None => {
-            create!(ForecastRecurringKind {
-                user_id: user.id,
-                space_id: Some(space_id),
-                charge_key: charge.key,
-                kind: form.kind,
-                source: RecurringChargeKindSource::User,
-            })
-            .await?;
-        }
-    }
+    recurring::set_kind(user.id, space_id, &charge.key, form.kind).await?;
 
     Ok(back(&request))
 }

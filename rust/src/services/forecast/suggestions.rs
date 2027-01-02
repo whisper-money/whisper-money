@@ -278,7 +278,7 @@ pub fn has_stopped(last_charge: Date, step_months: i32, today: Date) -> bool {
     add_months(last_charge, step_months).saturating_add(OVERDUE_DAYS.days()) < today
 }
 
-fn currency_of(transaction: &Transaction) -> String {
+pub(super) fn currency_of(transaction: &Transaction) -> String {
     transaction.account.try_loaded().map_or_else(
         || transaction.currency_code.clone(),
         |account| account.currency_code.clone(),
@@ -421,7 +421,7 @@ pub(crate) fn name(charge: &Transaction) -> String {
 }
 
 /// The most frequent value; on a tie, the latest of them (`values` oldest first).
-fn most_frequent(values: impl DoubleEndedIterator<Item = Option<Uuid>>) -> Option<Uuid> {
+pub(super) fn most_frequent(values: impl DoubleEndedIterator<Item = Option<Uuid>>) -> Option<Uuid> {
     let mut counts: Vec<(Uuid, usize)> = Vec::new();
     for value in values.rev().flatten() {
         match counts.iter_mut().find(|(seen, _)| *seen == value) {
