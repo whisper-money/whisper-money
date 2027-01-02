@@ -183,7 +183,7 @@ async fn known_keys(user_id: Uuid, space_id: Uuid) -> laravel::Result<(HashSet<S
 }
 
 /// The keys of the charges the user said are not recurring.
-async fn not_recurring_keys(user_id: Uuid, space_id: Uuid) -> laravel::Result<HashSet<String>> {
+pub(crate) async fn not_recurring_keys(user_id: Uuid, space_id: Uuid) -> laravel::Result<HashSet<String>> {
     Ok(ForecastRecurringKind::query()
         .filter(
             ForecastRecurringKind::user_id.eq(user_id)

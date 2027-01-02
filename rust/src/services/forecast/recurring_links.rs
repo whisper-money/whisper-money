@@ -11,15 +11,17 @@ use std::fmt;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
+use serde::{Deserialize, Serialize};
 
-use crate::enums::{RecurringLinkSource, RecurringLinkStatus};
+use crate::enums::{RecurringChargeKind, RecurringChargeKindSource, RecurringLinkSource, RecurringLinkStatus};
 use crate::models::concerns::BelongsToSpace;
-use crate::models::{Account, ForecastRecurringLink, Transaction, User};
+use crate::models::{Account, ForecastRecurringKind, ForecastRecurringLink, Transaction, User};
 use crate::services::forecast::recurring::{self, RecurringCharge};
 use crate::services::forecast::suggestions::{fingerprint_of, name};
 
 /// What the bank calls a payment in one account.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Concept {
     pub account_id: Uuid,
     pub fingerprint: String,
@@ -177,7 +179,8 @@ impl std::error::Error for BreaksTheCharge {}
 /// would take the charge out of the list with no way back.
 ///
 /// The user's link replaces a rejected one and takes the concept out of the charge it was in, which
-/// counts as rejecting that one. An automatic link does neither.
+/// counts as rejecting that one. An automatic link does neither. A charge the user gave no kind takes
+/// the one they gave the concept.
 ///
 /// # Errors
 ///
@@ -233,7 +236,10 @@ async fn store_link(
 
     let current = links.link_of(&concept_key);
     if source == RecurringLinkSource::Auto
-        && (current.is_some() || is_rejected(user.id, space_id, &links, &root_key, &concept_key).await?)
+        && (current.is_some()
+            || Rejections::of_space(user.id, space_id)
+                .await?
+                .has(&links, &root_key, &concept_key))
     {
         return Ok(false);
     }
@@ -242,6 +248,7 @@ async fn store_link(
         mark_rejected(&mut current).await?;
     }
     store(user.id, space_id, &root, concept, RecurringLinkStatus::Linked, source).await?;
+    keep_kind(user.id, space_id, &root_key, &concept_key).await?;
 
     let charges = recurring::for_user(user.id, space_id, user.local_today()).await?;
     let paid = match charges.into_iter().find(|charge| charge.key == root_key) {
@@ -288,29 +295,74 @@ fn charge_of(link: &ForecastRecurringLink) -> Concept {
     }
 }
 
-/// Whether the user said the two aren't the same charge, whichever was linked to the other and
-/// whatever that charge has been linked to since.
-async fn is_rejected(
-    user_id: Uuid,
-    space_id: Uuid,
-    links: &RecurringLinks,
-    charge_key: &str,
-    concept_key: &str,
-) -> laravel::Result<bool> {
-    let rejected = ForecastRecurringLink::query()
+/// Gives the charge the kind the user gave the concept when it was a charge of its own, unless they
+/// gave the charge one too.
+async fn keep_kind(user_id: Uuid, space_id: Uuid, charge_key: &str, concept_key: &str) -> laravel::Result<()> {
+    let kinds = ForecastRecurringKind::query()
         .filter(
-            ForecastRecurringLink::user_id.eq(user_id)
-                & ForecastRecurringLink::for_space(space_id)
-                & ForecastRecurringLink::concept_key.is_in([charge_key, concept_key])
-                & ForecastRecurringLink::status.eq(RecurringLinkStatus::Rejected),
+            ForecastRecurringKind::user_id.eq(user_id)
+                & ForecastRecurringKind::for_space(space_id)
+                & ForecastRecurringKind::charge_key.is_in([charge_key, concept_key])
+                & ForecastRecurringKind::source.eq(RecurringChargeKindSource::User),
         )
         .get()
         .await?;
+    let given_to = |key: &str| {
+        kinds
+            .iter()
+            .find(|kind| kind.charge_key == key)
+            .and_then(|kind| kind.kind)
+    };
+    let (None, Some(kind @ (RecurringChargeKind::Subscription | RecurringChargeKind::Fixed))) =
+        (given_to(charge_key), given_to(concept_key))
+    else {
+        return Ok(());
+    };
 
-    Ok(rejected.iter().any(|link| {
-        let pair = (links.root_key(&link.charge_key), link.concept_key.as_str());
-        pair == (charge_key, concept_key) || pair == (concept_key, charge_key)
-    }))
+    ForecastRecurringKind::update_or_create(
+        ForecastRecurringKind::user_id.eq(user_id)
+            & ForecastRecurringKind::space_id.eq(Some(space_id))
+            & ForecastRecurringKind::charge_key.eq(charge_key),
+        create!(ForecastRecurringKind {
+            kind: Some(kind),
+            source: RecurringChargeKindSource::User,
+            ..
+        }),
+    )
+    .await?;
+
+    Ok(())
+}
+
+/// The pairs the user said aren't the same charge.
+pub struct Rejections(Vec<ForecastRecurringLink>);
+
+impl Rejections {
+    /// # Errors
+    ///
+    /// Fails when the links can't be read.
+    pub async fn of_space(user_id: Uuid, space_id: Uuid) -> laravel::Result<Self> {
+        let rejected = ForecastRecurringLink::query()
+            .filter(
+                ForecastRecurringLink::user_id.eq(user_id)
+                    & ForecastRecurringLink::for_space(space_id)
+                    & ForecastRecurringLink::status.eq(RecurringLinkStatus::Rejected),
+            )
+            .get()
+            .await?;
+
+        Ok(Self(rejected))
+    }
+
+    /// Whether the two were rejected, whichever was linked to the other and whatever that charge has
+    /// been linked to since.
+    #[must_use]
+    pub fn has(&self, links: &RecurringLinks, charge_key: &str, concept_key: &str) -> bool {
+        self.0.iter().any(|link| {
+            let pair = (links.root_key(&link.charge_key), link.concept_key.as_str());
+            pair == (charge_key, concept_key) || pair == (concept_key, charge_key)
+        })
+    }
 }
 
 async fn store(

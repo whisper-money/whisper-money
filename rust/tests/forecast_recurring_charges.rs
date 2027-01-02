@@ -406,15 +406,16 @@ async fn recurring_charges_keep_each_space_apart(app: Application) -> laravel::R
     Ok(())
 }
 
-/// The charges are cached as a PHP-serialized list.
+/// The charges are cached in PHP's serialized format.
 #[laravel::test]
-async fn recurring_charges_are_kept_as_a_serialized_list(app: Application) -> laravel::Result<()> {
+async fn recurring_charges_are_kept_serialized(app: Application) -> laravel::Result<()> {
     let world = world(&app).await?;
     let fresh = recurring::kept(&world.user, world.space_id).await?;
 
     assert_eq!(recurring::kept(&world.user, world.space_id).await?, fresh);
-    let key = format!("forecast:recurring-charges:v3:{}:{}", world.user.id, world.space_id);
-    let kept = SerializedValues::database()?.list(&key).await?.expect("a list");
+    let key = format!("forecast:recurring-charges:v4:{}:{}", world.user.id, world.space_id);
+    let kept = SerializedValues::database()?.array(&key).await?.expect("an array");
+    let kept = kept["charges"].as_array().expect("a list");
     assert_eq!(kept.len(), 3);
     assert_eq!(kept[2]["name"], "Netflix");
     assert_eq!(kept[2]["frequency"], "monthly");

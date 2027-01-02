@@ -98,6 +98,8 @@ mod recurring_charges;
 mod recurring_link_candidates;
 #[path = "../recurring_links.rs"]
 mod recurring_links;
+#[path = "../recurring_matcher.rs"]
+mod recurring_matcher;
 #[path = "../savings_goal_notifications.rs"]
 mod savings_goal_notifications;
 #[path = "../savings_goal_pages.rs"]

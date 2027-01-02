@@ -48,7 +48,7 @@ pub async fn other_method(Params(key): Params<String>) -> laravel::Result<Respon
     Err(laravel::abort(if is_charge_key(&key) { 405 } else { 404 }))
 }
 
-/// Another method on `/forecast/recurring-charges/kinds`, `…/links` or `…/views`: a `405`, as for any path a
+/// Another method on `/forecast/recurring-charges/kinds`, `…/links`, `…/rejections` or `…/views`: a `405`, as for any path a
 /// route of another method takes.
 pub async fn method_not_allowed() -> laravel::Result<Response> {
     Err(laravel::abort(405))

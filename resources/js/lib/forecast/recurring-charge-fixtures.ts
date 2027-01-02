@@ -1,4 +1,7 @@
-import { type ForecastRecurringCharge } from '@/types/forecast';
+import {
+    type ForecastRecurringCharge,
+    type RecurringChargeSuggestion,
+} from '@/types/forecast';
 
 /**
  * A recurring charge for a test: a €15.99 monthly subscription on
@@ -23,6 +26,27 @@ export function recurringCharge(
         kind: 'subscription',
         kindSource: 'user',
         isNew: false,
+        changedConcept: null,
+        ...overrides,
+    };
+}
+
+/** A suggestion for a test: a reworded €29.99 subscription on "Checking". */
+export function recurringChargeSuggestion(
+    overrides: Partial<RecurringChargeSuggestion> = {},
+): RecurringChargeSuggestion {
+    return {
+        chargeKey: 'youtube',
+        chargeName: 'Pago en GOOGLE*YOUTUBEPREMIUM',
+        accountName: 'Checking',
+        currencyCode: 'EUR',
+        chargeAmount: 2999,
+        chargeLastDate: '2026-12-03',
+        transactionId: 'reworded',
+        conceptName: 'Pago en Google YouTube',
+        amount: 2999,
+        date: '2027-01-02',
+        reason: 'same_amount_and_date',
         ...overrides,
     };
 }

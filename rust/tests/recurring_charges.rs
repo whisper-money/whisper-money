@@ -306,6 +306,7 @@ async fn other_methods_are_refused(app: Application) -> laravel::Result<()> {
         (Method::GET, "/forecast/recurring-charges/views".to_owned(), 405),
         (Method::DELETE, "/forecast/recurring-charges/views".to_owned(), 405),
         (Method::GET, "/forecast/recurring-charges/links".to_owned(), 405),
+        (Method::GET, "/forecast/recurring-charges/rejections".to_owned(), 405),
         (Method::PUT, format!("/forecast/recurring-charges/{key}"), 405),
         (Method::POST, "/forecast/recurring-charges/drops".to_owned(), 404),
     ] {
@@ -326,8 +327,8 @@ async fn still_kept_after(user: &User, request: TestRequest) -> laravel::Result<
     let status = request.acting_as(user).await.status().as_u16();
     assert!((200..400).contains(&status), "answered {status}");
 
-    let key = format!("forecast:recurring-charges:v3:{}:{space_id}", user.id);
-    Ok(SerializedValues::database()?.list(&key).await?.is_some())
+    let key = format!("forecast:recurring-charges:v4:{}:{space_id}", user.id);
+    Ok(SerializedValues::database()?.array(&key).await?.is_some())
 }
 
 #[laravel::test]

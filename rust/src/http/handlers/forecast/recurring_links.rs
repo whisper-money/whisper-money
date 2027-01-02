@@ -24,6 +24,41 @@ pub struct LinkRecurringConcept {
     transaction_id: Uuid,
 }
 
+impl LinkRecurringConcept {
+    /// The charge the key names and the transaction's concept: a 404 when either isn't the user's in
+    /// the space, or they are of different accounts.
+    async fn concepts(&self, user: &User, space_id: Uuid) -> laravel::Result<(Concept, Concept)> {
+        // A page from before the charge was linked to another still names it by its own key.
+        let links = RecurringLinks::of_space(user.id, space_id).await?;
+        let key = links.root_key(&self.key);
+        let original = match recurring::find(user, space_id, key).await? {
+            Some(charge) => charge.concept(),
+            // Out of the list since its last concept was unlinked, which can be undone, or since it
+            // stopped arriving, which is what a suggestion may be about.
+            None => Some(
+                match recurring_links::once_linked_charge(user.id, space_id, key).await? {
+                    Some(charge) => Some(charge),
+                    None => recurring::suggested_charge(user, space_id, key).await?,
+                }
+                .ok_or_else(|| laravel::abort(404))?,
+            ),
+        };
+        let Some(original) = original else {
+            invalid!(key => translate("This charge's transactions have no description to recognize them by, so no others can be added to it."));
+        };
+        let transaction = Transaction::find(self.transaction_id)
+            .await?
+            .filter(|transaction| transaction.account_id == original.account_id)
+            .ok_or_else(|| laravel::abort(404))?;
+        scope::owned_transaction(user, space_id, &transaction).await?;
+        let Some(concept) = Concept::of(&transaction) else {
+            invalid!(transaction_id => translate("Only a payment with a description can be added to a recurring charge."));
+        };
+
+        Ok((original, concept))
+    }
+}
+
 /// Links a transaction's concept to a charge: its payments, and the ones to come, are the charge's.
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
@@ -31,33 +66,23 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
     let space_id = user.active_space().await?.id;
-    // A page from before the charge was linked to another still names it by its own key.
-    let links = RecurringLinks::of_space(user.id, space_id).await?;
-    let key = links.root_key(&form.key);
-    let original = match recurring::find(&user, space_id, key).await? {
-        Some(charge) => charge.concept(),
-        // Out of the list since its last concept was unlinked, which can be undone.
-        None => Some(
-            recurring_links::once_linked_charge(user.id, space_id, key)
-                .await?
-                .ok_or_else(|| laravel::abort(404))?,
-        ),
-    };
-    let Some(original) = original else {
-        invalid!(key => translate("This charge's transactions have no description to recognize them by, so no others can be added to it."));
-    };
-    let transaction = Transaction::find(form.transaction_id)
-        .await?
-        .filter(|transaction| transaction.account_id == original.account_id)
-        .ok_or_else(|| laravel::abort(404))?;
-    scope::owned_transaction(&user, space_id, &transaction).await?;
-
-    let Some(concept) = Concept::of(&transaction) else {
-        invalid!(transaction_id => translate("Only a payment with a description can be added to a recurring charge."));
-    };
+    let (original, concept) = form.concepts(&user, space_id).await?;
     if !recurring_links::link(&user, space_id, &original, &concept, RecurringLinkSource::User).await? {
         invalid!(transaction_id => translate("With these transactions the charge would no longer repeat on a schedule, so they can't be added to it."));
     }
+
+    Ok(back(&request))
+}
+
+/// Says a suggested transaction's concept isn't the charge's, so it isn't proposed again.
+pub async fn reject(
+    Authenticated(mut user): Authenticated<User>,
+    input: ValidRequest<LinkRecurringConcept>,
+) -> laravel::Result<Redirect> {
+    let (form, request) = input.into_parts();
+    let space_id = user.active_space().await?.id;
+    let (original, concept) = form.concepts(&user, space_id).await?;
+    recurring_links::reject(user.id, space_id, &original, &concept).await?;
 
     Ok(back(&request))
 }
