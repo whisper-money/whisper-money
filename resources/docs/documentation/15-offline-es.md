@@ -13,9 +13,9 @@ Sin conexión se abren las pantallas que ya hayas visitado en ese navegador:
 - **[Cuentas](/documentation/accounts)**, y la página de cada cuenta
 - **[Movimientos](/documentation/transactions)**
 
-Muestran lo que tenían la última vez que se cargaron. Una pantalla que nunca has abierto ahí no tiene copia, y el resto de la aplicación, como Presupuestos, Conexiones y Configuración, necesita conexión.
+Se abren aunque hubieras cerrado la aplicación del todo, y muestran lo que tenían la última vez que se cargaron. Una pantalla que nunca has abierto ahí no tiene copia, y el resto de la aplicación, como Presupuestos, Conexiones y Configuración, necesita conexión. Si abres una de esas, la aplicación te lo dice y te lleva a las que sí tienen copia.
 
-Esa misma copia hace que estas pantallas se abran más rápido cuando tienes conexión: la mayoría la enseñan al momento y la cambian por las cifras nuevas en cuanto llegan.
+Esa misma copia hace que estas pantallas se abran más rápido cuando tienes conexión: la mayoría la enseñan al momento y la cambian por las cifras nuevas en cuanto llegan. Y si hay cobertura pero no carga nada, se abren con la copia a los pocos segundos.
 
 ## Cómo saberlo
 
@@ -35,7 +35,7 @@ La copia se queda en ese navegador y en ese dispositivo, y ahí no está cifrada
 
 ### ¿Por qué una pantalla no se abre sin conexión?
 
-No la has abierto en ese navegador desde que iniciaste sesión, o su copia ya no está: puede pasar al guardar un cambio, cuando se actualiza la aplicación o cuando hace falta hueco para otras más recientes. Ábrela una vez con conexión y volverá a estar.
+No la has abierto en ese navegador desde que iniciaste sesión, o su copia ya no está: puede pasar cuando hace falta hueco para otras más recientes o cuando el navegador borra sus datos. Ábrela una vez con conexión y volverá a estar. Guardar un cambio o actualizar la aplicación no borra las copias.
 
 ### ¿Mis conexiones se siguen sincronizando mientras no tengo conexión?
 

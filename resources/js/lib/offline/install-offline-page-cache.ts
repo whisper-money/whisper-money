@@ -3,7 +3,7 @@ import type { Page, PendingVisit } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { db, withDb } from '../dexie-db';
-import { isLeavingPage } from '../leave-page';
+import { isLeavingPage, reloadPage } from '../leave-page';
 import { announcePageRefreshed } from '../page-refresh';
 import { wasUnattended } from '../unattended-requests';
 import {
@@ -20,9 +20,12 @@ import {
     describesSameData,
     fillDeferredPropsFromShownPage,
     JSON_COMPONENT,
+    OFFLINE_COMPONENT,
     PageCache,
     pageCacheKey,
     pageOwner,
+    SESSION_KEY,
+    sessionEntry,
     shouldStorePage,
     storedPage,
     withLiveSessionProps,
@@ -38,6 +41,13 @@ import { isUserEditing, watchUserEditing } from './unsaved-input';
  */
 const SW_CACHED_AT_META = 'wm-sw-cached-at';
 
+/**
+ * Inserted by the service worker when it answers with the app shell, the
+ * {@link OFFLINE_COMPONENT} page without a user: `offline`, or `slow` when the
+ * server is there but does not answer.
+ */
+const SW_SHELL_META = 'wm-sw-shell';
+
 /** Every Cache API cache the service worker creates starts with this. */
 const SW_CACHE_PREFIX = 'wm-';
 
@@ -46,6 +56,13 @@ const SW_PAGES_CACHE_PREFIX = 'wm-pages-';
 
 /** How long the first render may wait for IndexedDB before going without it. */
 const FIRST_RENDER_WAIT_MS = 150;
+
+/**
+ * JSON always asked for up to today, so its URL is another one tomorrow:
+ * yesterday's answer is still the last data.
+ */
+const UP_TO_TODAY_PATHS =
+    /^\/api\/dashboard\/account\/[^/]+\/(daily-)?balance-evolution$/;
 
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
@@ -69,7 +86,11 @@ const REFRESHABLE_COMPONENTS = new Set([
 const dexieBackend: PageCacheBackend = {
     loadForUser: (userId) =>
         withDb(
-            () => db.inertia_pages.where('user_id').equals(userId).toArray(),
+            () =>
+                db.inertia_pages
+                    .where('key')
+                    .startsWith(`${userId}:`)
+                    .toArray(),
             [],
         ),
     put: (entry) =>
@@ -116,6 +137,8 @@ async function deleteServiceWorkerCaches(prefix: string): Promise<void> {
  * Runs on logout and whenever pages of another user are found.
  */
 export async function clearOfflineData(): Promise<void> {
+    storedSession = '';
+
     await Promise.all([
         pageCache.clear(),
         deleteServiceWorkerCaches(SW_CACHE_PREFIX),
@@ -179,6 +202,15 @@ let isFirstNavigate = true;
  */
 let initialFill: { cachedAt: number; props: string[] } | null = null;
 
+/**
+ * The page on screen was opened from the device by {@link openFromDevice} and
+ * the server has not answered anything since.
+ */
+let isAwaitingServer = false;
+
+/** The last session stored, to write it again only when it changes. */
+let storedSession = '';
+
 interface Refresh {
     preserveState: boolean;
     /** Asked for by {@link refreshShownPage}: the user did nothing, so it may not show. */
@@ -201,10 +233,14 @@ let axiosSavesInFlight = 0;
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
 
-function readServiceWorkerCachedAt(): number | null {
-    const content = document
-        .querySelector(`meta[name="${SW_CACHED_AT_META}"]`)
+function readMeta(name: string): string | null | undefined {
+    return document
+        .querySelector(`meta[name="${name}"]`)
         ?.getAttribute('content');
+}
+
+function readServiceWorkerCachedAt(): number | null {
+    const content = readMeta(SW_CACHED_AT_META);
     const cachedAt = Number(content);
 
     return content && Number.isFinite(cachedAt) ? cachedAt : null;
@@ -226,12 +262,49 @@ function store(page: Page): void {
     if (
         userId === null ||
         userId !== pageCache.owner ||
-        !shouldStorePage(page)
+        page.component === OFFLINE_COMPONENT
     ) {
         return;
     }
 
+    storeSession(page, userId);
+
+    if (!shouldStorePage(page)) {
+        return;
+    }
+
     void pageCache.put(storedPage(page, userId, urlToStore(page), Date.now()));
+}
+
+/** Keeps what a start without the server needs besides the pages. */
+function storeSession(page: Page, userId: string): void {
+    const entry = sessionEntry(page, userId, Date.now());
+    const session = JSON.stringify([entry.version, entry.props]);
+
+    if (session !== storedSession) {
+        storedSession = session;
+        void dexieBackend.put(entry);
+    }
+
+    void navigator.serviceWorker?.ready.then(({ active }) =>
+        active?.postMessage({ type: 'keep-shell', version: page.version }),
+    );
+}
+
+/** Asks the browser not to evict the copies of an installed app. */
+function keepStorage(): void {
+    // Not in a tab: some browsers would ask the user.
+    if (window.matchMedia?.('(display-mode: standalone)').matches) {
+        void navigator.storage?.persist?.().catch(() => {});
+    }
+}
+
+/**
+ * Whether an entry may be drawn by the code running. One from another deploy
+ * only when there is nothing better: see {@link cachedPageForVisit}.
+ */
+function isUsable(entry: CachedPage, version: string | null): boolean {
+    return entry.version === version || !navigator.onLine || isAwaitingServer;
 }
 
 /**
@@ -250,7 +323,7 @@ function currencyOf(page: Page): string | undefined {
 
 /**
  * The last answer of `url` kept for the user on screen by {@link storeJson},
- * from this same version of the app and in their currency. Nothing on the
+ * usable by this version of the app and in their currency. Nothing on the
  * server, where no page is ever on screen.
  */
 export function cachedJson(
@@ -260,9 +333,14 @@ export function cachedJson(
         return undefined;
     }
 
-    const entry = pageCache.entryFor(currentPage, url);
+    const entry =
+        pageCache.entryFor(currentPage, url) ??
+        (UP_TO_TODAY_PATHS.test(pathname(url))
+            ? pageCache.newestAnswer(currentPage, url)
+            : undefined);
 
-    return entry?.version === currentPage.version &&
+    return entry !== undefined &&
+        isUsable(entry, currentPage.version) &&
         entry.props.currency === currencyOf(currentPage)
         ? { answer: entry.props.answer, cachedAt: entry.cached_at }
         : undefined;
@@ -512,13 +590,97 @@ function trackAxiosSaves(): void {
     );
 }
 
-/** The stored copy of a page from this same version of the app. */
+/** The stored copy of a page, if this version of the app can use it. */
 function usableEntry(page: Page): CachedPage | undefined {
     const entry = pageCache.entryFor(page, page.url);
 
-    return entry?.component === page.component && entry.version === page.version
+    return entry?.component === page.component && isUsable(entry, page.version)
         ? entry
         : undefined;
+}
+
+function readSession(): Promise<CachedPage | undefined> {
+    return withDb(() => db.inertia_pages.get(SESSION_KEY), undefined);
+}
+
+/**
+ * The page to start the app with. When the service worker had no answer from
+ * the server it opens the app shell, which has no user: this puts in its place
+ * the copy of the view that was asked for, with the session it was seen in, or
+ * leaves the shell's own page saying that there is none. Any other page is
+ * returned as it came.
+ */
+export async function openFromDevice(page: Page | null): Promise<Page | null> {
+    const reason = readMeta(SW_SHELL_META);
+
+    if (page === null || !reason) {
+        return page;
+    }
+
+    const url = pathAndQuery(window.location.href);
+    const session = await readSession();
+    const shell: Page = {
+        ...page,
+        url,
+        // The server would leave out what the shell says it has: translations
+        // and lists that are older than it, or of nobody.
+        onceProps: undefined,
+        props: { ...page.props, ...session?.props } as Page['props'],
+    };
+
+    if (session !== undefined) {
+        await pageCache.activate(session.user_id);
+    }
+
+    const entry = pageCache.bestEntryFor(shell, url);
+
+    if (entry !== undefined) {
+        isAwaitingServer = true;
+        initialFill = { cachedAt: entry.cached_at, props: [BASE_PROPS] };
+
+        return {
+            ...shell,
+            component: entry.component,
+            url: entry.url,
+            props: withLiveSessionProps(
+                entry.props,
+                shell.props,
+            ) as Page['props'],
+        };
+    }
+
+    if (reason === 'slow') {
+        // Nothing to show meanwhile: a reload waits for the server.
+        reloadPage();
+
+        return new Promise(() => {});
+    }
+
+    setRequestFailed(true);
+
+    return {
+        ...shell,
+        props: {
+            ...shell.props,
+            views: pageCache.keptViews(shell),
+        } as unknown as Page['props'],
+    };
+}
+
+/**
+ * Drops the copy on screen after it crashed the page, so that opening the view
+ * again does not repeat it: it may be from before a deploy.
+ */
+export function forgetShownCopy(): void {
+    if (currentPage === null || !staleProps.has(BASE_PROPS)) {
+        return;
+    }
+
+    const entry = pageCache.entryFor(currentPage, currentPage.url);
+
+    if (entry !== undefined) {
+        void pageCache.remove(entry.key);
+    }
 }
 
 /**
@@ -540,6 +702,11 @@ export function warmOfflinePageCache(page: Page | null): void {
 export async function fillInitialPage(page: Page): Promise<void> {
     // The first render reads `cachedJson` before any `navigate`.
     currentPage = page;
+
+    // Opened from the device, whole.
+    if (initialFill !== null) {
+        return;
+    }
 
     const { userId } = pageOwner(page);
 
@@ -651,6 +818,7 @@ async function revalidateServiceWorkerPage(
 export function installOfflinePageCache(): void {
     const swCachedAt = readServiceWorkerCachedAt();
 
+    keepStorage();
     trackAxiosSaves();
     window.addEventListener('offline', () => setBrowserOnline(false));
     window.addEventListener('online', () => {
@@ -730,9 +898,16 @@ export function installOfflinePageCache(): void {
         if (isFirst && type === 'initial' && initialFill !== null) {
             markShownFromCache(page, initialFill.cachedAt, initialFill.props);
 
-            if (swCachedAt !== null) {
+            if (swCachedAt !== null || isAwaitingServer) {
                 revalidateFirstPage(page);
             }
+
+            return;
+        }
+
+        if (isFirst && isAwaitingServer && initialFill !== null) {
+            markShownFromCache(page, initialFill.cachedAt);
+            revalidateFirstPage(page);
 
             return;
         }
@@ -804,6 +979,7 @@ export function installOfflinePageCache(): void {
         const visit = visitId === undefined ? undefined : visits.get(visitId);
 
         currentPage = page;
+        isAwaitingServer = false;
         setRequestFailed(false);
 
         if (visit === undefined) {

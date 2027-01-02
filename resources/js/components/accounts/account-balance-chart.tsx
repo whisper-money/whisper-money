@@ -34,10 +34,10 @@ import {
     useChartViews,
 } from '@/hooks/use-chart-views';
 import { useFormatAmount } from '@/hooks/use-format-amount';
+import { useJsonResources } from '@/hooks/use-json-resources';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { chartRoleColors } from '@/lib/chart-colors';
-import { usePageRefreshed } from '@/lib/page-refresh';
 import {
     Account,
     isRealEstateAccount,
@@ -46,7 +46,7 @@ import {
 import { formatDayFromDate, formatMonthFromYearMonth } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { format, subDays, subMonths } from 'date-fns';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Area,
     AreaChart,
@@ -376,11 +376,11 @@ function calculateTrend(
 }
 
 /**
- * Normalize daily data points to use "month" key so they work with
+ * Normalize a daily data point to use "month" key so it works with
  * convertSingleAccountData and useChartViews without changes.
  */
-function normalizeDailyData(data: DailyBalanceDataPoint[]): BalanceDataPoint[] {
-    return data.map((point) => ({
+function normalizeDailyPoint(point: DailyBalanceDataPoint): BalanceDataPoint {
+    return {
         month: point.date,
         timestamp: point.timestamp,
         value: point.value,
@@ -389,16 +389,25 @@ function normalizeDailyData(data: DailyBalanceDataPoint[]): BalanceDataPoint[] {
         display_value: point.display_value,
         display_invested_amount: point.display_invested_amount,
         display_mortgage_balance: point.display_mortgage_balance,
-    }));
+    };
 }
 
-/** An error's body is not a balance: what is on screen stays. */
-async function answerOf<T>(response: Response): Promise<T> {
-    if (!response.ok) {
-        throw new Error(`The balance answered ${response.status}`);
-    }
+/** The balances up to today: what the chart asks for, and draws again offline. */
+function balancesUrl(accountId: string, granularity: ChartGranularity): string {
+    const now = new Date();
+    const to = format(now, 'yyyy-MM-dd');
 
-    return response.json();
+    return granularity === 'daily'
+        ? accountDailyBalanceEvolution.url(accountId, {
+              // DAILY_DAYS + 1 days (extra day for DoD baseline)
+              query: {
+                  from: format(subDays(now, DAILY_DAYS), 'yyyy-MM-dd'),
+                  to,
+              },
+          })
+        : accountBalanceEvolution.url(accountId, {
+              query: { from: format(subMonths(now, 12), 'yyyy-MM-dd'), to },
+          });
 }
 
 export function AccountBalanceChart({
@@ -415,80 +424,36 @@ export function AccountBalanceChart({
     const isRealEstate = isRealEstateAccount(account);
     const [granularity, setGranularity] = useState<ChartGranularity>('monthly');
     const [currencyMode, setCurrencyMode] = useState<ChartCurrencyMode>('user');
-    const [balanceData, setBalanceData] = useState<AccountBalanceData | null>(
-        null,
+    const {
+        data: answers,
+        isLoading,
+        refetch,
+    } = useJsonResources<[AccountBalanceData | AccountDailyBalanceData]>([
+        balancesUrl(account.id, granularity),
+    ]);
+    // While loading, the last answer is of the other granularity.
+    const answer = isLoading ? undefined : answers?.[0];
+    const balanceData = useMemo<AccountBalanceData | null>(
+        () =>
+            answer === undefined
+                ? null
+                : {
+                      ...answer,
+                      data: answer.data.map((point) =>
+                          'date' in point ? normalizeDailyPoint(point) : point,
+                      ),
+                  },
+        [answer],
     );
-    const [isLoading, setIsLoading] = useState(true);
-    const latestRequest = useRef(0);
 
-    const fetchBalanceData = useCallback(
-        async (
-            currentGranularity: ChartGranularity,
-            { keepShown = false } = {},
-        ) => {
-            const request = ++latestRequest.current;
-            const isLatest = () => request === latestRequest.current;
-
-            if (!keepShown) {
-                setIsLoading(true);
-            }
-
-            try {
-                const now = new Date();
-                const to = format(now, 'yyyy-MM-dd');
-
-                if (currentGranularity === 'daily') {
-                    // Fetch DAILY_DAYS + 1 days (extra day for DoD baseline)
-                    const from = format(subDays(now, DAILY_DAYS), 'yyyy-MM-dd');
-                    const response = await fetch(
-                        accountDailyBalanceEvolution.url(account.id, {
-                            query: { from, to },
-                        }),
-                    );
-                    const data: AccountDailyBalanceData =
-                        await answerOf(response);
-
-                    if (!isLatest()) {
-                        return;
-                    }
-
-                    // Normalize daily data so the rest of the component works uniformly
-                    setBalanceData({
-                        data: normalizeDailyData(data.data),
-                        account: data.account,
-                        display_currency_code: data.display_currency_code,
-                    });
-                } else {
-                    const from = format(subMonths(now, 12), 'yyyy-MM-dd');
-                    const response = await fetch(
-                        accountBalanceEvolution.url(account.id, {
-                            query: { from, to },
-                        }),
-                    );
-                    const data: AccountBalanceData = await answerOf(response);
-
-                    if (isLatest()) {
-                        setBalanceData(data);
-                    }
-                }
-            } catch (error) {
-                console.error('Failed to fetch balance data:', error);
-            } finally {
-                if (isLatest()) {
-                    setIsLoading(false);
-                }
-            }
-        },
-        [account.id],
-    );
+    const fetchedRefreshKey = useRef(refreshKey);
 
     useEffect(() => {
-        fetchBalanceData(granularity);
-    }, [fetchBalanceData, granularity, refreshKey]);
-
-    usePageRefreshed(() => {
-        void fetchBalanceData(granularity, { keepShown: true });
-    });
+        if (fetchedRefreshKey.current !== refreshKey) {
+            fetchedRefreshKey.current = refreshKey;
+            refetch();
+        }
+    }, [refreshKey, refetch]);
 
     const showInvestmentBenefits = supportsInvestedAmount(account);
 

@@ -36,6 +36,11 @@ export type Server = {
     url: string;
     /** Runs one of the app's console commands against the server's database. */
     command: (...args: string[]) => Promise<void>;
+    /** Stops answering while still accepting connections, as a network that is there but dead. */
+    hang: () => void;
+    resume: () => void;
+    /** Starts again on the same address, with these variables on top. It forgets every `/_test/*` setting. */
+    restart: (variables?: NodeJS.ProcessEnv) => Promise<void>;
     stop: () => Promise<void>;
 };
 
@@ -66,33 +71,52 @@ export async function startServer(
     await command('migrate', '--force');
 
     const log = join(RUNTIME, `server-${run}.log`);
-    const output = openSync(log, 'w');
-    const child = spawn(BINARY, [], {
-        cwd: join(ROOT, 'rust'),
-        env,
-        stdio: ['ignore', output, output],
-    });
-    closeSync(output);
+    writeFileSync(log, '');
+
+    let child: ChildProcess | undefined;
+
+    const launch = async (variables: NodeJS.ProcessEnv = {}) => {
+        const output = openSync(log, 'a');
+        const launched = spawn(BINARY, [], {
+            cwd: join(ROOT, 'rust'),
+            env: { ...env, ...variables },
+            stdio: ['ignore', output, output],
+        });
+        closeSync(output);
+        child = launched;
+        await waitUntilHealthy(launched, url, log);
+    };
 
     // A worker that dies without tearing its fixtures down still takes its server along.
-    const kill = () => child.kill();
+    const kill = () => child?.kill('SIGKILL');
     process.once('exit', kill);
 
-    await waitUntilHealthy(child, url, log);
+    const quit = async () => {
+        if (child === undefined || hasExited(child)) {
+            return;
+        }
+
+        const exited = new Promise((done) => child?.once('exit', done));
+        // A hung one would never see the signal to end.
+        child.kill('SIGCONT');
+        child.kill();
+        await exited;
+    };
+
+    await launch();
 
     return {
         url,
         command,
+        hang: () => void child?.kill('SIGSTOP'),
+        resume: () => void child?.kill('SIGCONT'),
+        restart: async (variables) => {
+            await quit();
+            await launch(variables);
+        },
         stop: async () => {
             process.off('exit', kill);
-
-            if (hasExited(child)) {
-                return;
-            }
-
-            const exited = new Promise((done) => child.once('exit', done));
-            child.kill();
-            await exited;
+            await quit();
         },
     };
 }

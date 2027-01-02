@@ -42,6 +42,7 @@ pub fn routes(route: &mut Router) {
     route.get("/", pages::home);
     route.get("/.well-known/openai-apps-challenge", pages::openai_apps_challenge);
     route.get("/design-system", pages::design_system);
+    route.get("/offline", pages::offline);
     route.get("/privacy", pages::privacy);
     route.get("/terms", pages::terms);
     route.get("/robots.txt", pages::robots);

@@ -13,9 +13,9 @@ The screens that open without a connection are the ones you have already visited
 - **[Accounts](/documentation/accounts)**, and the page of each account
 - **[Transactions](/documentation/transactions)**
 
-They show what they had the last time they loaded. A screen you never opened there has no copy, and the rest of the app, such as Budgets, Connections and Settings, needs a connection.
+They open even if you had closed the app completely, and show what they had the last time they loaded. A screen you never opened there has no copy, and the rest of the app, such as Budgets, Connections and Settings, needs a connection. If you open one of those, the app says so and takes you to the screens that do have a copy.
 
-The same copy makes these screens open faster when you are online: most of them show it straight away and replace it with fresh figures as soon as they arrive.
+The same copy makes these screens open faster when you are online: most of them show it straight away and replace it with fresh figures as soon as they arrive. And if the signal is there but nothing loads, they open from the copy after a few seconds.
 
 ## How to tell
 
@@ -35,7 +35,7 @@ The copy stays in that browser, on that device, and it is not encrypted there. S
 
 ### Why does a screen not open offline?
 
-You have not opened it in that browser since you signed in, or its copy is gone: that can happen after you save a change, when the app is updated, or when newer copies need the room. Open it once with a connection and it is back.
+You have not opened it in that browser since you signed in, or its copy is gone: that can happen when newer copies need the room, or when the browser clears its data. Open it once with a connection and it is back. Saving a change or updating the app does not delete the copies.
 
 ### Do my connections keep syncing while I am offline?
 

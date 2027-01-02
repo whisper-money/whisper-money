@@ -8,6 +8,11 @@
  *   <meta name="wm-sw-cached-at">) and refreshed in the background.
  * - Same-origin JSON GETs (widget data, transaction lists…): network-first,
  *   falling back to the last good copy when offline.
+ * - Any other document, or a main view with no cached page, when the network
+ *   fails or a main view takes too long: the app shell. It is a page with
+ *   nothing of the user in it, so writes don't drop it; the app fills it with
+ *   the copy it keeps of the view (openFromDevice() in
+ *   resources/js/lib/offline/install-offline-page-cache.ts).
  *
  * Contracts with the frontend: every cache is named `wm-*` (logout deletes them
  * all), and anything carrying an X-Inertia header is left alone.
@@ -24,7 +29,22 @@ const DATA_CACHE = `wm-data-${CACHE_VERSION}`;
 // its period in its URL once open. Unlike the pages, it outlives the purge after
 // a write, as app.tsx's own copy does.
 const SEEN_CACHE = `wm-seen-${CACHE_VERSION}`;
-const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE, SEEN_CACHE];
+const SHELL_CACHE = `wm-shell-${CACHE_VERSION}`;
+const CURRENT_CACHES = [
+    ASSETS_CACHE,
+    PAGES_CACHE,
+    DATA_CACHE,
+    SEEN_CACHE,
+    SHELL_CACHE,
+];
+
+const SHELL_URL = '/offline';
+
+/** Which version of the app the stored shell belongs to. */
+const SHELL_VERSION_HEADER = 'x-wm-version';
+
+/** How long a main view with no cached page waits for the server. */
+const NETWORK_WAIT_MS = 3000;
 
 // One build is ~280 files; keep room for a few deploys. Eviction is by first
 // download (FIFO), so an unchanged chunk may be refetched after many deploys.
@@ -52,11 +72,18 @@ const MANIFEST_URL = '/build/manifest.json';
 
 /** The manifest entries of the app itself and of the MAIN_VIEW_PATHS pages. */
 const MAIN_VIEW_ENTRIES =
-    /^resources\/js\/(app|pages\/(dashboard|transactions\/index|(cashflow|forecast|Accounts)\/[^/]+))\.tsx$/;
+    /^resources\/js\/(app|pages\/(dashboard|offline|transactions\/index|(cashflow|forecast|Accounts)\/[^/]+))\.tsx$/;
 
 const PRECACHE_BATCH_SIZE = 6;
 
 const SIGN_IN_PATHS = /^\/(login|register|two-factor-challenge)(\/|$)/;
+
+/** What ends or starts a session when written to: the next user may be another. */
+const SESSION_PATHS = /^\/(login|logout|register|two-factor-challenge)(\/|$)/;
+
+/** POSTs that change nothing on the server: one reads, the other reports. */
+const READ_ONLY_POSTS =
+    /^\/(api\/converted-amounts|widgets\/[^/]+\/errors)\/?$/;
 
 const EXCLUDED_DATA_PREFIXES = [
     '/admin',
@@ -80,12 +107,12 @@ const EXCLUDED_DATA_PREFIXES = [
 ];
 
 /**
- * Decides who answers a request: 'asset', 'page', 'data' or null (the network,
- * untouched).
+ * Decides who answers a request: 'asset', 'page', 'document', 'data' or null
+ * (the network, untouched).
  *
  * @param {{ method: string, url: string, mode: string, destination: string, headers: Headers }} request
  * @param {string} origin The worker's own origin.
- * @returns {'asset' | 'page' | 'data' | null}
+ * @returns {'asset' | 'page' | 'document' | 'data' | null}
  */
 function routeRequest(request, origin) {
     if (request.method !== 'GET') {
@@ -103,7 +130,12 @@ function routeRequest(request, origin) {
     }
 
     if (request.mode === 'navigate') {
-        return isMainViewPath(url.pathname) ? 'page' : null;
+        if (isMainViewPath(url.pathname)) {
+            return 'page';
+        }
+
+        // Not the frames the widgets run in.
+        return request.destination === 'document' ? 'document' : null;
     }
 
     // Only fetch()/XHR calls: images, scripts, styles and the like keep their
@@ -169,26 +201,36 @@ function isSignedOut(response) {
 }
 
 /**
- * Whether the cached pages and JSON must go before this request: opening a
- * sign-in page (the next view may belong to someone else) or any write, which
- * makes what is cached stale. The request itself is never intercepted.
+ * What of the caches a request ends the use of: 'user' when the next view may
+ * belong to someone else (opening a sign-in page, signing in or out), 'pages'
+ * for any other write, which makes them stale, or null. The request itself is
+ * never intercepted.
  *
  * @param {{ method: string, url: string, mode: string }} request
  * @param {string} origin
+ * @returns {'user' | 'pages' | null}
  */
-function invalidatesUserCaches(request, origin) {
-    const url = new URL(request.url);
+function invalidatedCaches(request, origin) {
+    const { origin: target, pathname } = new URL(request.url);
 
-    if (url.origin !== origin) {
-        return false;
+    if (target !== origin) {
+        return null;
     }
 
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-        // Dev tooling such as /_boost/browser-logs posts on every JS error.
-        return !url.pathname.startsWith('/_');
+    if (request.method === 'GET' || request.method === 'HEAD') {
+        return request.mode === 'navigate' && SIGN_IN_PATHS.test(pathname)
+            ? 'user'
+            : null;
     }
 
-    return request.mode === 'navigate' && SIGN_IN_PATHS.test(url.pathname);
+    if (SESSION_PATHS.test(pathname)) {
+        return 'user';
+    }
+
+    // Dev tooling such as /_boost/browser-logs posts on every JS error.
+    return pathname.startsWith('/_') || READ_ONLY_POSTS.test(pathname)
+        ? null
+        : 'pages';
 }
 
 /**
@@ -202,15 +244,16 @@ function isReload(request) {
 }
 
 /**
- * Puts the staleness marker right after the opening <head> tag.
+ * Tells the app something about the page, right after the opening <head> tag.
  *
  * @param {string} html
- * @param {number} cachedAt Epoch ms when the page was cached.
+ * @param {'wm-sw-cached-at' | 'wm-sw-shell'} name
+ * @param {string | number} content
  */
-function insertCachedAtMarker(html, cachedAt) {
+function insertMarker(html, name, content) {
     return html.replace(
         /<head(\s[^>]*)?>/i,
-        (head) => `${head}<meta name="wm-sw-cached-at" content="${cachedAt}">`,
+        (head) => `${head}<meta name="${name}" content="${content}">`,
     );
 }
 
@@ -251,6 +294,24 @@ function isDevServerPage(html) {
 /** Drops every cached page and JSON response. */
 async function purgeUserCaches() {
     await Promise.all([caches.delete(PAGES_CACHE), caches.delete(DATA_CACHE)]);
+}
+
+/**
+ * When the last write went out, epoch ms, until the app is opened from the
+ * device: from then on it says how old all it shows is. In memory on purpose,
+ * as it only matters to the page that sent it.
+ */
+let lastWriteAt = 0;
+
+/** @param {'user' | 'pages'} what */
+async function invalidateCaches(what) {
+    if (what === 'user') {
+        return purgeUserCaches();
+    }
+
+    // The JSON stays, for offline use only: see canStandIn().
+    lastWriteAt = Date.now();
+    await caches.delete(PAGES_CACHE);
 }
 
 /**
@@ -354,27 +415,47 @@ function mainViewAssets(manifest) {
     return [...files];
 }
 
+/** The precache under way, which whoever asks meanwhile waits for. */
+let precaching = null;
+
 /**
- * Downloads the main views' assets that are not cached yet. Best-effort: with
- * no manifest it does nothing, and a file that fails is tried again next time.
+ * Downloads the main views' assets that are not cached yet, and tells whether
+ * they all are. Best-effort: with no manifest it does nothing, and a file that
+ * fails is tried again next time.
+ *
+ * @returns {Promise<boolean>}
  */
-async function precacheMainViews() {
+function precacheMainViews() {
+    precaching ??= downloadMainViews().finally(() => {
+        precaching = null;
+    });
+
+    return precaching;
+}
+
+async function downloadMainViews() {
     const response = await fetch(MANIFEST_URL, { cache: 'no-cache' });
 
     if (!isStorableData(response)) {
-        return;
+        return false;
     }
 
     const urls = mainViewAssets(await response.json());
 
+    const downloads = [];
+
     // A few at a time, to leave room for the page's own requests.
     for (let i = 0; i < urls.length; i += PRECACHE_BATCH_SIZE) {
-        await Promise.allSettled(
-            urls.slice(i, i + PRECACHE_BATCH_SIZE).map(precacheAsset),
+        downloads.push(
+            ...(await Promise.allSettled(
+                urls.slice(i, i + PRECACHE_BATCH_SIZE).map(precacheAsset),
+            )),
         );
     }
 
     await pruneAssetsExcept(urls);
+
+    return downloads.every(({ value }) => value === true);
 }
 
 /**
@@ -396,17 +477,24 @@ async function pruneAssetsExcept(urls) {
     );
 }
 
-/** @param {string} url */
+/**
+ * @param {string} url
+ * @returns {Promise<boolean>} Whether the asset is cached.
+ */
 async function precacheAsset(url) {
     if (await matchCached(ASSETS_CACHE, url)) {
-        return;
+        return true;
     }
 
     const response = await fetch(url);
 
-    if (isStorable(response)) {
-        await (await caches.open(ASSETS_CACHE)).put(url, response);
+    if (!isStorable(response)) {
+        return false;
     }
+
+    await (await caches.open(ASSETS_CACHE)).put(url, response);
+
+    return true;
 }
 
 /**
@@ -482,6 +570,105 @@ async function storePage(url, response) {
     await precacheMainViews();
 }
 
+/**
+ * Keeps the app shell of the version the app says it is running, once all its
+ * files are here: a shell without them would open to nothing. It is asked for
+ * without cookies, so there is nothing of the user in it.
+ *
+ * @param {string} version
+ */
+async function keepShell(version) {
+    const kept = await matchCached(SHELL_CACHE, SHELL_URL);
+
+    if (kept?.headers.get(SHELL_VERSION_HEADER) === version) {
+        return;
+    }
+
+    if (!(await precacheMainViews())) {
+        return;
+    }
+
+    const response = await fetch(SHELL_URL, {
+        credentials: 'omit',
+        cache: 'no-cache',
+    });
+
+    if (!isStorablePage(response)) {
+        return;
+    }
+
+    const html = await response.text();
+
+    if (isDevServerPage(html)) {
+        return;
+    }
+
+    const headers = new Headers(response.headers);
+    headers.set(SHELL_VERSION_HEADER, version);
+
+    const cache = await caches.open(SHELL_CACHE);
+    await cache.put(SHELL_URL, new Response(html, { status: 200, headers }));
+}
+
+/**
+ * The app shell, telling the app why it got it: the server cannot be reached
+ * ('offline') or is taking too long ('slow').
+ *
+ * @param {'offline' | 'slow'} reason
+ */
+async function openShell(reason) {
+    const shell = await matchCached(SHELL_CACHE, SHELL_URL);
+
+    if (!shell) {
+        return undefined;
+    }
+
+    lastWriteAt = 0;
+
+    return new Response(
+        insertMarker(await shell.text(), 'wm-sw-shell', reason),
+        { status: 200, headers: shell.headers },
+    );
+}
+
+/** @param {Promise<Response>} network */
+async function networkOrShell(network) {
+    try {
+        return await network;
+    } catch (error) {
+        const shell = await openShell('offline');
+
+        if (shell) {
+            return shell;
+        }
+
+        throw error;
+    }
+}
+
+/**
+ * The same, giving up on a network that is there but does not answer.
+ *
+ * @param {Promise<Response>} network
+ */
+async function networkOrShellSoon(network) {
+    let timer;
+    const wait = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), NETWORK_WAIT_MS);
+    });
+    const answer = networkOrShell(network);
+    const first = await Promise.race([answer, wait]).finally(() =>
+        clearTimeout(timer),
+    );
+
+    return first ?? (await openShell('slow')) ?? answer;
+}
+
+/** @param {FetchEvent} event */
+async function handleDocument(event) {
+    return networkOrShell(fetch(event.request));
+}
+
 /** @param {FetchEvent} event */
 async function fetchAndStorePage(event) {
     const response = await fetch(event.request);
@@ -503,7 +690,7 @@ async function withCachedAtMarker(cached, pathname) {
 
     const html = hideServerSkeletons(await cached.text(), pathname);
 
-    return new Response(insertCachedAtMarker(html, cachedAt), {
+    return new Response(insertMarker(html, 'wm-sw-cached-at', cachedAt), {
         status: 200,
         headers,
     });
@@ -541,21 +728,43 @@ async function handlePage(event) {
         return seen ? withoutServerSkeletons(response, pathname) : response;
     };
 
-    if (!cached) {
-        return fetchPage();
-    }
-
+    // However slow: the app reloads when it needs the server's own answer, and
+    // the shell again would have it reload for ever.
     if (isReload(request)) {
         try {
             return await fetchPage();
-        } catch {
-            return withCachedAtMarker(cached, pathname);
+        } catch (error) {
+            return cached
+                ? withCachedAtMarker(cached, pathname)
+                : networkOrShell(Promise.reject(error));
         }
+    }
+
+    if (!cached) {
+        const network = fetchPage();
+        // Answered with the shell or not, the page is stored when it comes.
+        event.waitUntil(network.catch(() => {}));
+
+        return networkOrShellSoon(network);
     }
 
     inBackground(event, () => fetchAndStorePage(event));
 
     return withCachedAtMarker(cached, pathname);
+}
+
+/**
+ * Whether an old answer may take the place of one the network lost. Not one
+ * from before a save while there is a connection: it would look like the save
+ * had been undone.
+ *
+ * @param {Response} cached
+ */
+function canStandIn(cached) {
+    return (
+        !self.navigator.onLine ||
+        Number(cached.headers.get(CACHED_AT_HEADER)) > lastWriteAt
+    );
 }
 
 /** @param {FetchEvent} event */
@@ -568,7 +777,7 @@ async function handleData(event) {
     } catch (error) {
         const cached = await matchCached(DATA_CACHE, request);
 
-        if (cached) {
+        if (cached && canStandIn(cached)) {
             return cached;
         }
 
@@ -596,6 +805,7 @@ async function handleData(event) {
 const HANDLERS = {
     asset: handleAsset,
     page: handlePage,
+    document: handleDocument,
     data: handleData,
 };
 
@@ -627,13 +837,22 @@ if (
         claimed.then(precacheForOpenMainView).catch(() => {});
     });
 
+    // Sent by the app each time it stores a page: signing in loads no document
+    // that would tell, and a deploy changes nothing in this file.
+    self.addEventListener('message', (event) => {
+        if (event.data?.type === 'keep-shell') {
+            inBackground(event, () => keepShell(event.data.version));
+        }
+    });
+
     self.addEventListener('fetch', (event) => {
         // A write made offline never reaches the server, so nothing went stale.
-        if (
+        const invalidated =
             self.navigator.onLine &&
-            invalidatesUserCaches(event.request, self.location.origin)
-        ) {
-            event.waitUntil(purgeUserCaches().catch(() => {}));
+            invalidatedCaches(event.request, self.location.origin);
+
+        if (invalidated) {
+            event.waitUntil(invalidateCaches(invalidated).catch(() => {}));
         }
 
         const route = routeRequest(event.request, self.location.origin);

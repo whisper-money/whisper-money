@@ -45,6 +45,19 @@ const FILLABLE_COMPONENTS = new Set([
  */
 export const JSON_COMPONENT = 'json';
 
+/**
+ * The page of the app shell (public/sw.js): what opens where the device has no
+ * copy of what was asked for.
+ */
+export const OFFLINE_COMPONENT = 'offline';
+
+/**
+ * The entry with the {@link SESSION_PROPS} of whoever is signed in, for a start
+ * without the server. Its key has no user in front, so there is only ever one,
+ * and it is not loaded with the pages.
+ */
+export const SESSION_KEY = 'session';
+
 const DISMISSIBLE_PROPS = new Set([
     'setupChecklist',
     'monthlySummary',
@@ -223,7 +236,9 @@ export function isPlainPageVisit(visit: PendingVisit): boolean {
 /**
  * The cached page a navigation should render while its request is in flight,
  * if any: same user and space as the page on screen, a different URL, and the
- * same asset version (an entry from another deploy is dropped instead).
+ * same asset version. An entry from another deploy only serves while there is
+ * no other to be had: its props may not be what this code expects. A change in
+ * what stored figures mean has to empty the table (dexie-db.ts, version 11).
  */
 export function cachedPageForVisit(
     visit: PendingVisit,
@@ -245,9 +260,7 @@ export function cachedPageForVisit(
         return null;
     }
 
-    if (entry.version !== currentPage.version) {
-        void cache.remove(entry.key);
-
+    if (browserOnline && entry.version !== currentPage.version) {
         return null;
     }
 
@@ -282,6 +295,34 @@ export function storedPage(
         version: page.version,
         cached_at: cachedAt,
     };
+}
+
+/** The session of the page on screen, without what it says only once. */
+export function sessionEntry(
+    page: Page,
+    userId: string,
+    cachedAt: number,
+): CachedPage {
+    return {
+        key: SESSION_KEY,
+        user_id: userId,
+        component: SESSION_KEY,
+        props: Object.fromEntries(
+            SESSION_PROPS.filter(
+                (key) =>
+                    key in page.props && key !== 'errors' && key !== 'flash',
+            ).map((key) => [key, page.props[key]]),
+        ) as PageProps,
+        url: '',
+        version: page.version,
+        cached_at: cachedAt,
+    };
+}
+
+/** A view the device can open, as its offline page lists it. */
+export interface KeptView {
+    component: string;
+    url: string;
 }
 
 /**
@@ -494,6 +535,62 @@ export class PageCache {
         return this.entries.get(
             pageCacheKey({ ...owner, userId: owner.userId }, url),
         );
+    }
+
+    /**
+     * The copy that best answers `url` when the server cannot: its own, or else
+     * the view's as it opens from the menu, or else the newest of that path. A
+     * page knows its own URL, so nothing passes for what it is not.
+     */
+    bestEntryFor(page: Page, url: string): CachedPage | undefined {
+        const path = pathname(url);
+
+        return (
+            this.entryFor(page, url) ??
+            this.entryFor(page, path) ??
+            this.pagesOf(page).find((entry) => pathname(entry.url) === path)
+        );
+    }
+
+    /** The newest JSON answer of the path of `url`, whatever its query. */
+    newestAnswer(page: Page, url: string): CachedPage | undefined {
+        return [...this.entries.values()]
+            .filter(
+                (entry) =>
+                    entry.component === JSON_COMPONENT &&
+                    pathname(entry.url) === pathname(url) &&
+                    this.entryFor(page, entry.url) === entry,
+            )
+            .sort((a, b) => b.cached_at - a.cached_at)[0];
+    }
+
+    /** One URL for each main view with a copy, the plain one if there is. */
+    keptViews(page: Page): KeptView[] {
+        const pages = this.pagesOf(page);
+
+        return [...CACHED_COMPONENTS].flatMap((component) => {
+            const copies = pages.filter(
+                (entry) => entry.component === component,
+            );
+            const copy =
+                copies.find(({ url }) => !url.includes('?')) ?? copies[0];
+
+            // An account is reached from the list of them.
+            return copy === undefined || component === 'Accounts/Show'
+                ? []
+                : [{ component, url: copy.url }];
+        });
+    }
+
+    /** The stored pages of the user and space of `page`, newest first. */
+    private pagesOf(page: Page): CachedPage[] {
+        return [...this.entries.values()]
+            .filter(
+                (entry) =>
+                    entry.component !== JSON_COMPONENT &&
+                    this.entryFor(page, entry.url) === entry,
+            )
+            .sort((a, b) => b.cached_at - a.cached_at);
     }
 
     async put(entry: CachedPage): Promise<void> {

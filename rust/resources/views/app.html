@@ -44,6 +44,18 @@
                 }
             })();
         </script>
+        {%- if page.component == "offline" %}
+        {#- The app shell is asked for without cookies, so it does not know the theme. #}
+        <script>
+            try {
+                const appearance = localStorage.getItem('appearance') || 'system';
+
+                if (appearance !== 'system') {
+                    document.documentElement.classList.toggle('dark', appearance === 'dark');
+                }
+            } catch (error) {}
+        </script>
+        {%- endif %}
 
         <style>
             html {

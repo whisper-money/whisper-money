@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ORIGIN = 'https://app.test';
 
-type Route = 'asset' | 'page' | 'data' | null;
+type Route = 'asset' | 'page' | 'document' | 'data' | null;
 
 interface FakeRequest {
     method: string;
@@ -34,10 +34,20 @@ type Manifest = Record<
 
 interface ServiceWorkerModule {
     mainViewAssets: (manifest: Manifest) => string[];
-    precacheMainViews: () => Promise<void>;
+    precacheMainViews: () => Promise<boolean>;
     routeRequest: (request: FakeRequest, origin: string) => Route;
-    invalidatesUserCaches: (request: FakeRequest, origin: string) => boolean;
-    insertCachedAtMarker: (html: string, cachedAt: number) => string;
+    keepShell: (version: string) => Promise<void>;
+    handleDocument: (event: FakeEvent) => Promise<Response>;
+    invalidatedCaches: (
+        request: FakeRequest,
+        origin: string,
+    ) => 'user' | 'pages' | null;
+    invalidateCaches: (what: 'user' | 'pages') => Promise<void>;
+    insertMarker: (
+        html: string,
+        name: string,
+        content: string | number,
+    ) => string;
     isStorablePage: (response: Response) => boolean;
     handleAsset: (event: FakeEvent) => Promise<Response>;
     handlePage: (event: FakeEvent) => Promise<Response>;
@@ -57,7 +67,7 @@ function loadServiceWorker(): ServiceWorkerModule {
     );
 
     return new Function(
-        `${source}\nreturn { mainViewAssets, precacheMainViews, routeRequest, invalidatesUserCaches, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
+        `${source}\nreturn { mainViewAssets, precacheMainViews, keepShell, routeRequest, invalidatedCaches, invalidateCaches, insertMarker, handleDocument, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
     )() as ServiceWorkerModule;
 }
 
@@ -208,8 +218,17 @@ describe('service worker', () => {
             '/transactions/categorize',
             '/accounts/1/edit',
             '/',
-        ])('leaves the navigation to %s to the network', (path) => {
-            expect(sw.routeRequest(navigation(path), ORIGIN)).toBeNull();
+        ])('only steps in for %s when the network fails', (path) => {
+            expect(sw.routeRequest(navigation(path), ORIGIN)).toBe('document');
+        });
+
+        it('leaves the frames of the widgets to the network', () => {
+            const request = fakeRequest('/widgets/preview', {
+                mode: 'navigate',
+                destination: 'iframe',
+            });
+
+            expect(sw.routeRequest(request, ORIGIN)).toBeNull();
         });
 
         it('serves hashed build assets from the cache', () => {
@@ -281,8 +300,9 @@ describe('service worker', () => {
 
     it('inserts the marker right after <head>', () => {
         expect(
-            sw.insertCachedAtMarker(
+            sw.insertMarker(
                 '<html><head lang="es"><title>x</title></head></html>',
+                'wm-sw-cached-at',
                 1767225600000,
             ),
         ).toBe(
@@ -308,54 +328,37 @@ describe('service worker', () => {
         expect(sw.isStorablePage(redirected)).toBe(false);
     });
 
-    it.each(['/login', '/register', '/two-factor-challenge'])(
-        'treats opening %s as a reason to drop the cached views',
-        (path) => {
-            expect(sw.invalidatesUserCaches(navigation(path), ORIGIN)).toBe(
-                true,
-            );
-        },
-    );
-
-    it('keeps the cache for other reads', () => {
-        expect(sw.invalidatesUserCaches(navigation('/dashboard'), ORIGIN)).toBe(
-            false,
-        );
-        expect(
-            sw.invalidatesUserCaches(fakeRequest('/api/transactions'), ORIGIN),
-        ).toBe(false);
-    });
-
-    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
-        'treats a %s as a write that makes the cache stale',
-        (method) => {
-            expect(
-                sw.invalidatesUserCaches(
-                    fakeRequest('/accounts/1', { method }),
-                    ORIGIN,
-                ),
-            ).toBe(true);
-        },
-    );
-
-    it('ignores writes from dev tooling', () => {
-        expect(
-            sw.invalidatesUserCaches(
-                fakeRequest('/_boost/browser-logs', { method: 'POST' }),
-                ORIGIN,
-            ),
-        ).toBe(false);
-    });
-
-    it('ignores writes to other origins', () => {
-        expect(
-            sw.invalidatesUserCaches(
-                fakeRequest('https://sentry.io/api/1/envelope/', {
-                    method: 'POST',
-                }),
-                ORIGIN,
-            ),
-        ).toBe(false);
+    it.each([
+        ['opening a sign-in page', navigation('/login'), 'user'],
+        ['signing in', fakeRequest('/login', { method: 'POST' }), 'user'],
+        ['signing out', fakeRequest('/logout', { method: 'POST' }), 'user'],
+        ['a save', fakeRequest('/accounts/1', { method: 'PATCH' }), 'pages'],
+        ['opening a view', navigation('/dashboard'), null],
+        ['reading data', fakeRequest('/api/transactions'), null],
+        [
+            'a read sent as a POST',
+            fakeRequest('/api/converted-amounts', { method: 'POST' }),
+            null,
+        ],
+        [
+            'the report of a broken widget',
+            fakeRequest('/widgets/1/errors', { method: 'POST' }),
+            null,
+        ],
+        [
+            'dev tooling',
+            fakeRequest('/_boost/browser-logs', { method: 'POST' }),
+            null,
+        ],
+        [
+            'a write to another origin',
+            fakeRequest('https://sentry.io/api/1/envelope/', {
+                method: 'POST',
+            }),
+            null,
+        ],
+    ])('knows what %s makes of the caches', (_, request, expected) => {
+        expect(sw.invalidatedCaches(request, ORIGIN)).toBe(expected);
     });
 
     it('names every cache wm-*', () => {
@@ -372,6 +375,132 @@ describe('service worker', () => {
         await sw.deleteOldCaches();
 
         expect([...stores.keys()]).toEqual([sw.ASSETS_CACHE]);
+    });
+
+    describe('the app shell', () => {
+        const SHELL = '<html><head></head>shell</html>';
+
+        /** A server with one build, whose every other page is `page`. */
+        function serve(page: () => Promise<Response>) {
+            return stubFetch(async (request) => {
+                const path = new URL(
+                    typeof request === 'string' ? request : request.url,
+                    ORIGIN,
+                ).pathname;
+
+                if (path === '/build/manifest.json') {
+                    return jsonResponse({
+                        'resources/js/app.tsx': { file: 'assets/app.js' },
+                    });
+                }
+
+                if (path === '/build/assets/app.js') {
+                    return new Response('app');
+                }
+
+                return path === '/offline' ? htmlResponse(SHELL) : page();
+            });
+        }
+
+        beforeEach(() => {
+            installFakeCaches();
+        });
+
+        it('opens a view with no cached page, and any other, when offline', async () => {
+            const fetchMock = serve(offline);
+            await sw.keepShell('v1');
+
+            const view = await sw.handlePage(
+                fakeEvent(navigation('/cashflow')),
+            );
+            const other = await sw.handleDocument(
+                fakeEvent(navigation('/budgets')),
+            );
+
+            for (const response of [view, other]) {
+                expect(await response.text()).toBe(
+                    '<html><head><meta name="wm-sw-shell" content="offline"></head>shell</html>',
+                );
+            }
+
+            expect(fetchMock).toHaveBeenCalledWith(
+                '/offline',
+                expect.objectContaining({ credentials: 'omit' }),
+            );
+        });
+
+        it('survives a write, which drops the pages', async () => {
+            serve(async () => htmlResponse('<html><head></head>v1</html>'));
+            await sw.keepShell('v1');
+            const first = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(first);
+            await first.settle();
+
+            await sw.invalidateCaches('pages');
+            serve(offline);
+
+            const served = await sw.handlePage(
+                fakeEvent(navigation('/dashboard')),
+            );
+            expect(await served.text()).toContain('wm-sw-shell');
+        });
+
+        it('steps in when the server does not answer, but never on a reload', async () => {
+            vi.useFakeTimers();
+
+            try {
+                serve(() => new Promise(() => {}));
+                await sw.keepShell('v1');
+
+                const opening = sw.handlePage(
+                    fakeEvent(navigation('/dashboard')),
+                );
+                let isReloaded = false;
+                void sw
+                    .handlePage(fakeEvent(navigation('/dashboard', 'reload')))
+                    .then(() => (isReloaded = true));
+                await vi.advanceTimersByTimeAsync(5_000);
+
+                expect(await (await opening).text()).toContain(
+                    'content="slow"',
+                );
+                expect(isReloaded).toBe(false);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('is fetched once for each version, and only with its files', async () => {
+            const fetchMock = serve(offline);
+            const shellRequests = () =>
+                fetchMock.mock.calls.filter(([url]) => url === '/offline')
+                    .length;
+
+            await sw.keepShell('v1');
+            await sw.keepShell('v1');
+            expect(shellRequests()).toBe(1);
+
+            await sw.keepShell('v2');
+            expect(shellRequests()).toBe(2);
+
+            fetchMock.mockImplementation(async (url) =>
+                url === '/build/manifest.json'
+                    ? jsonResponse({
+                          'resources/js/app.tsx': { file: 'assets/new.js' },
+                      })
+                    : offline(),
+            );
+            await sw.keepShell('v3');
+            expect(shellRequests()).toBe(2);
+        });
+
+        it('leaves the browser to say so without one', async () => {
+            serve(offline);
+
+            await expect(
+                sw.handleDocument(fakeEvent(navigation('/budgets'))),
+            ).rejects.toThrow('Failed to fetch');
+        });
     });
 
     describe('handlePage', () => {
@@ -661,7 +790,7 @@ describe('service worker', () => {
             expect(fetchMock).not.toHaveBeenCalledWith('/build/assets/app.js');
         });
 
-        it('matches the page files of the six main views', () => {
+        it('matches the page files of the six main views and the shell', () => {
             const pages = globSync('resources/js/pages/**/*.tsx', {
                 cwd: resolve(__dirname, '../..'),
             }).filter((path) => !path.endsWith('.test.tsx'));
@@ -676,6 +805,7 @@ describe('service worker', () => {
                     'cashflow/index',
                     'dashboard',
                     'forecast/index',
+                    'offline',
                     'transactions/index',
                 ].map((name) => `/build/resources/js/pages/${name}.tsx`),
             );
@@ -804,6 +934,27 @@ describe('service worker', () => {
             await event.settle();
 
             expect(stores.has(sw.DATA_CACHE)).toBe(false);
+        });
+
+        it('only gives an answer from before a save when offline', async () => {
+            installFakeCaches();
+            const fetchMock = stubFetch(async () => jsonResponse({ a: 1 }));
+            const first = fakeEvent(fakeRequest('/api/balances'));
+            await sw.handleData(first);
+            await first.settle();
+            await sw.invalidateCaches('pages');
+            fetchMock.mockImplementation(offline);
+
+            vi.stubGlobal('self', { navigator: { onLine: true } });
+            await expect(
+                sw.handleData(fakeEvent(fakeRequest('/api/balances'))),
+            ).rejects.toThrow('Failed to fetch');
+
+            vi.stubGlobal('self', { navigator: { onLine: false } });
+            const served = await sw.handleData(
+                fakeEvent(fakeRequest('/api/balances')),
+            );
+            expect(await served.json()).toEqual({ a: 1 });
         });
 
         it('fails offline when nothing was cached', async () => {

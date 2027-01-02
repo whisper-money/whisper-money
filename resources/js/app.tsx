@@ -29,6 +29,7 @@ import { installOfflineWriteGuard } from './lib/offline-write-guard';
 import {
     fillInitialPage,
     installOfflinePageCache,
+    openFromDevice,
     warmOfflinePageCache,
 } from './lib/offline/install-offline-page-cache';
 import { seedPageState } from './lib/page-state';
@@ -112,7 +113,9 @@ const getProgressBarColor = () => {
     return isDark ? '#EEE' : '#4B5563'; // gray-400 for dark mode, gray-600 for light mode
 };
 
-const initialPage = getInitialPageFromDOM<Page<SharedData>>('app');
+const initialPage = (await openFromDevice(
+    getInitialPageFromDOM<Page<SharedData>>('app'),
+)) as Page<SharedData> | null;
 
 warmOfflinePageCache(initialPage);
 
