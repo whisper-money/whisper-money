@@ -37,6 +37,8 @@ pub const HEALTH_CHECK: &str = "/up";
 /// What keeps the connection to Sentry open, when there is one.
 struct SentryConnection(#[expect(dead_code, reason = "held for its `Drop`")] Option<sentry::ClientInitGuard>);
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 pub fn configure() -> ApplicationBuilder {
     let tracker = ErrorTracker::default();
     let (starting, reporting, logging_to) = (tracker.clone(), tracker.clone(), tracker);
@@ -44,6 +46,7 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         // The baseline schema, the PHP app's last dump (rust/README.md, "The database schema").
         // `migrate` loads it into a new database; the migrations it records are squashed.
+        .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         // The app's own sections, which read the environment their own way (`config::env_values`).
         .with_config(crate::config::env_values::apply)

@@ -30,6 +30,7 @@ mod forecast_item_version;
 mod forecast_match;
 mod forecast_recurring_drop;
 mod forecast_recurring_kind;
+mod forecast_recurring_link;
 mod forecast_recurring_view;
 mod forecast_review_completion;
 mod forecast_snapshot;
@@ -102,6 +103,7 @@ pub use forecast_item_version::{ForecastItemVersion, ForecastItemVersionFactory,
 pub use forecast_match::{ForecastMatch, ForecastMatchFactory, ForecastMatchPolicy};
 pub use forecast_recurring_drop::{ForecastRecurringDrop, ForecastRecurringDropFactory};
 pub use forecast_recurring_kind::ForecastRecurringKind;
+pub use forecast_recurring_link::ForecastRecurringLink;
 pub use forecast_recurring_view::{ForecastRecurringView, ForecastRecurringViewFactory};
 pub use forecast_review_completion::{ForecastReviewCompletion, ForecastReviewCompletionFactory};
 pub use forecast_snapshot::{ForecastSnapshot, ForecastSnapshotFactory, ForecastSnapshotPolicy};

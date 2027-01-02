@@ -27,7 +27,7 @@ impl ValidationRule for ChargeKey {
 
 /// The charge with `key`, worked out again from the history: a 404 when the user doesn't pay it
 /// (any more) in their space.
-async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
+pub(super) async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
     recurring::find(user, space_id, key)
         .await?
         .ok_or_else(|| laravel::abort(404))
@@ -48,7 +48,7 @@ pub async fn other_method(Params(key): Params<String>) -> laravel::Result<Respon
     Err(laravel::abort(if is_charge_key(&key) { 405 } else { 404 }))
 }
 
-/// Another method on `/forecast/recurring-charges/kinds` or `…/views`: a `405`, as for any path a
+/// Another method on `/forecast/recurring-charges/kinds`, `…/links` or `…/views`: a `405`, as for any path a
 /// route of another method takes.
 pub async fn method_not_allowed() -> laravel::Result<Response> {
     Err(laravel::abort(405))
@@ -65,7 +65,7 @@ pub async fn show(
     let space_id = user.active_space().await?.id;
     let charge = charge(&user, space_id, &key).await?;
 
-    Ok(Json(recurring::history_of(&user, &charge).await?))
+    Ok(Json(recurring::history_of(&user, space_id, &charge).await?))
 }
 
 #[laravel::input]

@@ -5,6 +5,7 @@ pub mod alert_snoozes;
 pub mod estimates;
 pub mod items;
 pub mod recurring_charges;
+pub mod recurring_links;
 pub mod review_answers;
 pub mod scope;
 pub mod simulation;

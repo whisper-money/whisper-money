@@ -64,7 +64,7 @@ pub fn routes(route: &mut Router) {
         "/forecast/recurring-charges/{key}",
         forecast::recurring_charges::other_method,
     );
-    // The other methods on the two fixed paths beside `{key}`: since 0.4 the router matches by
+    // The other methods on the three fixed paths beside `{key}`: since 0.4 the router matches by
     // method, so without these a `GET …/kinds` would reach the `{key}` route instead of getting a
     // `405`.
     route.on(
@@ -75,6 +75,11 @@ pub fn routes(route: &mut Router) {
     route.on(
         &[Method::GET, Method::PUT, Method::PATCH, Method::DELETE],
         "/forecast/recurring-charges/views",
+        forecast::recurring_charges::method_not_allowed,
+    );
+    route.on(
+        &[Method::GET, Method::PUT, Method::PATCH, Method::DELETE],
+        "/forecast/recurring-charges/links",
         forecast::recurring_charges::method_not_allowed,
     );
 
@@ -408,6 +413,11 @@ pub fn routes(route: &mut Router) {
             route.post(
                 "/forecast/recurring-charges/views",
                 forecast::recurring_charges::mark_seen,
+            );
+            route.post("/forecast/recurring-charges/links", forecast::recurring_links::store);
+            route.delete(
+                "/forecast/recurring-charges/links/{forecast_recurring_link}",
+                forecast::recurring_links::destroy,
             );
         });
         route.get("/summaries", monthly_summaries::index);

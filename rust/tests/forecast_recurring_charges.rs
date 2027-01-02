@@ -275,7 +275,7 @@ async fn recurring_charge_detail_takes_a_refund_linked_to_the_charge_off_what_it
     let mut with_refund = netflix.clone();
     with_refund.transaction_ids.push(refund.id);
 
-    let history = recurring::history_of(&world.user, &with_refund).await?;
+    let history = recurring::history_of(&world.user, world.space_id, &with_refund).await?;
 
     assert_eq!(
         history["months"][11],
@@ -413,7 +413,7 @@ async fn recurring_charges_are_kept_as_a_serialized_list(app: Application) -> la
     let fresh = recurring::kept(&world.user, world.space_id).await?;
 
     assert_eq!(recurring::kept(&world.user, world.space_id).await?, fresh);
-    let key = format!("forecast:recurring-charges:v2:{}:{}", world.user.id, world.space_id);
+    let key = format!("forecast:recurring-charges:v3:{}:{}", world.user.id, world.space_id);
     let kept = SerializedValues::database()?.list(&key).await?.expect("a list");
     assert_eq!(kept.len(), 3);
     assert_eq!(kept[2]["name"], "Netflix");

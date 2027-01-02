@@ -9,6 +9,18 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
+/// The history without what the recording predates: the charge's concepts.
+fn as_recorded(mut history: Value) -> Value {
+    let fields = history.as_object_mut().expect("an object");
+    fields.remove("concepts");
+    fields.remove("canLinkConcepts");
+    for transaction in fields["transactions"].as_array_mut().expect("transactions") {
+        transaction.as_object_mut().expect("an object").remove("linkId");
+    }
+
+    history
+}
+
 /// Replays every scenario: its recorded rows inserted, then each recorded day.
 #[laravel::test]
 async fn recurring_charges_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
@@ -37,7 +49,7 @@ async fn recurring_charges_match_the_recorded_ones(app: Application) -> laravel:
                     mismatches.push(format!("{label}: no charge {key}"));
                     continue;
                 };
-                let history = recurring::history_of(&user, &charge).await?;
+                let history = as_recorded(recurring::history_of(&user, space_id, &charge).await?);
                 if let Some(difference) = first_difference(&format!("history {key}"), &history, &wanted["history"]) {
                     mismatches.push(format!("{label}: {difference}"));
                 }
