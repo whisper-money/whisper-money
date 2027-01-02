@@ -10,7 +10,8 @@ use crate::services::banking::psu_headers::PsuHeaders;
 /// request headers, so the bank serves it as an online fetch, outside the four unattended ones a day
 /// the scheduled sync lives on.
 ///
-/// Opening the app is a full page load: the Inertia visits after it carry `X-Inertia`, and a page's
+/// Here, opening the app is a full page load (coming back to one that stayed open asks for the round
+/// without one): the Inertia visits after it carry `X-Inertia`, and a page's
 /// `fetch()` calls don't ask for `text/html` by name. The page never waits for the syncs to be queued,
 /// nor fails with them: it asks for the round they make up ([`app_open_sync`]) on its own.
 #[middleware]

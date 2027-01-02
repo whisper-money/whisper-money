@@ -4,6 +4,8 @@ import type { SyncRound } from './app-open-sync';
 const refreshShownPage = vi.fn();
 const get = vi.fn();
 let navigate: (userId?: string) => void;
+/** A document lives on between tests, listening to the events of the next ones. */
+let closeDocuments: (typeof navigate)[] = [];
 
 const NOW = new Date('2026-12-27T10:00:00Z');
 
@@ -67,6 +69,7 @@ async function loadDocument() {
                             },
                         },
                     });
+                closeDocuments.push(navigate);
             },
         },
     }));
@@ -75,10 +78,16 @@ async function loadDocument() {
     }));
 
     const store = await import('./app-open-sync');
+    const { setBrowserOnline } = await import('./offline/offline-status');
     const { renderHook } = await import('@testing-library/react');
     const { result } = renderHook(() => store.useAppOpenSync());
 
-    return { ...store, shown: result };
+    return { ...store, shown: result, setBrowserOnline };
+}
+
+function setVisibility(state: DocumentVisibilityState) {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+    document.dispatchEvent(new Event('visibilitychange'));
 }
 
 async function wait(ms: number) {
@@ -95,6 +104,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    closeDocuments.forEach((close) => close(undefined));
+    closeDocuments = [];
     vi.useRealTimers();
     vi.restoreAllMocks();
 });
@@ -180,25 +191,18 @@ describe('asking', () => {
         expect(get).toHaveBeenCalledTimes(asked);
     });
 
-    it('asks a last time after a short sleep, but not when it could start another round', async () => {
+    it('asks again when the device slept in the middle of a round', async () => {
         get.mockImplementationOnce(() => answer(round()));
         get.mockImplementation(() => answer(finished()));
-        const awake = await loadDocument();
-        awake.followAppOpenSync('user-1');
+        const { followAppOpenSync, shown } = await loadDocument();
+        followAppOpenSync('user-1');
         await wait(0);
-        vi.setSystemTime(NOW.getTime() + 5 * 60_000);
-        await wait(2_000);
-        expect(awake.shown.current.round?.state).toBe('finished');
 
-        get.mockReset();
-        get.mockImplementation(() => answer(round()));
-        const asleep = await loadDocument();
-        asleep.followAppOpenSync('user-1');
-        await wait(0);
         vi.setSystemTime(NOW.getTime() + 60 * 60_000);
         await wait(2_000);
-        expect(get).toHaveBeenCalledOnce();
-        expect(asleep.shown.current.round).toBeNull();
+
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(shown.current.round?.state).toBe('finished');
     });
 
     it('forgets the round when the user signs out', async () => {
@@ -212,6 +216,147 @@ describe('asking', () => {
 
         expect(shown.current.round).toBeNull();
         expect(get).toHaveBeenCalledOnce();
+    });
+});
+
+describe('coming back', () => {
+    const MINUTE = 60_000;
+    const open = async (data: unknown) => {
+        get.mockImplementation(() => answer(data));
+        const store = await loadDocument();
+        store.followAppOpenSync('user-1');
+        await wait(0);
+        get.mockClear();
+
+        return store;
+    };
+
+    it('asks again after a while hidden, and refreshes the page without a round', async () => {
+        await open(NONE);
+
+        setVisibility('hidden');
+        await wait(5 * MINUTE);
+        expect(get).not.toHaveBeenCalled();
+
+        setVisibility('visible');
+        window.dispatchEvent(new Event('pageshow'));
+        await wait(MINUTE);
+
+        expect(get).toHaveBeenCalledOnce();
+        expect(refreshShownPage).toHaveBeenCalledOnce();
+    });
+
+    it('asks for nothing after a few seconds', async () => {
+        const { setBrowserOnline } = await open(NONE);
+
+        setVisibility('hidden');
+        await wait(20_000);
+        setVisibility('visible');
+        setBrowserOnline(false);
+        await wait(20_000);
+        setBrowserOnline(true);
+        await wait(MINUTE);
+
+        expect(get).not.toHaveBeenCalled();
+        expect(refreshShownPage).not.toHaveBeenCalled();
+    });
+
+    it('keeps the last result, seen as it was, until the new round', async () => {
+        const { shown, markSyncViewed } = await open(finished());
+        markSyncViewed();
+        refreshShownPage.mockClear();
+        setVisibility('hidden');
+        await wait(40 * MINUTE);
+
+        let respond = (_: unknown) => {};
+        get.mockImplementationOnce(
+            () => new Promise((resolve) => (respond = resolve)),
+        );
+        setVisibility('visible');
+        await wait(1_000);
+        expect(shown.current.round?.state).toBe('finished');
+        expect(shown.current.isViewed).toBe(true);
+
+        respond({ data: round({ id: 'round-2' }), headers: {} });
+        await wait(0);
+        expect(shown.current.round?.state).toBe('running');
+        expect(refreshShownPage).toHaveBeenCalledOnce();
+
+        get.mockImplementation(() =>
+            answer({ ...finished('2026-12-27T10:41:00Z'), id: 'round-2' }),
+        );
+        await wait(2_000);
+        expect(shown.current.isViewed).toBe(false);
+        expect(refreshShownPage).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the last result when the server does not answer', async () => {
+        const { shown } = await open(finished());
+        setVisibility('hidden');
+        await wait(5 * MINUTE);
+        get.mockImplementation(() => Promise.reject(new Error('down')));
+        setVisibility('visible');
+        await wait(5 * MINUTE);
+
+        expect(shown.current.round?.state).toBe('finished');
+    });
+
+    it('puts off a round in progress while away, and takes it up at once', async () => {
+        const { shown } = await open(round());
+
+        setVisibility('hidden');
+        await wait(30_000);
+        expect(get).not.toHaveBeenCalled();
+
+        get.mockImplementation(() => answer(finished()));
+        setVisibility('visible');
+        await wait(0);
+
+        expect(get).toHaveBeenCalledOnce();
+        expect(shown.current.round?.state).toBe('finished');
+    });
+
+    it('asks nothing when opened offline until there is a connection', async () => {
+        get.mockImplementation(() => answer(NONE));
+        const { followAppOpenSync, setBrowserOnline } = await loadDocument();
+        setBrowserOnline(false);
+        followAppOpenSync('user-1');
+        await wait(10 * MINUTE);
+        expect(get).not.toHaveBeenCalled();
+
+        setBrowserOnline(true);
+        await wait(MINUTE);
+        expect(get).toHaveBeenCalledOnce();
+        expect(refreshShownPage).toHaveBeenCalledOnce();
+    });
+
+    it('counts once when the connection comes back after the user', async () => {
+        const { setBrowserOnline } = await open(NONE);
+
+        setVisibility('hidden');
+        setBrowserOnline(false);
+        await wait(5 * MINUTE);
+        setVisibility('visible');
+        await wait(0);
+        expect(get).not.toHaveBeenCalled();
+
+        setBrowserOnline(true);
+        await wait(MINUTE);
+        expect(get).toHaveBeenCalledOnce();
+        expect(refreshShownPage).toHaveBeenCalledOnce();
+    });
+
+    it('asks nothing for whoever signed out', async () => {
+        await open(NONE);
+        navigate(undefined);
+
+        setVisibility('hidden');
+        await wait(5 * MINUTE);
+        setVisibility('visible');
+        await wait(MINUTE);
+
+        expect(get).not.toHaveBeenCalled();
+        expect(refreshShownPage).not.toHaveBeenCalled();
     });
 });
 

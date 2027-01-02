@@ -39,4 +39,4 @@ No la has abierto en ese navegador desde que iniciaste sesión, o su copia ya no
 
 ### ¿Mis conexiones se siguen sincronizando mientras no tengo conexión?
 
-Sí. La [sincronización](/documentation/accounts/bank-connections#mantenerla-sincronizada) se ejecuta en el servidor, así que lo que haya llegado mientras tanto te espera cuando vuelvas.
+Sí. La [sincronización](/documentation/accounts/bank-connections#mantenerla-sincronizada) se ejecuta en el servidor, así que lo que haya llegado mientras tanto te espera cuando vuelvas. Además, al recuperar la conexión la aplicación actualiza la pantalla y, si toca, [sincroniza tus conexiones](/documentation/accounts/bank-connections#al-abrir-la-aplicacion), como al abrirla.
