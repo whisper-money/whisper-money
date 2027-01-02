@@ -25,11 +25,22 @@ describe('NamedIcon', () => {
     it.each([...new Set([...CATEGORY_ICONS, ...DEFAULT_ICONS])])(
         'draws %s at once',
         (name) => {
-            const { container } = render(<NamedIcon name={name} />);
+            // No fallback, which would pass for the icon.
+            const { container } = render(
+                <NamedIcon name={name} fallback={null} />,
+            );
 
             expect(container.querySelector('svg.lucide')).not.toBeNull();
         },
     );
+
+    it('draws the invoices categories stored with a name lucide lacks', () => {
+        const { container } = render(<NamedIcon name="FileInvoice" />);
+
+        expect(
+            container.querySelector('svg.lucide-receipt-text'),
+        ).not.toBeNull();
+    });
 
     it.each([
         ['an icon the form does not offer', 'Rocket', 'lucide-rocket'],

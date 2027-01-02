@@ -155,13 +155,13 @@ const OFFERED_ICONS: Record<CategoryIcon, LucideIcon> = {
 };
 
 /** Names the default categories carry and the form does not offer. */
-const OTHER_DEFAULT_ICONS: Record<string, LucideIcon | null> = {
+const OTHER_DEFAULT_ICONS: Record<string, LucideIcon> = {
     House: Home,
-    // No lucide icon has this name: known here, it does not load them all.
-    FileInvoice: null,
+    // Not a lucide name: older "Invoices" categories were stored with it.
+    FileInvoice: ReceiptText,
 };
 
-const KNOWN_ICONS = new Map<string, LucideIcon | null>(
+const KNOWN_ICONS = new Map<string, LucideIcon>(
     Object.entries({ ...OFFERED_ICONS, ...OTHER_DEFAULT_ICONS }),
 );
 
