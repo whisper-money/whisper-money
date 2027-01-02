@@ -30,11 +30,14 @@ pub struct StoreRecurringCharge {
     name: String,
     #[validate(required, not_one_of([ForecastFrequency::Once]))]
     frequency: ForecastFrequency,
-    /// Positive, in minor units of the account's currency.
+    /// Positive, in minor units of the account's currency; at most `scope::MAX_AMOUNT`.
     #[validate(required, min_value(1), max_value(100_000_000_000_000))]
     amount: i64,
     #[validate(required, NotBefore1900)]
     next_charge_on: Date,
+    /// The last payment the page showed.
+    #[validate(required)]
+    last_charged_on: Date,
     #[validate(present, not_one_of([RecurringChargeKind::NotRecurring]))]
     kind: Option<RecurringChargeKind>,
 }
@@ -50,6 +53,9 @@ pub struct UpdateRecurringCharge {
     amount: i64,
     #[validate(required, NotBefore1900)]
     next_charge_on: Date,
+    /// The last payment the page showed.
+    #[validate(required)]
+    last_charged_on: Date,
     #[validate(present, not_one_of([RecurringChargeKind::NotRecurring]))]
     kind: Option<RecurringChargeKind>,
 }
@@ -128,6 +134,7 @@ pub async fn store(
         frequency: form.frequency,
         amount: form.amount,
         next_charge_on: form.next_charge_on,
+        last_charged_on: form.last_charged_on,
         kind: form.kind,
     };
     recurring_created::create(&user, space_id, &transactions, &fields)
@@ -161,6 +168,7 @@ pub async fn update(
         frequency: form.frequency,
         amount: form.amount,
         next_charge_on: form.next_charge_on,
+        last_charged_on: form.last_charged_on,
         kind: form.kind,
     };
     recurring_created::update(&user, space_id, &mut charge, fields).await?;

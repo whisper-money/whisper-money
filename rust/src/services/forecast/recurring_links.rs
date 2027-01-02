@@ -84,7 +84,7 @@ impl RecurringLinks {
     }
 
     /// The links from a concept to the charge it ends up in.
-    fn path(&self, concept_key: &str) -> impl Iterator<Item = &ForecastRecurringLink> {
+    pub(super) fn path(&self, concept_key: &str) -> impl Iterator<Item = &ForecastRecurringLink> {
         std::iter::successors(self.link_of(concept_key), |link| self.link_of(&link.charge_key))
             // Bounded, so rows that made a cycle couldn't hang the page.
             .take(self.0.len())
@@ -205,11 +205,7 @@ pub async fn link(
     let stored = db::transaction(async |_| {
         // One link at a time per account: two at once could link each charge to the other, or a
         // concept to both.
-        Account::query()
-            .filter(Account::id.eq(charge.account_id))
-            .lock_for_update()
-            .first()
-            .await?;
+        lock_account(charge.account_id).await?;
         store_link(user, space_id, charge, concept, source).await
     })
     .await;
@@ -221,6 +217,17 @@ pub async fn link(
         Err(error) if error.downcast_ref::<BreaksTheCharge>().is_some() => Ok(false),
         Err(error) => Err(error),
     }
+}
+
+/// Holds the account's row, so its links and created charges change one at a time.
+pub(super) async fn lock_account(account_id: Uuid) -> laravel::Result<()> {
+    Account::query()
+        .filter(Account::id.eq(account_id))
+        .lock_for_update()
+        .first()
+        .await?;
+
+    Ok(())
 }
 
 async fn store_link(
@@ -447,11 +454,7 @@ pub async fn move_back(link: &ForecastRecurringLink, previous_id: Uuid) -> larav
     };
     let moved = db::transaction(async |_| {
         // As when linking: one change at a time per account.
-        Account::query()
-            .filter(Account::id.eq(link.account_id))
-            .lock_for_update()
-            .first()
-            .await?;
+        lock_account(link.account_id).await?;
         let links = RecurringLinks::of_space(link.user_id, space_id).await?;
         let Some(mut current) = links
             .link_of(&link.concept_key)

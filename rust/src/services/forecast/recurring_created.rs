@@ -12,16 +12,16 @@ use serde::Serialize;
 
 use crate::enums::{ForecastFrequency, RecurringChargeKind, RecurringLinkStatus};
 use crate::models::concerns::BelongsToSpace;
-use crate::models::{Account, ForecastRecurringCharge, ForecastRecurringLink, Transaction, User};
-use crate::services::forecast::calendar::add_months;
+use crate::models::{ForecastRecurringCharge, ForecastRecurringLink, Transaction, User};
+use crate::services::forecast::calendar::on_day;
 use crate::services::forecast::recurring::{self, History};
 use crate::services::forecast::recurring_link_candidates::source_text;
-use crate::services::forecast::recurring_links::{self, Concept, RecurringLinks};
+use crate::services::forecast::recurring_links::{self, Concept};
 use crate::services::forecast::recurring_name::readable_name;
 use crate::services::forecast::suggestions::{
     currency_of, days_between, fingerprint_of, has_stopped, name, not_recurring_keys,
 };
-use crate::services::forecast::{history, median_of, plan, transfers};
+use crate::services::forecast::{history, median_of, transfers};
 
 /// The days between two payments of each frequency.
 const PERIOD_DAYS: [(ForecastFrequency, f64); 6] = [
@@ -42,6 +42,8 @@ pub struct ChargeFields {
     pub frequency: ForecastFrequency,
     pub amount: i64,
     pub next_charge_on: Date,
+    /// The charge's last payment the user was shown: one they didn't see moves the date on.
+    pub last_charged_on: Date,
     pub kind: Option<RecurringChargeKind>,
 }
 
@@ -97,14 +99,13 @@ struct Draft {
     payments: Vec<Transaction>,
 }
 
-/// The user's charges of the accounts, without the ones linked to another charge since.
+/// The charges the user created in the accounts.
 pub(super) async fn of_accounts(
     user_id: Uuid,
     space_id: Uuid,
     account_ids: Vec<Uuid>,
-    links: &RecurringLinks,
 ) -> laravel::Result<Vec<ForecastRecurringCharge>> {
-    let mut charges = ForecastRecurringCharge::query()
+    ForecastRecurringCharge::query()
         .filter(
             ForecastRecurringCharge::user_id.eq(user_id)
                 & ForecastRecurringCharge::for_space(space_id)
@@ -112,15 +113,13 @@ pub(super) async fn of_accounts(
         )
         .with(ForecastRecurringCharge::account)
         .get()
-        .await?;
-    charges.retain(|charge| links.root_key(&charge.charge_key) == charge.charge_key);
-
-    Ok(charges)
+        .await
 }
 
 /// When the charge is due next: the date saved, moved on by the frequency with each payment since
 /// (`payments` oldest first). One that arrives far from the date, as a second one in the same
-/// period, doesn't move it.
+/// period, doesn't move it; one that arrives just before a later date, with some missed in between,
+/// pays that one.
 pub(super) fn next_charge(charge: &ForecastRecurringCharge, payments: &[&Transaction]) -> Date {
     let half_a_period = charge.frequency.months().map_or(3, |months| i64::from(months) * 15);
     let mut periods = 0;
@@ -130,23 +129,32 @@ pub(super) fn next_charge(charge: &ForecastRecurringCharge, payments: &[&Transac
         if paid_on <= charge.last_charged_on || paid_on < next.saturating_sub(half_a_period.days()) {
             continue;
         }
-        // Counted from the date saved, so a 31st comes back after a short month.
+        let pays_until = paid_on.saturating_add((half_a_period / 2).days());
         periods += 1;
-        next = after_periods(charge.next_charge_on, charge.frequency, periods);
-        while next <= paid_on {
+        next = due_after(charge, periods);
+        while next <= pays_until {
             periods += 1;
-            next = after_periods(charge.next_charge_on, charge.frequency, periods);
+            next = due_after(charge, periods);
         }
     }
 
     next
 }
 
-fn after_periods(date: Date, frequency: ForecastFrequency, periods: i32) -> Date {
-    match frequency.months() {
-        Some(months) => add_months(date, months * periods),
-        None => date.saturating_add((i64::from(periods) * 7).days()),
+/// The date `periods` after the one saved, which a short month doesn't move for good: one saved for
+/// 28 February after a payment on the 31st goes back to it.
+fn due_after(charge: &ForecastRecurringCharge, periods: i32) -> Date {
+    let (saved, last_day) = (charge.next_charge_on, charge.last_charged_on.day());
+    let due = after_periods(saved, charge.frequency, periods);
+    if charge.frequency.months().is_some() && saved == saved.last_of_month() && saved.day() < last_day {
+        on_day(due, last_day)
+    } else {
+        due
     }
+}
+
+fn after_periods(date: Date, frequency: ForecastFrequency, periods: i32) -> Date {
+    frequency.occurrence(date, periods).expect("a repeating frequency")
 }
 
 /// What the form proposes for a charge with the transactions, the user's in the space, or why they
@@ -263,12 +271,7 @@ async fn draft(user: &User, space_id: Uuid, picked: &[Transaction]) -> laravel::
     let Some(mut concepts) = picked.iter().map(Concept::of).collect::<Option<Vec<_>>>() else {
         return Ok(Err(Refusal::NoConcept));
     };
-    let settings = plan::settings(user.id, space_id).await?;
-    if !plan::included(user.id, space_id, &settings)
-        .await?
-        .iter()
-        .any(|account| account.id == account_id)
-    {
+    if !history.account_ids.contains(&account_id) {
         return Ok(Err(Refusal::AccountLeftOut));
     }
 
@@ -286,20 +289,22 @@ async fn draft(user: &User, space_id: Uuid, picked: &[Transaction]) -> laravel::
         for key in [history.links.root_key(&key), &key] {
             if let Some(name) = listed.get(key) {
                 let (key, name) = (key.to_owned(), name.clone());
+                // The kept ones may be from before it was detected, and the user is sent to it.
+                recurring::forget(user.id, space_id).await?;
                 return Ok(Err(Refusal::InCharge { key, name }));
             }
         }
     }
 
-    let fingerprints: Vec<(Uuid, String)> = concepts
+    let with_their_links: Vec<(Uuid, &str)> = concepts
         .iter()
         .flat_map(|concept| {
             history
                 .links
                 .through(&concept.key())
                 .into_iter()
-                .map(|link| link.fingerprint.clone())
-                .chain([concept.fingerprint.clone()])
+                .map(|link| link.fingerprint.as_str())
+                .chain([concept.fingerprint.as_str()])
         })
         .map(|fingerprint| (account_id, fingerprint))
         .collect();
@@ -309,10 +314,7 @@ async fn draft(user: &User, space_id: Uuid, picked: &[Transaction]) -> laravel::
         space_id,
         // One picked may be dated ahead.
         latest_picked.map_or(today, |latest| latest.max(today)),
-        &fingerprints
-            .iter()
-            .map(|(account_id, fingerprint)| (*account_id, fingerprint.as_str()))
-            .collect::<Vec<_>>(),
+        &with_their_links,
     )
     .await?;
     let main = payments
@@ -341,12 +343,13 @@ pub async fn create(
     fields: &ChargeFields,
 ) -> laravel::Result<Result<(), Refusal>> {
     let created = db::transaction(async |_| {
-        lock_account(picked[0].account_id).await?;
+        recurring_links::lock_account(picked[0].account_id).await?;
         let draft = match draft(user, space_id, picked).await? {
             Ok(draft) => draft,
             Err(refusal) => return Ok(Err(refusal)),
         };
         let key = draft.main.key();
+        let last_charged_on = draft.payments.last().expect("a payment").transaction_date;
         recurring_links::gather(user.id, space_id, &draft.main, &draft.others).await?;
         // There is one already when the user created it and then said it isn't recurring.
         ForecastRecurringCharge::update_or_create(
@@ -360,7 +363,7 @@ pub async fn create(
                 frequency: fields.frequency,
                 amount: fields.amount,
                 next_charge_on: fields.next_charge_on,
-                last_charged_on: draft.payments.last().expect("a payment").transaction_date,
+                last_charged_on: last_charged_on.min(fields.last_charged_on),
                 ..
             }),
         )
@@ -373,17 +376,6 @@ pub async fn create(
     recurring::forget(user.id, space_id).await?;
 
     Ok(created)
-}
-
-/// One change at a time per account, as when linking.
-async fn lock_account(account_id: Uuid) -> laravel::Result<()> {
-    Account::query()
-        .filter(Account::id.eq(account_id))
-        .lock_for_update()
-        .first()
-        .await?;
-
-    Ok(())
 }
 
 /// The charge with `key`, if the user created it in the space.
@@ -411,16 +403,24 @@ pub async fn update(
     charge: &mut ForecastRecurringCharge,
     fields: ChargeFields,
 ) -> laravel::Result<()> {
-    // The date comes from what the user was shown: a payment it didn't count still moves it on.
-    let last_charged_on = recurring::find(user, space_id, &charge.charge_key)
-        .await?
-        .map_or(charge.last_charged_on, |shown| shown.last_charged_on);
+    let shown = recurring::find(user, space_id, &charge.charge_key).await?;
+    let is_same_schedule = charge.frequency == fields.frequency
+        && shown
+            .as_ref()
+            .is_some_and(|shown| shown.next_charge_on == fields.next_charge_on);
+    // Left as it was saved, the date keeps the day it is counted from.
+    let (next_charge_on, last_charged_on) = if is_same_schedule {
+        (charge.next_charge_on, charge.last_charged_on)
+    } else {
+        let last = shown.map_or(charge.last_charged_on, |shown| shown.last_charged_on);
+        (fields.next_charge_on, last.min(fields.last_charged_on))
+    };
     db::transaction(async |_| {
         update!(charge {
             name: fields.name.as_str(),
             frequency: fields.frequency,
             amount: fields.amount,
-            next_charge_on: fields.next_charge_on,
+            next_charge_on: next_charge_on,
             last_charged_on: last_charged_on,
         })
         .await?;
@@ -439,7 +439,7 @@ pub async fn update(
 /// Fails when they can't be deleted.
 pub async fn delete(user_id: Uuid, space_id: Uuid, charge: ForecastRecurringCharge) -> laravel::Result<()> {
     db::transaction(async |_| {
-        lock_account(charge.account_id).await?;
+        recurring_links::lock_account(charge.account_id).await?;
         ForecastRecurringLink::query()
             .filter(
                 ForecastRecurringLink::user_id.eq(user_id)

@@ -45,6 +45,7 @@ fn yearly(transactions: &[&Transaction]) -> Value {
         "frequency": "yearly",
         "amount": 14582,
         "next_charge_on": "2028-01-02",
+        "last_charged_on": "2027-01-02",
         "kind": "subscription",
     })
 }
@@ -195,6 +196,8 @@ async fn one_payment_is_enough_and_a_second_in_the_period_does_not_move_the_date
         ("2027-02-03", "2027-02-28"),
         ("2027-03-02", "2027-03-31"),
         ("2027-06-15", "2027-06-30"),
+        // July and August are missing, and this one pays September's.
+        ("2027-09-29", "2027-10-31"),
     ] {
         travel(&app, day)?;
         pay(&world.account, day, -999, TRIAL).await?;
@@ -335,6 +338,7 @@ async fn a_created_charge_is_edited_and_what_was_paid_since_still_counts(app: Ap
         "frequency": "semiannual",
         "amount": 15900,
         "next_charge_on": "2027-07-02",
+        "last_charged_on": "2027-01-02",
         "kind": "fixed",
     });
     let put = async |body: &Value| app.put(format!("{URL}/{key}")).acting_as(&world.user).json(body).await;
@@ -358,10 +362,74 @@ async fn a_created_charge_is_edited_and_what_was_paid_since_still_counts(app: Ap
     pay(&world.account, "2027-07-02", -15900, SITE).await?;
     put(&edited).await.assert_redirect();
     assert_eq!(only_charge(&world).await?["nextChargeOn"], "2028-01-02");
+    // Or the list was worked out again with the payment while the form was open.
+    put(&edited).await.assert_redirect();
+    assert_eq!(only_charge(&world).await?["nextChargeOn"], "2028-01-02");
 
-    put(&json!({ "name": "", "kind": null }))
+    put(&json!({ "name": "", "kind": null })).await.assert_invalid(&[
+        "name",
+        "frequency",
+        "amount",
+        "next_charge_on",
+        "last_charged_on",
+    ]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_charge_paid_at_the_end_of_the_month_keeps_its_day(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    travel(&app, "2027-02-01")?;
+    let payment = pay(&world.account, "2027-01-31", -999, TRIAL).await?;
+    let mut body = yearly(&[&payment]);
+    for (field, value) in [
+        ("frequency", "monthly"),
+        ("next_charge_on", "2027-02-28"),
+        ("last_charged_on", "2027-01-31"),
+    ] {
+        body[field] = json!(value);
+    }
+    store(&app, &world.user, &body).await.assert_redirect();
+    let key = only_charge(&world).await?["key"].as_str().expect("a key").to_owned();
+
+    // Only the name changes, from a page that shows 28 February.
+    body["name"] = json!("Acmeapp Pro");
+    app.put(format!("{URL}/{key}"))
+        .acting_as(&world.user)
+        .json(&body)
         .await
-        .assert_invalid(&["name", "frequency", "amount", "next_charge_on"]);
+        .assert_redirect();
+    travel(&app, "2027-03-01")?;
+    pay(&world.account, "2027-02-28", -999, TRIAL).await?;
+    let charge = only_charge(&world).await?;
+    assert_eq!(
+        (&charge["name"], &charge["nextChargeOn"]),
+        (&json!("Acmeapp Pro"), &json!("2027-03-31"))
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_old_payment_counts_by_what_the_bank_called_it(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let latest = pay(&world.account, "2027-01-02", -999, SITE).await?;
+    let mut renamed = pay(&world.account, "2024-01-02", -999, "My app").await?;
+    update!(renamed {
+        source_description: Some(SITE)
+    })
+    .await?;
+    let mut by_creditor = pay(&world.account, "2023-01-02", -999, "00012345").await?;
+    update!(by_creditor {
+        creditor_name: Some(SITE)
+    })
+    .await?;
+
+    store(&app, &world.user, &yearly(&[&latest])).await.assert_redirect();
+
+    let charge = only_charge(&world).await?;
+    assert_eq!(charge["transactionIds"], json!(ids(&[&by_creditor, &renamed, &latest])));
 
     Ok(())
 }
@@ -506,6 +574,15 @@ async fn a_charge_linked_to_another_by_hand_comes_back_when_unlinked(app: Applic
     world.unlink(&app, &world.links().await?[0]).await.assert_redirect();
     let panel = world.panel().await?;
     assert_eq!(panel["charges"].as_array().map(Vec::len), Some(2));
+
+    // It doesn't go away with the other one either.
+    world.link(&app, &gym.key(), &payment).await.assert_redirect();
+    travel(&app, "2027-04-01")?;
+    let left = only_charge(&world).await?;
+    assert_eq!(
+        (&left["name"], &left["transactionIds"]),
+        (&json!("Acmeapp"), &json!([payment.id]))
+    );
 
     Ok(())
 }

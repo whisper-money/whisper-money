@@ -218,7 +218,9 @@ pub struct History {
     pub links: RecurringLinks,
     /// The payments of the created charges from before `transactions`, oldest first.
     pub(super) older: Vec<Transaction>,
-    /// The charges the user created, without the ones linked to another since.
+    /// The accounts the forecast covers.
+    pub(super) account_ids: Vec<Uuid>,
+    /// The charges the user created, the ones linked to another since too.
     created: Vec<ForecastRecurringCharge>,
     parents: HashMap<Uuid, Uuid>,
 }
@@ -234,12 +236,12 @@ impl History {
         let from = month_start(today, -HISTORY_MONTHS);
         let transactions = history::transactions(user_id, space_id, from, today, Some(&account_ids)).await?;
         let links = RecurringLinks::of_space(user_id, space_id).await?;
-        let created = recurring_created::of_accounts(user_id, space_id, account_ids, &links).await?;
+        let created = recurring_created::of_accounts(user_id, space_id, account_ids.clone()).await?;
         let concepts: Vec<(Uuid, &str)> = created
             .iter()
             .flat_map(|charge| {
                 links
-                    .into_charge(&charge.charge_key)
+                    .through(&charge.charge_key)
                     .into_iter()
                     .map(|link| (link.account_id, link.fingerprint.as_str()))
                     .chain([(charge.account_id, charge.fingerprint.as_str())])
@@ -250,6 +252,7 @@ impl History {
             legs: transfers::pair(&transactions),
             transactions,
             older: history::payments_of_concepts(user_id, space_id, previous_day(from), &concepts).await?,
+            account_ids,
             created,
             links,
             parents: history::parent_categories(user_id).await?,
@@ -266,23 +269,35 @@ impl History {
             candidates.extend(annual(groups, &self.legs, on));
             candidates
         };
-        let (of_created, merged): (Vec<_>, Vec<_>) =
-            self.links
-                .merge(groups.clone())
-                .into_iter()
-                .partition(|(fingerprint, payments)| {
-                    payments[0].amount < 0
-                        && self.is_created(&RecurringCharge::key_of(payments[0].account_id, fingerprint))
-                });
+        let key_of_group = |(fingerprint, payments): &(String, Vec<&Transaction>)| {
+            (payments[0].amount < 0).then(|| RecurringCharge::key_of(payments[0].account_id, fingerprint))
+        };
+        let mut merged = self.links.merge(groups.clone());
+        merged.retain(|group| key_of_group(group).is_none_or(|key| !self.is_created(&key)));
         let mut candidates = repeating(&merged);
-        let found: HashSet<String> = candidates
+        let found: HashSet<String> = candidates.iter().map(key_of_candidate).collect();
+        // One linked to another charge is that one's while it is listed.
+        let created: Vec<&ForecastRecurringCharge> = self
+            .created
             .iter()
-            .map(key_of_candidate)
-            .chain(self.created.iter().map(|charge| charge.charge_key.clone()))
+            .filter(|charge| {
+                !self
+                    .links
+                    .path(&charge.charge_key)
+                    .any(|link| found.contains(&link.charge_key) || self.is_created(&link.charge_key))
+            })
             .collect();
         // A linked concept whose later payments don't follow the charge's schedule mustn't take the
         // charge out of the list, where it is unlinked from.
-        candidates.extend(repeating(&self.links.apart(groups, &found)));
+        let mut apart = self.links.apart(groups.clone(), &found);
+        apart.retain(|group| {
+            key_of_group(group).is_none_or(|key| {
+                !created.iter().any(|charge| {
+                    charge.charge_key == key || self.links.path(&key).any(|link| link.charge_key == charge.charge_key)
+                })
+            })
+        });
+        candidates.extend(repeating(&apart));
         let by_id: HashMap<Uuid, &Transaction> = self
             .transactions
             .iter()
@@ -294,7 +309,7 @@ impl History {
             .filter(|candidate| candidate.amount < 0 && candidate.kind != ForecastSuggestionKind::Transfer)
             .map(|candidate| charge_of(candidate, &by_id, &self.parents, &self.links))
             .collect();
-        charges.extend(self.created_charges(&of_created));
+        charges.extend(created.into_iter().map(|charge| self.created_charge(charge, &groups)));
         charges.sort_by(|a, b| b.monthly.cmp(&a.monthly).then_with(|| a.name.cmp(&b.name)));
 
         charges
@@ -305,25 +320,31 @@ impl History {
         self.created.iter().any(|charge| charge.charge_key == key)
     }
 
-    /// The charges the user created, with every payment of their concepts: `recent` are those of
-    /// `transactions`, by charge.
-    fn created_charges(&self, recent: &[(String, Vec<&Transaction>)]) -> Vec<RecurringCharge> {
-        let older = self.links.merge(groups(&self.older));
-
-        self.created
+    /// One the user created, with every payment of its concepts: the older ones and those of
+    /// `transactions`, which come in `groups`.
+    fn created_charge(
+        &self,
+        charge: &ForecastRecurringCharge,
+        groups: &[(String, Vec<&Transaction>)],
+    ) -> RecurringCharge {
+        let links = self.links.through(&charge.charge_key);
+        let is_its_own = |account_id: Uuid, fingerprint: &str| {
+            account_id == charge.account_id
+                && (fingerprint == charge.fingerprint || links.iter().any(|link| link.fingerprint == fingerprint))
+        };
+        let recent = groups
             .iter()
-            .map(|charge| {
-                let payments: Vec<&Transaction> = older
-                    .iter()
-                    .chain(recent)
-                    .filter(|(fingerprint, payments)| {
-                        *fingerprint == charge.fingerprint && payments[0].account_id == charge.account_id
-                    })
-                    .flat_map(|(_, payments)| payments.iter().copied())
-                    .collect();
-                created_charge(charge, &payments, &self.parents)
-            })
-            .collect()
+            .filter(|(fingerprint, payments)| payments[0].amount < 0 && is_its_own(payments[0].account_id, fingerprint))
+            .flat_map(|(_, payments)| payments.iter().copied());
+        let mut payments: Vec<&Transaction> = self
+            .older
+            .iter()
+            .filter(|payment| is_its_own(payment.account_id, &fingerprint_of(payment)))
+            .chain(recent)
+            .collect();
+        payments.sort_by_key(|payment| (payment.transaction_date, payment.id));
+
+        created_charge(charge, &payments, &self.parents)
     }
 
     /// The charges with the ones that stopped as far back as the matcher looks.
