@@ -1,3 +1,5 @@
+import { showAutomatizeToast } from '@/lib/automatize-toast';
+import { type Category } from '@/types/category';
 import { type Label } from '@/types/label';
 import { type ServerTransaction, type Transaction } from '@/types/transaction';
 import { act, renderHook } from '@testing-library/react';
@@ -11,6 +13,7 @@ import {
 } from './use-transaction-row-editing';
 
 vi.mock('@/lib/posthog', () => ({ captureEvent: vi.fn() }));
+vi.mock('@/lib/automatize-toast', () => ({ showAutomatizeToast: vi.fn() }));
 
 function transaction(
     overrides: Partial<ServerTransaction> = {},
@@ -242,6 +245,24 @@ describe('useTransactionRowEditing', () => {
         expect(
             result.current.editing.labels.map((label) => label.name),
         ).toEqual(['Home', 'Trips']);
+    });
+
+    it('confirms a category, unless the user has left', () => {
+        const { result, unmount } = renderEditing();
+        const { rows, editing } = result.current;
+        const categorize = () =>
+            editing.handleCategorized(
+                rows[0],
+                { id: 'food' } as Category,
+                'transaction_table',
+            );
+
+        act(categorize);
+        expect(showAutomatizeToast).toHaveBeenCalledOnce();
+
+        unmount();
+        categorize();
+        expect(showAutomatizeToast).toHaveBeenCalledOnce();
     });
 
     it('opens "My share…" on the row', () => {

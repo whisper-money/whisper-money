@@ -235,7 +235,10 @@ export default function CategorizeTransactions({
                 {/* On a phone the confirmation shows under the buttons
                     (`--toast-top`): the header keeps that room, and sticks so
                     that the page never scrolls under it. */}
-                <header className="flex items-center justify-between gap-6 px-4 py-3 max-md:sticky max-md:top-0 max-md:z-10 max-md:bg-white max-md:pb-[76px] dark:border-zinc-800 max-md:dark:bg-zinc-950">
+                <header
+                    data-slot="categorize-header"
+                    className="flex items-center justify-between gap-6 px-4 py-3 max-md:sticky max-md:top-0 max-md:z-10 max-md:bg-white max-md:pb-[76px] dark:border-zinc-800 max-md:dark:bg-zinc-950"
+                >
                     <Link
                         href={backHref}
                         onClick={() => trigger('light')}

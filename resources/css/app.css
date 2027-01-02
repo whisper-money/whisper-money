@@ -321,6 +321,11 @@ body:not(:has([data-slot='sidebar-wrapper'])) [data-sonner-toaster],
         --toast-right: calc(50% - var(--width) / 2);
     }
 
+    /* What takes the focus there stops short of that header, which sticks. */
+    html:has([data-slot='categorize-header']) {
+        scroll-padding-top: 120px;
+    }
+
     /* Unlike the tab bar, the selection bar sits above the safe area. */
     body:has([data-test='mobile-bulk-actions-bar']) [data-sonner-toaster] {
         --toast-bottom: calc(110px + var(--safe-area-bottom));

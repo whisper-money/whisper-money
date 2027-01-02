@@ -39,6 +39,7 @@ describe('AppToaster', () => {
 
         expect(toaster.dataset.position).toBe('top-center');
         expect(toaster.dataset.mobileOffset).toBe(undefined);
+        expect(toaster.dataset.offset).not.toContain('"top"');
     });
 
     it('leaves them at the bottom, above the mobile tab bar, everywhere else', () => {

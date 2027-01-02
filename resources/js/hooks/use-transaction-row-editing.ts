@@ -18,6 +18,7 @@ import {
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 
@@ -244,6 +245,16 @@ export function useTransactionRowEditing({
         [updateTransaction],
     );
 
+    const mountedRef = useRef(true);
+
+    useEffect(() => {
+        mountedRef.current = true;
+
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
+
     const handleCategorized = useCallback(
         (
             transaction: ServerTransaction,
@@ -253,6 +264,12 @@ export function useTransactionRowEditing({
                 'transaction_table' | 'edit_transaction_modal'
             >,
         ) => {
+            // The user may have left while it was saving, with nothing here to
+            // open "Create rule" any more.
+            if (!mountedRef.current) {
+                return;
+            }
+
             const nextAutomateCandidate = { transaction, category };
 
             setAutomateCandidate(nextAutomateCandidate);

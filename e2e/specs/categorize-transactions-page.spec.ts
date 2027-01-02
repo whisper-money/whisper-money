@@ -132,7 +132,8 @@ test.describe('on a phone', () => {
                 await page.locator('[cmdk-item]:has-text("Groceries")').click();
                 await see(page, next);
             }
-            await expect(confirmation).toHaveCount(1);
+            // Sooner than a stack would run out by itself.
+            await expect(confirmation).toHaveCount(1, { timeout: 500 });
 
             // Nor does the page scroll under it.
             await page.evaluate(() => window.scrollTo(0, 9999));
