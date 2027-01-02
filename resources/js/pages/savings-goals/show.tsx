@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/stat-tile';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
-import { useReadOnly } from '@/hooks/use-read-only';
+import { useEditLocked, useReadOnly } from '@/hooks/use-read-only';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { BreadcrumbItem } from '@/types';
 import { Account, Bank } from '@/types/account';
@@ -93,6 +93,7 @@ export default function SavingsGoalShow({
 }: Props) {
     const locale = useLocale();
     const isReadOnly = useReadOnly();
+    const isEditLocked = useEditLocked();
     const [linkOpen, setLinkOpen] = useState(false);
     const [countingOpen, setCountingOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
@@ -197,7 +198,7 @@ export default function SavingsGoalShow({
                                     {savingsGoal.kind === 'one_off' && (
                                         <Button
                                             variant="outline"
-                                            disabled={isReadOnly}
+                                            disabled={isEditLocked}
                                             onClick={() =>
                                                 setCountingOpen(true)
                                             }
@@ -207,14 +208,14 @@ export default function SavingsGoalShow({
                                         </Button>
                                     )}
                                     <Button
-                                        disabled={isReadOnly}
+                                        disabled={isEditLocked}
                                         onClick={() => setLinkOpen(true)}
                                     >
                                         {__('Link transactions')}
                                     </Button>
                                     <Button
                                         variant="outline"
-                                        disabled={isReadOnly}
+                                        disabled={isEditLocked}
                                         onClick={() => setEditOpen(true)}
                                     >
                                         {__('Edit')}

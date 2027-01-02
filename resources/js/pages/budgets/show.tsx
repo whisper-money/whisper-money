@@ -19,7 +19,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useReadOnly } from '@/hooks/use-read-only';
+import { useEditLocked, useReadOnly } from '@/hooks/use-read-only';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { BreadcrumbItem } from '@/types';
 import { Account, Bank } from '@/types/account';
@@ -55,6 +55,7 @@ export default function BudgetShow({
     currencyCode,
 }: Props) {
     const isReadOnly = useReadOnly();
+    const isEditLocked = useEditLocked();
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [archiveOpen, setArchiveOpen] = useState(false);
@@ -67,9 +68,8 @@ export default function BudgetShow({
         }
 
         const interval = setInterval(() => {
-            router.reload({
-                only: ['currentPeriod'],
-            });
+            // Whole, or the page would have no offline copy once it is done.
+            router.reload();
         }, 3000); // Poll every 3 seconds
 
         return () => clearInterval(interval);
@@ -165,7 +165,7 @@ export default function BudgetShow({
                                     {!archived && (
                                         <>
                                             <DropdownMenuItem
-                                                disabled={isReadOnly}
+                                                disabled={isEditLocked}
                                                 onClick={() =>
                                                     setEditOpen(true)
                                                 }

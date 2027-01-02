@@ -28,7 +28,7 @@ export function CreatePlaceholderCard({
             aria-disabled={isReadOnly || undefined}
             className={cn(
                 'cursor-pointer opacity-50 transition-opacity duration-200 hover:opacity-100',
-                isReadOnly && 'pointer-events-none',
+                isReadOnly && 'pointer-events-none opacity-25',
                 className,
             )}
             {...props}

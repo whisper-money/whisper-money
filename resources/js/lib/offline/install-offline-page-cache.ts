@@ -9,6 +9,7 @@ import { announceCopyReplaced, announcePageRefreshed } from '../page-refresh';
 import { readStoredValue, writeStoredValue } from '../safe-storage';
 import { wasUnattended } from '../unattended-requests';
 import {
+    getOfflineStatus,
     isServerDown,
     pathAndQuery,
     setBrowserOnline,
@@ -74,22 +75,6 @@ const UP_TO_TODAY_PATHS =
 
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
-
-/**
- * Pages that draw the user's money and may be refreshed under them. Not the
- * rest: some hold a form or a step half done, and some act on being asked for.
- */
-const REFRESHABLE_COMPONENTS = new Set([
-    'dashboard',
-    'cashflow/index',
-    'forecast/index',
-    'transactions/index',
-    'Accounts/Index',
-    'Accounts/Show',
-    'budgets/index',
-    'budgets/show',
-    'savings-goals/show',
-]);
 
 const dexieBackend: PageCacheBackend = {
     loadForUser: (userId) =>
@@ -498,10 +483,9 @@ function catchUpWith(changedAt: number): void {
 }
 
 function refreshWithNews(): void {
-    if (
-        currentPage === null ||
-        !REFRESHABLE_COMPONENTS.has(currentPage.component)
-    ) {
+    // Not the rest: some hold a form or a step half done, and some act on being
+    // asked for.
+    if (currentPage === null || !isKeptView(currentPage.component)) {
         return;
     }
 
@@ -799,7 +783,8 @@ function openOfflinePage(visit: PendingVisit): false | void {
 
     if (
         page === null ||
-        navigator.onLine ||
+        // Not `navigator.onLine`, which is wrong both ways (connection-recovery).
+        getOfflineStatus().isOnline ||
         !isPlainPageVisit(visit) ||
         pathAndQuery(visit.url) === pathAndQuery(page.url) ||
         // Our own refresh of the copy standing in for it, which stays.

@@ -326,6 +326,31 @@ test('says so offline where there is no copy, and leads to the views that have o
     await see(current, 'Corner shop');
 });
 
+test('does not open a form that sends everything back on the copy of a goal', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[8]);
+    await clickLink(page, '/budgets');
+    await see(page, 'Food limit');
+    await requestsSettled();
+    const link = page.getByRole('button', { name: 'Link transactions' });
+    server.hang();
+
+    try {
+        await clickLink(page, views[8].path);
+        await expect(link).toBeDisabled();
+    } finally {
+        server.resume();
+    }
+
+    await expect(link).toBeEnabled();
+});
+
 test('leads from the menu to the views that have a copy when offline', async ({
     page,
 }) => {

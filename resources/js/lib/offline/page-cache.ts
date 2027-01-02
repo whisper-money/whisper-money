@@ -76,7 +76,7 @@ const DISMISSIBLE_PROPS = new Set([
  * How many pages one user keeps. The newest page of each main view always
  * stays, so a run of filtered URLs cannot push the dashboard out.
  */
-export const PAGE_CACHE_LIMIT = 30;
+export const PAGE_CACHE_LIMIT = 60;
 
 /**
  * How many JSON answers one user keeps, apart from the pages so neither pushes
