@@ -179,17 +179,20 @@ describe('RecurringChargePicker', () => {
     });
 
     it('says which charge it is in, and undoing puts it back there', async () => {
-        openPicker({
+        const answer: RecurringChargeCandidates = {
             unavailable: null,
             concept: {
                 // The one picked is too old to be linked by.
                 transactionId: 'tx-recent',
                 sourceText: 'Google YouTube',
                 count: 4,
-                charge: { key: 'music', name: 'Music', isLinked: true },
+                charge: { key: 'music', name: 'Music', linkId: 'link-music' },
             },
             match: null,
             others: candidates.others,
+        };
+        openPicker(answer, {
+            history: { transactions: [{ id: 'tx-recent', linkId: 'link-1' }] },
         });
 
         await screen.findByText(/It is in the recurring charge “Music” now/);
@@ -199,16 +202,21 @@ describe('RecurringChargePicker', () => {
         );
         fireEvent.click(byTest('recurring-link-submit')!);
         act(() => lastVisit()[1].onSuccess());
-        act(() => lastToast()[1].action!.onClick());
+        await act(async () => lastToast()[1].action!.onClick());
 
-        expect(lastVisit()[1].data).toEqual({
-            key: 'music',
-            transaction_id: 'tx-recent',
-        });
+        await waitFor(() =>
+            expect(lastVisit()[0]).toBe(
+                '/forecast/recurring-charges/links/link-1?restore=link-music',
+            ),
+        );
+        act(() => lastVisit()[1].onSuccess());
+        const [message, { action, cancel }] = lastToast();
+        expect(message).toBe('“Google YouTube” is now part of “Music”.');
+        // It may have left the list, with nothing to open.
+        expect(cancel).toBe(undefined);
 
         // Undoing that one moves it again.
-        act(() => lastVisit()[1].onSuccess());
-        act(() => lastToast()[1].action!.onClick());
+        act(() => action!.onClick());
         expect(lastVisit()[1].data.key).toBe('internet');
     });
 

@@ -160,8 +160,11 @@ function PickerBody({
                             chargeName: picked.name,
                             transactionId: concept.transactionId,
                             conceptName: concept.sourceText,
-                            linkedBefore: concept.charge?.isLinked
-                                ? concept.charge
+                            linkedBefore: concept.charge?.linkId
+                                ? {
+                                      name: concept.charge.name,
+                                      linkId: concept.charge.linkId,
+                                  }
                                 : null,
                         },
                         viewCharge,

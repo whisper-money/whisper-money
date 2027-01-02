@@ -22,7 +22,7 @@ export type RecurringPair = Pick<
     'chargeKey' | 'chargeName' | 'transactionId' | 'conceptName'
 > & {
     /** The charge it was linked to until now, where undoing puts it back. */
-    linkedBefore?: { key: string; name: string } | null;
+    linkedBefore?: { name: string; linkId: string } | null;
 };
 
 export type AnswerSuggestion = (
@@ -124,8 +124,11 @@ export function useRecurringChargeActions(): RecurringChargeActions {
         );
 
     /** The charge's history is what names the link that accepting made. */
-    const undoAccept = async (pair: RecurringPair) => {
-        const { chargeKey, transactionId, conceptName } = pair;
+    const undoAccept = async (
+        pair: RecurringPair,
+        viewCharge?: (key: string) => void,
+    ) => {
+        const { chargeKey, transactionId, conceptName, linkedBefore } = pair;
         // Another answer sent meanwhile would be cut short by the unlinking.
         setBusy(true);
         const linkId = await fetchRecurringChargeHistory(chargeKey)
@@ -135,15 +138,31 @@ export function useRecurringChargeActions(): RecurringChargeActions {
             )
             .catch(() => null);
 
-        if (linkId) {
+        if (!linkId) {
+            setBusy(false);
+            toast.error(__('The change could not be saved.'));
+        } else if (linkedBefore) {
+            run(
+                unlinkConcept(linkId, {
+                    query: { restore: linkedBefore.linkId },
+                }),
+                {},
+                () =>
+                    // No way to that charge: it may not be listed any more.
+                    toastWithUndo(
+                        __('“:name” is now part of “:charge”.', {
+                            name: conceptName,
+                            charge: linkedBefore.name,
+                        }),
+                        () => accept(pair, viewCharge),
+                    ),
+            );
+        } else {
             unlink(
                 { key: chargeKey },
                 { id: linkId, name: conceptName },
                 transactionId,
             );
-        } else {
-            setBusy(false);
-            toast.error(__('The change could not be saved.'));
         }
     };
 
@@ -157,28 +176,13 @@ export function useRecurringChargeActions(): RecurringChargeActions {
             linkConcept(),
             answerOf(pair),
             () => {
-                const { linkedBefore, ...linked } = pair;
                 picker?.onLinked();
                 toastWithUndo(
                     __('“:name” is now part of “:charge”.', {
                         name: pair.conceptName,
                         charge: pair.chargeName,
                     }),
-                    linkedBefore
-                        ? () =>
-                              accept(
-                                  {
-                                      ...linked,
-                                      chargeKey: linkedBefore.key,
-                                      chargeName: linkedBefore.name,
-                                      linkedBefore: {
-                                          key: pair.chargeKey,
-                                          name: pair.chargeName,
-                                      },
-                                  },
-                                  viewCharge,
-                              )
-                        : () => void undoAccept(pair),
+                    () => void undoAccept(pair, viewCharge),
                     viewCharge && (() => viewCharge(pair.chargeKey)),
                 );
             },

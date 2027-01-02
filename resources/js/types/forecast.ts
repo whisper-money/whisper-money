@@ -712,7 +712,12 @@ export interface RecurringChargeCandidates {
               /** The one to link it by: another with its text when it is too old. */
               transactionId: string;
               /** The charge it is in now, by a link or because it makes it up. */
-              charge: { key: string; name: string; isLinked: boolean } | null;
+              charge: {
+                  key: string;
+                  name: string;
+                  /** The link that puts it there; null when it makes it up. */
+                  linkId: string | null;
+              } | null;
           })
         | null;
     /** The one the transaction looks like the next payment of. */

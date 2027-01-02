@@ -1,7 +1,7 @@
 //! The recurring charges offered to add a transaction to.
 
-use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
-use app::models::{Account, ForecastRecurringKind, Space, Transaction, User};
+use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource, RecurringLinkStatus};
+use app::models::{Account, ForecastRecurringKind, ForecastRecurringLink, Space, Transaction, User};
 use app::services::forecast::recurring;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -125,7 +125,7 @@ async fn one_already_in_a_charge_says_which_and_is_offered_the_others(app: Appli
     let offered = candidates(&app, &world, &reworded).await;
     assert_eq!(
         offered["concept"]["charge"],
-        json!({ "key": key, "name": OLD, "isLinked": true })
+        json!({ "key": key, "name": OLD, "linkId": world.links().await?[0].id })
     );
     assert_eq!(offered["match"], json!(null));
     assert_eq!(names(&offered), ["GIMNASIO"]);
@@ -201,6 +201,92 @@ async fn one_older_than_the_history_stands_for_the_last_with_its_concept(app: Ap
     assert_eq!(concept["charge"]["name"], "NETFLIX");
     assert_eq!(concept["count"], 4);
     assert_ne!(concept["transactionId"], json!(old.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn whatever_gets_linked_can_be_found_to_undo_it(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let stopped = monthly(&world, &["2026-07", "2026-08", "2026-09", "2026-10"], "GIMNASIO").await?;
+    assert!(world.charges().await?.is_empty());
+
+    // Too old to bring the charge back to the list, which is where it would be undone from.
+    let old = pay(&world.account, "2026-06-02", -2999, "GIMNASIO VIEJO").await?;
+    assert_eq!(names(&candidates(&app, &world, &old).await), ["GIMNASIO"]);
+    world
+        .link(&app, &stopped.key(), &old)
+        .await
+        .assert_invalid(&["transaction_id"]);
+    assert!(world.links().await?.is_empty());
+
+    // Once it is back, its history has every payment linked, the oldest too.
+    for month in ["2026-11", "2026-12"] {
+        pay(&world.account, &format!("{month}-02"), -2999, "GIMNASIO").await?;
+    }
+    recurring::forget(world.user.id, world.space_id).await?;
+    world.link(&app, &stopped.key(), &old).await.assert_redirect();
+    let history: Value = app
+        .get(format!("/forecast/recurring-charges/{}", stopped.key()))
+        .acting_as(&world.user)
+        .await
+        .assert_ok()
+        .json();
+    let linked = history["transactions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|payment| payment["id"] == json!(old.id))
+        .expect("the payment");
+    assert_eq!(linked["linkId"], json!(world.links().await?[0].id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn undoing_a_move_puts_it_back_in_a_charge_that_left_the_list(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    app.travel_to("2026-11-05T12:00:00Z".parse::<Timestamp>()?);
+    let stopped = monthly(&world, &["2026-08", "2026-09", "2026-10"], "GIMNASIO").await?;
+    let moved = pay(&world.account, "2026-11-02", -2999, NEW).await?;
+    world.link(&app, &stopped.key(), &moved).await.assert_redirect();
+    app.travel_to("2027-01-05T12:00:00Z".parse::<Timestamp>()?);
+    let other = monthly(
+        &world,
+        &["2026-07", "2026-08", "2026-09", "2026-10", "2026-12", "2027-01"],
+        "YOUTUBE",
+    )
+    .await?;
+    recurring::forget(world.user.id, world.space_id).await?;
+    let before = candidates(&app, &world, &moved).await["concept"]["charge"].clone();
+    assert_eq!(before["name"], "GIMNASIO");
+    world.link(&app, &other.key(), &moved).await.assert_redirect();
+    let linked_to = async |charge: &str| -> laravel::Result<ForecastRecurringLink> {
+        let mut links = world.links().await?;
+        links.retain(|link| link.status == RecurringLinkStatus::Linked);
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].charge_name, charge);
+        Ok(links.remove(0))
+    };
+    let link = linked_to("YOUTUBE").await?;
+
+    // Only the link this concept had goes back.
+    let undo = async |restore: &Value| {
+        app.delete(format!(
+            "/forecast/recurring-charges/links/{}?restore={}",
+            link.id,
+            restore.as_str().unwrap()
+        ))
+        .acting_as(&world.user)
+        .await
+    };
+    undo(&json!(moved.id)).await.assert_not_found();
+    linked_to("YOUTUBE").await?;
+    undo(&before["linkId"]).await.assert_redirect();
+    linked_to("GIMNASIO").await?;
+    // Twice changes nothing.
+    undo(&before["linkId"]).await.assert_not_found();
+    linked_to("GIMNASIO").await?;
 
     Ok(())
 }

@@ -89,12 +89,14 @@ pub async fn present(user: &User, space_id: Uuid, transaction: &Transaction) -> 
     });
     // The link says where it is even when that charge isn't listed: undoing a new one brings it back.
     let current = match links.link_to_root(&key) {
-        Some(link) => Some(json!({ "key": link.charge_key, "name": link.charge_name, "isLinked": true })),
+        Some(link) => Some(
+            json!({ "key": link.charge_key, "name": link.charge_name, "linkId": links.link_of(&key).map(|link| link.id) }),
+        ),
         None => history
             .charges(today)
             .iter()
             .find(|charge| charge.key == key && !not_recurring.contains(&key))
-            .map(|charge| json!({ "key": charge.key, "name": charge.name, "isLinked": false })),
+            .map(|charge| json!({ "key": charge.key, "name": charge.name, "linkId": null })),
     };
 
     Ok(json!({
