@@ -31,6 +31,16 @@ pub async fn design_system() -> Response {
         .with_header("x-robots-tag", HeaderValue::from_static("noindex, nofollow"))
 }
 
+/// The app shell the service worker keeps, asked for without cookies so that nothing of the user is in
+/// it, and answers with when the server is out of reach. Drawn on the device: it turns into the view
+/// that was asked for.
+pub async fn offline() -> Response {
+    inertia::render("offline", ())
+        .without_ssr()
+        .into_response()
+        .with_header("x-robots-tag", HeaderValue::from_static("noindex, nofollow"))
+}
+
 /// The domain ownership check of the ChatGPT app directory: the bare token, or a `404` without one,
 /// since the verifier would read an empty body as a token that doesn't match.
 pub async fn openai_apps_challenge() -> laravel::Result<Response> {

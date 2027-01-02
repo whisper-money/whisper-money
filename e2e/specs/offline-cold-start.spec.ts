@@ -1,0 +1,401 @@
+import {
+    auth,
+    config,
+    createAccount,
+    createAccountBalance,
+    createBank,
+    createCategory,
+    createTransaction,
+    createUser,
+    dontSee,
+    expect,
+    fakeCurrencyApi,
+    loginAs,
+    now,
+    type Page,
+    requestsSettled,
+    type Row,
+    see,
+    setFeature,
+    test,
+} from '../support';
+import type { Server } from '../support/server';
+
+/**
+ * Opening the app with no connection after it was fully closed: a new page with
+ * the storage of the one before, answered by the real service worker.
+ */
+
+/** One view and a text that only its data can put on screen. */
+interface View {
+    path: string;
+    shows: string;
+}
+
+async function seed(
+    attributes: Row = {},
+): Promise<{ user: Row; views: View[] }> {
+    const user = await auth.user({ currency_code: 'USD', ...attributes });
+    await setFeature('Forecast', user, true);
+
+    const bank = await createBank({ name: 'Offline Bank' });
+    const account = await createAccount({
+        user_id: user.id,
+        bank_id: bank.id,
+        name: 'Everyday Checking',
+        type: 'checking',
+        currency_code: 'USD',
+    });
+
+    for (const [daysAgo, balance] of [
+        [60, 200000],
+        [0, 250000],
+    ]) {
+        await createAccountBalance({
+            account_id: account.id,
+            balance_date: now().subDays(daysAgo).toDateString(),
+            balance,
+        });
+    }
+
+    const groceries = await createCategory({
+        user_id: user.id,
+        name: 'Groceries',
+        type: 'expense',
+    });
+    await createTransaction({
+        user_id: user.id,
+        account_id: account.id,
+        category_id: groceries.id,
+        description: 'Corner shop',
+        amount: -42000,
+        currency_code: 'USD',
+        transaction_date: now().toDateString(),
+    });
+
+    return {
+        user,
+        views: [
+            { path: '/dashboard', shows: '$2,500.00' },
+            { path: '/cashflow', shows: 'Groceries' },
+            { path: '/forecast', shows: '$2,500' },
+            { path: '/transactions', shows: 'Corner shop' },
+            { path: '/accounts', shows: 'Everyday Checking' },
+            { path: `/accounts/${account.id}`, shows: '$2,500.00' },
+        ],
+    };
+}
+
+/** As a click on a link: an Inertia visit, never a document. */
+async function visit(page: Page, { path, shows }: View): Promise<void> {
+    // An account is only linked from the list of them.
+    if (path.startsWith('/accounts/')) {
+        await visit(page, { path: '/accounts', shows: 'Everyday Checking' });
+    }
+
+    await page
+        .locator(`a[href$="${path}"]`)
+        .filter({ visible: true })
+        .first()
+        .click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+    await see(page, shows);
+    await requestsSettled();
+}
+
+async function visitAll(page: Page, views: View[]): Promise<void> {
+    for (const view of views) {
+        await visit(page, view);
+    }
+}
+
+/** The worker is in charge, and has all it needs to open the app on its own. */
+async function readyForOffline(page: Page): Promise<void> {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await requestsSettled();
+    await expect
+        .poll(
+            () =>
+                page.evaluate(async () => {
+                    const names = await caches.keys();
+
+                    return names.some((name) => name.startsWith('wm-shell'));
+                }),
+            { timeout: 10_000 },
+        )
+        .toBe(true)
+        // Nothing to wait for before there was a shell: the test then says why.
+        .catch(() => {});
+    await page.waitForTimeout(1_000);
+}
+
+/** Closes the app and opens it again at `path`. */
+async function coldStart(page: Page, path: string): Promise<Page> {
+    const reopened = await page.context().newPage();
+    await page.close();
+    await reopened.goto(path);
+
+    return reopened;
+}
+
+async function opensOffline(page: Page, views: View[]): Promise<Page> {
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    let current = page;
+
+    for (const { path, shows } of views) {
+        current = await coldStart(current, path);
+        await see(current, shows);
+        await expect(
+            current.locator('[data-testid=offline-banner]'),
+        ).toBeVisible();
+    }
+
+    return current;
+}
+
+// What the page asks for and cannot reach is the point here.
+test.use({ failOnPageErrors: false });
+
+test('opens every main view offline after a save', async ({ page }) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await readyForOffline(page);
+    await visitAll(page, views.slice(1));
+
+    await page.goto('/settings/account');
+    await page.locator('[name="name"]').fill('Renamed Reader');
+    await page.locator('[name="name"]').press('Enter');
+    await requestsSettled();
+
+    await opensOffline(page, views);
+});
+
+test('opens every main view offline after signing in, with no document loaded since', async ({
+    page,
+}) => {
+    const { user, views } = await seed();
+    await auth.signInAndOpenDashboard(page, user);
+    await see(page, views[0].shows);
+    await visitAll(page, views.slice(1));
+
+    await opensOffline(page, views);
+});
+
+test('opens every main view offline after a deploy the device has loaded once', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await readyForOffline(page);
+    await visitAll(page, views.slice(1));
+
+    try {
+        await deploy(server);
+        const loads: string[] = [];
+        const reopened = await page.context().newPage();
+        await page.close();
+        reopened.on('domcontentloaded', () => loads.push(reopened.url()));
+        await reopened.goto('/dashboard');
+        await see(reopened, views[0].shows);
+        await reopened.waitForTimeout(3_000);
+
+        // The cached page, then the new version's.
+        expect(loads.length).toBeLessThanOrEqual(2);
+        await opensOffline(reopened, views);
+    } finally {
+        await server.restart();
+    }
+});
+
+/** Another version of the frontend, as the server tells it: telemetry is part of it. */
+async function deploy(server: Server): Promise<void> {
+    await server.restart({ TELEMETRY_ENABLED: 'false' });
+    await fakeCurrencyApi();
+    await config({ 'subscriptions.enabled': false });
+}
+
+test('opens every main view offline with the document of only one of them', async ({
+    page,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/accounts');
+    await see(page, 'Everyday Checking');
+    await readyForOffline(page);
+    await visitAll(
+        page,
+        views.filter(({ path }) => path !== '/accounts'),
+    );
+
+    await opensOffline(page, views);
+});
+
+test('opens a main view from the device when the network does not answer', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await auth.signInAndOpenDashboard(page, user);
+    await see(page, views[0].shows);
+    await visitAll(page, views.slice(1));
+    await readyForOffline(page);
+
+    server.hang();
+
+    try {
+        let current = page;
+
+        for (const { path, shows } of views) {
+            const startedAt = Date.now();
+            current = await coldStart(current, path);
+            await see(current, shows);
+            expect(Date.now() - startedAt).toBeLessThan(6_000);
+        }
+
+        server.resume();
+        await expect(
+            current.locator('[data-testid=updating-notice]'),
+        ).toHaveCount(0);
+        await see(current, views.at(-1)!.shows);
+    } finally {
+        server.resume();
+    }
+});
+
+test('says so offline where there is no copy, and leads to the views that have one', async ({
+    page,
+}) => {
+    const { user, views } = await seed({ locale: 'es' });
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, { ...views[3] });
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    let current = page;
+
+    for (const path of ['/accounts', '/budgets', '/settings/account']) {
+        current = await coldStart(current, path);
+        await see(current, 'Esta pantalla necesita conexión');
+    }
+
+    const copies = current
+        .locator('[data-testid=offline-copies]')
+        .getByRole('link');
+    await expect(copies).toHaveCount(2);
+    await copies.filter({ hasText: 'Movimientos' }).click();
+    await see(current, 'Corner shop');
+});
+
+test('opens an account offline the day after, with the balances of the last one', async ({
+    page,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[5]);
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    const reopened = await page.context().newPage();
+    await page.close();
+    await reopened.clock.setFixedTime(now().addDays(1).toISOString());
+    await reopened.goto(views[5].path);
+    await see(reopened, views[5].shows);
+});
+
+test('opens a view under a filter nobody kept as the copy there is, until the server answers', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[3]);
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    const reopened = await coldStart(page, '/transactions?search=nothing');
+    await see(reopened, 'Corner shop');
+    await expect(reopened.getByText(/data from/)).toBeVisible();
+    await expect.poll(() => new URL(reopened.url()).search).toBe('');
+
+    await reopened.context().setOffline(false);
+    server.hang();
+
+    try {
+        const slow = await coldStart(reopened, '/transactions?search=nothing');
+        await see(slow, 'Corner shop');
+        server.resume();
+        await expect(slow.getByText('Corner shop')).toHaveCount(0);
+        expect(new URL(slow.url()).search).toBe('?search=nothing');
+    } finally {
+        server.resume();
+    }
+});
+
+test('forgets everything on logout, and never opens one user for another', async ({
+    page,
+}) => {
+    const { user, views } = await seed();
+    const other = await createUser(
+        { currency_code: 'USD', name: 'Someone Else' },
+        'onboarded',
+        'withoutTwoFactor',
+    );
+    await auth.signInAndOpenDashboard(page, user);
+    await see(page, views[0].shows);
+    await visitAll(page, views.slice(1));
+    await readyForOffline(page);
+
+    await auth.signOut(page);
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+
+    await expect.poll(() => keptOnDevice(page)).toEqual([]);
+
+    await page.goto('/login');
+    await auth.signIn(page, other);
+    await see(page, 'Dashboard');
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    const dashboard = await coldStart(page, '/dashboard');
+    await expect(
+        dashboard.locator('[data-testid=offline-banner]'),
+    ).toBeVisible();
+    await dontSee(dashboard, 'Everyday Checking');
+    const accounts = await coldStart(dashboard, '/accounts');
+    await see(accounts, 'This screen needs a connection');
+    await dontSee(accounts, 'Everyday Checking');
+});
+
+/** Owners of what the offline cache holds. */
+function keptOnDevice(page: Page): Promise<string[]> {
+    return page.evaluate(
+        () =>
+            new Promise<string[]>((resolve, reject) => {
+                const open = indexedDB.open('whisper_money');
+                open.onerror = () => reject(open.error);
+                open.onsuccess = () => {
+                    const rows = open.result
+                        .transaction('inertia_pages')
+                        .objectStore('inertia_pages')
+                        .getAll();
+                    rows.onsuccess = () => {
+                        open.result.close();
+                        resolve(rows.result.map(({ user_id }) => user_id));
+                    };
+                };
+            }),
+    );
+}

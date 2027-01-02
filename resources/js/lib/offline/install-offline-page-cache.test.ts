@@ -42,6 +42,8 @@ async function install() {
 
     const listeners: Record<string, Listener> = {};
     const rows = new Map<string, CachedPage>();
+    /** The row of whoever is signed in, which is no page. */
+    const sessions = new Map<string, CachedPage>();
     const router = {
         on: (name: string, callback: Listener) => {
             listeners[name] = callback;
@@ -55,9 +57,11 @@ async function install() {
     };
     const table = {
         where: () => ({
-            equals: (userId: string) => ({
+            startsWith: (prefix: string) => ({
                 toArray: async () =>
-                    [...rows.values()].filter((row) => row.user_id === userId),
+                    [...rows.values()].filter((row) =>
+                        row.key.startsWith(prefix),
+                    ),
             }),
             notEqual: (userId: string) => ({
                 count: async () =>
@@ -66,10 +70,15 @@ async function install() {
             }),
         }),
         count: async () => rows.size,
-        put: async (row: CachedPage) => void rows.set(row.key, row),
+        get: async (key: string) => sessions.get(key),
+        put: async (row: CachedPage) =>
+            void (row.key === 'session' ? sessions : rows).set(row.key, row),
         bulkDelete: async (keys: string[]) =>
             keys.forEach((key) => rows.delete(key)),
-        clear: async () => rows.clear(),
+        clear: async () => {
+            rows.clear();
+            sessions.clear();
+        },
     };
 
     vi.doMock('@inertiajs/react', () => ({ router }));
@@ -82,6 +91,8 @@ async function install() {
     const {
         installOfflinePageCache,
         fillInitialPage,
+        openFromDevice,
+        forgetShownCopy,
         cachedJson,
         storeJson,
         refreshShownPage,
@@ -102,10 +113,14 @@ async function install() {
     return {
         emit,
         rows,
+        sessions,
         router,
         status,
         table,
         fill,
+        open: (shell: ReturnType<typeof page>) =>
+            openFromDevice(shell as never) as Promise<ReturnType<typeof page>>,
+        forgetShownCopy,
         cachedJson,
         storeJson,
         refreshShownPage,
@@ -689,6 +704,177 @@ describe('installOfflinePageCache', () => {
         vi.unstubAllGlobals();
     });
 
+    describe('opening from the device', () => {
+        const session: CachedPage = {
+            key: 'session',
+            user_id: 'user-1',
+            component: 'session',
+            props: {
+                auth: { user: USER },
+                translations: { Offline: 'Sin conexión' },
+            } as never,
+            url: '',
+            version: 'v1',
+            cached_at: CACHED_AT,
+        };
+        const transactions = dashboardRow({
+            key: 'user-1:space-1:/transactions',
+            component: 'transactions/index',
+            props: { rows: [1] } as never,
+            url: '/transactions',
+        });
+
+        function shell(reason: 'offline' | 'slow', url: string) {
+            document.head.innerHTML = `<meta name="wm-sw-shell" content="${reason}">`;
+            window.history.replaceState(null, '', url);
+
+            return page('offline', '/offline', {
+                auth: { user: null },
+                translations: {},
+            });
+        }
+
+        afterEach(() => {
+            document.head.innerHTML = '';
+            window.history.replaceState(null, '', '/');
+        });
+
+        async function installWith(...pages: CachedPage[]) {
+            const installed = await install();
+            installed.sessions.set(session.key, session);
+            pages.forEach((row) => installed.rows.set(row.key, row));
+
+            return installed;
+        }
+
+        // Asked for with the URL wanted, not that of the copy standing in.
+        it.each([
+            ['its own copy', '/transactions', {}],
+            ['the plain copy', '/transactions?search=x', {}],
+            ['a copy from before a deploy', '/transactions', { version: 'v0' }],
+        ])(
+            'shows %s with the session it was seen in, then asks the server',
+            async (_, url, overrides) => {
+                const { emit, open, fill, router, status } = await installWith(
+                    dashboardRow(),
+                    { ...transactions, ...overrides },
+                );
+
+                const opened = await open(shell('offline', url));
+                expect(opened).toMatchObject({
+                    component: 'transactions/index',
+                    url: '/transactions',
+                    version: 'v1',
+                    props: { ...session.props, rows: [1] },
+                });
+
+                await fill(opened);
+                emit('navigate', { page: opened, type: 'initial' });
+                expect(status.getOfflineStatus().cachedAt).toBe(CACHED_AT);
+                expect(window.location.search).toBe('');
+                expect(router.visit).toHaveBeenCalledWith(
+                    expect.stringMatching(
+                        new RegExp(`${url.replace('?', '\\?')}$`),
+                    ),
+                    expect.objectContaining({ preserveState: false }),
+                );
+            },
+        );
+
+        it('says there is no copy, and which views have one', async () => {
+            const { open, rows, status } = await installWith(
+                dashboardRow(),
+                transactions,
+                jsonRow('/api/a'),
+            );
+
+            const opened = await open(shell('offline', '/budgets'));
+
+            expect(opened).toMatchObject({
+                component: 'offline',
+                url: '/budgets',
+                props: {
+                    ...session.props,
+                    views: [
+                        { component: 'dashboard', url: '/dashboard' },
+                        {
+                            component: 'transactions/index',
+                            url: '/transactions',
+                        },
+                    ],
+                },
+            });
+            expect(status.getOfflineStatus().isOnline).toBe(false);
+            expect(rows.size).toBe(3);
+        });
+
+        it('stays offline while a proxy says the server is down', async () => {
+            const { emit, open, fill, router, status } =
+                await installWith(dashboardRow());
+            const opened = await open(shell('offline', '/dashboard'));
+            await fill(opened);
+            emit('navigate', { page: opened, type: 'initial' });
+            router.visit.mock.calls[0][1].onCancelToken({ cancel: vi.fn() });
+
+            expect(emit('httpException', { response: { status: 502 } })).toBe(
+                false,
+            );
+            expect(status.getOfflineStatus().isOnline).toBe(false);
+        });
+
+        it('leaves a page from the server as it came', async () => {
+            const { open } = await installWith(dashboardRow());
+            const fresh = page('dashboard', '/dashboard');
+
+            expect(await open(fresh)).toBe(fresh);
+        });
+
+        it('shows the figures in the currency they were stored in', async () => {
+            const { open } = await installWith({
+                ...dashboardRow(),
+                currency: 'GBP',
+            });
+
+            expect(await open(shell('offline', '/dashboard'))).toMatchObject({
+                props: { auth: { user: { currency_code: 'GBP' } } },
+            });
+        });
+
+        it.each([[true], [false]])(
+            'forgets a copy that crashed the page (once mounted: %s)',
+            async (isMounted) => {
+                const { emit, open, fill, rows, forgetShownCopy } =
+                    await installWith(dashboardRow());
+                const opened = await open(shell('offline', '/dashboard'));
+                await fill(opened);
+
+                if (isMounted) {
+                    emit('navigate', { page: opened, type: 'initial' });
+                }
+
+                forgetShownCopy();
+
+                expect(rows.size).toBe(0);
+            },
+        );
+
+        it('keeps the session beside the pages, and wipes it with them', async () => {
+            const { emit, rows, sessions } = await install();
+
+            await seedDashboard(emit);
+            await vi.waitFor(() => expect(rows.size).toBe(1));
+            expect(sessions.get('session')).toMatchObject({
+                user_id: 'user-1',
+                props: { auth: { user: USER } },
+            });
+
+            emit('before', {
+                visit: visit('logout', '/logout', { method: 'post' }),
+            });
+            await vi.waitFor(() => expect(sessions.size).toBe(0));
+        });
+    });
+
     describe('before the first render', () => {
         const freshDashboard = () =>
             page('dashboard', '/dashboard', { greeting: 'fresh' }, DEFERRED);
@@ -944,11 +1130,15 @@ describe('refreshing the page on screen for news of its banks', () => {
         const options = app.router.visit.mock.calls[0][1];
         options.onCancelToken({ cancel: vi.fn() });
         expect(app.status.getOfflineStatus().cachedAt).not.toBeNull();
-        expect(app.emit('httpException', {})).toBe(false);
+        expect(app.emit('httpException', { response: { status: 500 } })).toBe(
+            false,
+        );
         options.onFinish({ cancelled: false, interrupted: false });
 
         expect(app.status.getOfflineStatus().cachedAt).toBeNull();
-        expect(app.emit('httpException', {})).toBeUndefined();
+        expect(
+            app.emit('httpException', { response: { status: 500 } }),
+        ).toBeUndefined();
     });
 
     it('catches up a page that history brings back from before the news', async () => {

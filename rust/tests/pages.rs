@@ -24,6 +24,17 @@ async fn the_terms_page_renders_its_react_page(app: Application) {
 }
 
 #[laravel::test]
+async fn the_app_shell_renders_without_a_user(app: Application) {
+    app.get("/offline")
+        .await
+        .assert_ok()
+        .assert_header("x-robots-tag", "noindex, nofollow")
+        .assert_inertia()
+        .component("offline")
+        .equals("auth.user", serde_json::Value::Null);
+}
+
+#[laravel::test]
 async fn the_health_check_responds(app: Application) {
     app.get("/up").await.assert_ok();
 }

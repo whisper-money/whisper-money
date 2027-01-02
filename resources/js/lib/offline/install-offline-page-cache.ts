@@ -3,10 +3,11 @@ import type { Page, PendingVisit } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { db, withDb } from '../dexie-db';
-import { isLeavingPage } from '../leave-page';
+import { isLeavingPage, reloadPage } from '../leave-page';
 import { announcePageRefreshed } from '../page-refresh';
 import { wasUnattended } from '../unattended-requests';
 import {
+    isServerDown,
     pathAndQuery,
     setBrowserOnline,
     setRequestFailed,
@@ -17,15 +18,19 @@ import {
     cachedPageForVisit,
     canFillBeforeMount,
     completeCachedHtmlProps,
+    currencyOf,
     describesSameData,
     fillDeferredPropsFromShownPage,
     JSON_COMPONENT,
+    OFFLINE_COMPONENT,
     PageCache,
     pageCacheKey,
     pageOwner,
+    propsToDraw,
+    SESSION_KEY,
+    sessionEntry,
     shouldStorePage,
     storedPage,
-    withLiveSessionProps,
     withoutDismissibleNotices,
     type CachedPage,
     type PageCacheBackend,
@@ -38,6 +43,13 @@ import { isUserEditing, watchUserEditing } from './unsaved-input';
  */
 const SW_CACHED_AT_META = 'wm-sw-cached-at';
 
+/**
+ * Inserted by the service worker when it answers with the app shell, the
+ * {@link OFFLINE_COMPONENT} page without a user: `offline`, or `slow` when the
+ * server is there but does not answer.
+ */
+const SW_SHELL_META = 'wm-sw-shell';
+
 /** Every Cache API cache the service worker creates starts with this. */
 const SW_CACHE_PREFIX = 'wm-';
 
@@ -46,6 +58,16 @@ const SW_PAGES_CACHE_PREFIX = 'wm-pages-';
 
 /** How long the first render may wait for IndexedDB before going without it. */
 const FIRST_RENDER_WAIT_MS = 150;
+
+/** The same when there is nothing else to draw: a stuck one never answers. */
+const DEVICE_WAIT_MS = 5_000;
+
+/**
+ * JSON always asked for up to today, so its URL is another one tomorrow:
+ * yesterday's answer is still the last data.
+ */
+const UP_TO_TODAY_PATHS =
+    /^\/api\/dashboard\/account\/[^/]+\/(daily-)?balance-evolution$/;
 
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
@@ -69,7 +91,11 @@ const REFRESHABLE_COMPONENTS = new Set([
 const dexieBackend: PageCacheBackend = {
     loadForUser: (userId) =>
         withDb(
-            () => db.inertia_pages.where('user_id').equals(userId).toArray(),
+            () =>
+                db.inertia_pages
+                    .where('key')
+                    .startsWith(`${userId}:`)
+                    .toArray(),
             [],
         ),
     put: (entry) =>
@@ -116,6 +142,8 @@ async function deleteServiceWorkerCaches(prefix: string): Promise<void> {
  * Runs on logout and whenever pages of another user are found.
  */
 export async function clearOfflineData(): Promise<void> {
+    storedSession = '';
+
     await Promise.all([
         pageCache.clear(),
         deleteServiceWorkerCaches(SW_CACHE_PREFIX),
@@ -179,7 +207,21 @@ let isFirstNavigate = true;
  */
 let initialFill: { cachedAt: number; props: string[] } | null = null;
 
+/**
+ * The page on screen was opened from the device by {@link openFromDevice} and
+ * the server has not answered anything since.
+ */
+let isAwaitingServer = false;
+
+/** What {@link openFromDevice} was asked for, if it opened another copy. */
+let requestedUrl: string | null = null;
+
+/** The last session stored, to write it again only when it changes. */
+let storedSession = '';
+
 interface Refresh {
+    /** The page on screen, unless something else was asked for. */
+    url?: string;
     preserveState: boolean;
     /** Asked for by {@link refreshShownPage}: the user did nothing, so it may not show. */
     isNews: boolean;
@@ -201,10 +243,14 @@ let axiosSavesInFlight = 0;
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
 
-function readServiceWorkerCachedAt(): number | null {
-    const content = document
-        .querySelector(`meta[name="${SW_CACHED_AT_META}"]`)
+function readMeta(name: string): string | null | undefined {
+    return document
+        .querySelector(`meta[name="${name}"]`)
         ?.getAttribute('content');
+}
+
+function readServiceWorkerCachedAt(): number | null {
+    const content = readMeta(SW_CACHED_AT_META);
     const cachedAt = Number(content);
 
     return content && Number.isFinite(cachedAt) ? cachedAt : null;
@@ -226,12 +272,59 @@ function store(page: Page): void {
     if (
         userId === null ||
         userId !== pageCache.owner ||
-        !shouldStorePage(page)
+        page.component === OFFLINE_COMPONENT
     ) {
         return;
     }
 
-    void pageCache.put(storedPage(page, userId, urlToStore(page), Date.now()));
+    storeSession(page, userId);
+
+    if (!shouldStorePage(page)) {
+        return;
+    }
+
+    const entry = storedPage(page, userId, urlToStore(page), Date.now());
+
+    void pageCache.put(entry);
+    announceStoredPage(entry);
+}
+
+/** Keeps what a start without the server needs besides the pages. */
+function storeSession(page: Page, userId: string): void {
+    const entry = sessionEntry(page, userId, Date.now());
+    const session = JSON.stringify([entry.version, entry.props]);
+
+    if (session !== storedSession) {
+        storedSession = session;
+        void dexieBackend.put(entry);
+    }
+}
+
+/** Tells the service worker what it can count on to open the app by itself. */
+function announceStoredPage({ url, version }: CachedPage): void {
+    void navigator.serviceWorker?.ready.then(({ active }) =>
+        active?.postMessage({
+            type: 'page-stored',
+            path: pathname(url),
+            version,
+        }),
+    );
+}
+
+/** Asks the browser not to evict the copies of an installed app. */
+function keepStorage(): void {
+    // Not in a tab: some browsers would ask the user.
+    if (window.matchMedia?.('(display-mode: standalone)').matches) {
+        void navigator.storage?.persist?.().catch(() => {});
+    }
+}
+
+/**
+ * Whether an entry may be drawn by the code running. One from another deploy
+ * only when there is nothing better: see {@link cachedPageForVisit}.
+ */
+function isUsable(entry: CachedPage, version: string | null): boolean {
+    return entry.version === version || !navigator.onLine || isAwaitingServer;
 }
 
 /**
@@ -242,15 +335,9 @@ function urlToStore(page: Page): string {
     return loadedUrl === null || loadedUrl.includes('?') ? page.url : loadedUrl;
 }
 
-/** What the amounts of an answer are in: it does not say so itself. */
-function currencyOf(page: Page): string | undefined {
-    return (page.props as { auth?: { user?: { currency_code?: string } } }).auth
-        ?.user?.currency_code;
-}
-
 /**
  * The last answer of `url` kept for the user on screen by {@link storeJson},
- * from this same version of the app and in their currency. Nothing on the
+ * usable by this version of the app and in their currency. Nothing on the
  * server, where no page is ever on screen.
  */
 export function cachedJson(
@@ -260,9 +347,14 @@ export function cachedJson(
         return undefined;
     }
 
-    const entry = pageCache.entryFor(currentPage, url);
+    const entry =
+        pageCache.entryFor(currentPage, url) ??
+        (UP_TO_TODAY_PATHS.test(pathname(url))
+            ? pageCache.newestAnswer(currentPage, url)
+            : undefined);
 
-    return entry?.version === currentPage.version &&
+    return entry !== undefined &&
+        isUsable(entry, currentPage.version) &&
         entry.props.currency === currencyOf(currentPage)
         ? { answer: entry.props.answer, cachedAt: entry.cached_at }
         : undefined;
@@ -329,9 +421,14 @@ function markFresh(page: Page): void {
  * Never under something the user is typing: it waits until they are done, and
  * a request already in flight when they start is dropped and sent again then.
  */
-function revalidate({ preserveState = false, isNews = false } = {}): void {
+function revalidate({
+    url,
+    preserveState = false,
+    isNews = false,
+}: Partial<Pick<Refresh, 'url' | 'preserveState' | 'isNews'>> = {}): void {
     dropRefresh();
     refresh = {
+        url,
         preserveState,
         isNews,
         cancel: null,
@@ -422,7 +519,7 @@ function advanceRefresh(): void {
         markShownFromCache(page, requestedAt);
     }
 
-    router.visit(window.location.href, {
+    router.visit(current.url ?? window.location.href, {
         preserveScroll: true,
         preserveState: current.preserveState,
         replace: true,
@@ -475,6 +572,13 @@ function isPageVisitInFlight(): boolean {
  * its charts move to the fresh figures instead of replaying.
  */
 function revalidateFirstPage(page: Page): void {
+    if (requestedUrl !== null) {
+        // Another month or filter than the copy's: the page starts over.
+        revalidate({ url: requestedUrl });
+
+        return;
+    }
+
     revalidate({ preserveState: canFillBeforeMount(page.component) });
 }
 
@@ -512,13 +616,125 @@ function trackAxiosSaves(): void {
     );
 }
 
-/** The stored copy of a page from this same version of the app. */
+/** The stored copy of a page, if this version of the app can use it. */
 function usableEntry(page: Page): CachedPage | undefined {
     const entry = pageCache.entryFor(page, page.url);
 
-    return entry?.component === page.component && entry.version === page.version
+    return entry?.component === page.component && isUsable(entry, page.version)
         ? entry
         : undefined;
+}
+
+/** Whoever was last signed in, once their pages are loaded. */
+function restoreSession(): Promise<CachedPage | undefined> {
+    const restored = withDb(async () => {
+        const session = await db.inertia_pages.get(SESSION_KEY);
+
+        if (session !== undefined) {
+            await pageCache.activate(session.user_id);
+        }
+
+        return session;
+    }, undefined);
+
+    return Promise.race([
+        restored,
+        new Promise<undefined>((resolve) => {
+            window.setTimeout(() => resolve(undefined), DEVICE_WAIT_MS);
+        }),
+    ]);
+}
+
+/**
+ * The page to start the app with. When the service worker had no answer from
+ * the server it opens the app shell, which has no user: this puts in its place
+ * the copy of the view that was asked for, with the session it was seen in, or
+ * leaves the shell's own page saying that there is none. Any other page is
+ * returned as it came.
+ */
+export async function openFromDevice(page: Page | null): Promise<Page | null> {
+    const reason = readMeta(SW_SHELL_META);
+
+    if (page === null || !reason) {
+        return page;
+    }
+
+    const url = pathAndQuery(window.location.href);
+    const session = await restoreSession();
+    const shell: Page = {
+        ...page,
+        url,
+        // The server would leave out what the shell says it has: translations
+        // and lists that are older than it, or of nobody.
+        onceProps: undefined,
+        props: { ...page.props, ...session?.props } as Page['props'],
+    };
+
+    // The shell comes in the language of a guest.
+    if (typeof shell.props.locale === 'string') {
+        document.documentElement.lang = shell.props.locale;
+    }
+
+    const entry = pageCache.bestEntryFor(shell, url);
+
+    if (entry !== undefined) {
+        isAwaitingServer = true;
+        initialFill = { cachedAt: entry.cached_at, props: [BASE_PROPS] };
+
+        if (entry.url !== url) {
+            requestedUrl = url;
+            // Inertia takes a page with another URL for a visit of its own.
+            window.history.replaceState(null, '', entry.url);
+        }
+
+        return {
+            ...shell,
+            component: entry.component,
+            url: entry.url,
+            props: propsToDraw(entry, shell.props) as Page['props'],
+        };
+    }
+
+    if (reason === 'slow') {
+        // Nothing to show meanwhile: a reload waits for the server.
+        navigator.serviceWorker?.controller?.postMessage({
+            type: 'page-missing',
+            path: pathname(url),
+        });
+        reloadPage();
+
+        return new Promise(() => {});
+    }
+
+    setRequestFailed(true);
+
+    return {
+        ...shell,
+        props: {
+            ...shell.props,
+            views: pageCache.keptViews(shell),
+        } as unknown as Page['props'],
+    };
+}
+
+/**
+ * Drops the copy on screen after it crashed the page, so that opening the view
+ * again does not repeat it: it may be from before a deploy.
+ */
+export function forgetShownCopy(): void {
+    // A crash in the first render comes before any `navigate`.
+    const isCopy =
+        staleProps.has(BASE_PROPS) || (isFirstNavigate && isAwaitingServer);
+
+    if (currentPage === null || !isCopy) {
+        return;
+    }
+
+    const entry = pageCache.entryFor(currentPage, currentPage.url);
+
+    if (entry !== undefined) {
+        void pageCache.remove(entry.key);
+    }
 }
 
 /**
@@ -527,6 +743,17 @@ function usableEntry(page: Page): CachedPage | undefined {
  */
 export function warmOfflinePageCache(page: Page | null): void {
     if (page !== null) {
+        activateFor(page);
+    }
+}
+
+/**
+ * Switches the cache to the user of the page. The offline page may have none
+ * because their session could not be read, and that is no reason to take them
+ * for a guest and wipe their copies.
+ */
+function activateFor(page: Page): void {
+    if (page.component !== OFFLINE_COMPONENT) {
         void pageCache.activate(pageOwner(page).userId);
     }
 }
@@ -540,6 +767,11 @@ export function warmOfflinePageCache(page: Page | null): void {
 export async function fillInitialPage(page: Page): Promise<void> {
     // The first render reads `cachedJson` before any `navigate`.
     currentPage = page;
+
+    // Opened from the device, whole.
+    if (initialFill !== null) {
+        return;
+    }
 
     const { userId } = pageOwner(page);
 
@@ -651,6 +883,7 @@ async function revalidateServiceWorkerPage(
 export function installOfflinePageCache(): void {
     const swCachedAt = readServiceWorkerCachedAt();
 
+    keepStorage();
     trackAxiosSaves();
     window.addEventListener('offline', () => setBrowserOnline(false));
     window.addEventListener('online', () => {
@@ -701,8 +934,7 @@ export function installOfflinePageCache(): void {
         // Inertia's instant visit: it renders this page, then sends the
         // request and applies the response over it.
         visit.component = entry.component;
-        visit.pageProps = (current) =>
-            withLiveSessionProps(entry.props, current);
+        visit.pageProps = (current) => propsToDraw(entry, current);
         cachedRenders.set(visit.id, entry.cached_at);
     });
 
@@ -717,7 +949,7 @@ export function installOfflinePageCache(): void {
         dropRefresh();
         currentPage = page;
         loadedUrl = page.url;
-        void pageCache.activate(pageOwner(page).userId);
+        activateFor(page);
 
         if (renderedFromCache !== undefined) {
             cachedRenders.delete(visitId as string);
@@ -730,9 +962,16 @@ export function installOfflinePageCache(): void {
         if (isFirst && type === 'initial' && initialFill !== null) {
             markShownFromCache(page, initialFill.cachedAt, initialFill.props);
 
-            if (swCachedAt !== null) {
+            if (swCachedAt !== null || isAwaitingServer) {
                 revalidateFirstPage(page);
             }
+
+            return;
+        }
+
+        if (isFirst && isAwaitingServer && initialFill !== null) {
+            markShownFromCache(page, initialFill.cachedAt);
+            revalidateFirstPage(page);
 
             return;
         }
@@ -804,6 +1043,7 @@ export function installOfflinePageCache(): void {
         const visit = visitId === undefined ? undefined : visits.get(visitId);
 
         currentPage = page;
+        isAwaitingServer = false;
         setRequestFailed(false);
 
         if (visit === undefined) {
@@ -846,11 +1086,14 @@ export function installOfflinePageCache(): void {
 
     // A response, even an error one, means the server is reachable.
     router.on('error', () => setRequestFailed(false));
-    router.on('httpException', () => {
-        setRequestFailed(false);
+    router.on('httpException', (event) => {
+        // Opened from the device, the page waits for the server to be back.
+        setRequestFailed(
+            isAwaitingServer && isServerDown(event.detail.response.status),
+        );
 
         // Inertia's error dialog, over a page the user did not ask to refresh.
-        if (refresh?.isNews && refresh.cancel !== null) {
+        if ((refresh?.isNews || isAwaitingServer) && refresh?.cancel != null) {
             return false;
         }
     });

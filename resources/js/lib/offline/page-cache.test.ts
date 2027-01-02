@@ -401,13 +401,18 @@ describe('cachedPageForVisit', () => {
         ).toBeNull();
     });
 
-    it('drops a page cached under another asset version', async () => {
+    it('renders a page cached under another asset version only while offline', () => {
         const deployed = makePage({ url: '/cashflow', version: 'v2' });
+        const render = (browserOnline: boolean) =>
+            cachedPageForVisit(
+                makeVisit('/dashboard'),
+                deployed,
+                cache,
+                browserOnline,
+            );
 
-        expect(
-            cachedPageForVisit(makeVisit('/dashboard'), deployed, cache, true),
-        ).toBeNull();
-        await vi.waitFor(() => expect(backend.rows.size).toBe(0));
+        expect(render(true)).toBeNull();
+        expect(render(false)?.url).toBe('/dashboard');
     });
 
     it('renders the transactions page only while offline', async () => {

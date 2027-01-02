@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { reloadOnChunkLoadError } from '@/lib/chunk-load-recovery';
 import { leavePage, reloadPage } from '@/lib/leave-page';
+import { forgetShownCopy } from '@/lib/offline/install-offline-page-cache';
 import { getStorage } from '@/lib/safe-storage';
 import { dashboard } from '@/routes';
 import { __ } from '@/utils/i18n';
@@ -26,6 +27,7 @@ export function AppErrorBoundary({ children }: { children: ReactNode }) {
             // the same as the app having coped with it.
             handled={false}
             onError={(error) => {
+                forgetShownCopy();
                 // A chunk left behind by a deploy is self-healing, and the
                 // global listeners only see errors React did not catch, so the
                 // recovery has to be repeated here.

@@ -1,3 +1,5 @@
+import { showingCachedJson } from './offline/offline-status';
+
 /**
  * A GET whose failures are failures.
  *
@@ -10,7 +12,16 @@
  * say so.
  */
 export async function fetchJson<T>(url: string): Promise<T> {
-    return (await fetchDatedJson<T>(url)).answer;
+    const { answer, cachedAt } = await fetchDatedJson<T>(url);
+
+    if (cachedAt !== null) {
+        // Whoever asked draws it as any other: the offline notice says its age.
+        window.addEventListener('online', showingCachedJson(cachedAt), {
+            once: true,
+        });
+    }
+
+    return answer;
 }
 
 /** Set by the service worker (public/sw.js) on an old copy it answers with. */

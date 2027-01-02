@@ -29,6 +29,7 @@ import { installOfflineWriteGuard } from './lib/offline-write-guard';
 import {
     fillInitialPage,
     installOfflinePageCache,
+    openFromDevice,
     warmOfflinePageCache,
 } from './lib/offline/install-offline-page-cache';
 import { seedPageState } from './lib/page-state';
@@ -112,93 +113,106 @@ const getProgressBarColor = () => {
     return isDark ? '#EEE' : '#4B5563'; // gray-400 for dark mode, gray-600 for light mode
 };
 
-const initialPage = getInitialPageFromDOM<Page<SharedData>>('app');
+/**
+ * Waits only when the service worker opened the app shell. Not at the top level
+ * of the module: WebKit may run what imports a module that is still waiting.
+ */
+async function startApp(): Promise<void> {
+    const initialPage = (await openFromDevice(
+        getInitialPageFromDOM<Page<SharedData>>('app'),
+    )) as Page<SharedData> | null;
 
-warmOfflinePageCache(initialPage);
+    warmOfflinePageCache(initialPage);
 
-createInertiaApp({
-    page: initialPage ?? undefined,
-    title: (title) => (title ? `${title} - ${appName}` : appName),
-    resolve: (name) =>
-        resolvePageComponent(
-            `./pages/${name}.tsx`,
-            // Excluding the tests that live next to their pages: without it Vite
-            // treats each one as a page entry and bundles what it imports, which
-            // pulls vitest into the production build.
-            import.meta.glob<{ default: ResolvedComponent }>([
-                './pages/**/*.tsx',
-                '!./pages/**/*.test.tsx',
-            ]),
-        ).then((module) => module.default),
-    async setup({ el, App, props }) {
-        await fillInitialPage(props.initialPage);
+    await createInertiaApp({
+        page: initialPage ?? undefined,
+        title: (title) => (title ? `${title} - ${appName}` : appName),
+        resolve: (name) =>
+            resolvePageComponent(
+                `./pages/${name}.tsx`,
+                // Excluding the tests that live next to their pages: without it Vite
+                // treats each one as a page entry and bundles what it imports, which
+                // pulls vitest into the production build.
+                import.meta.glob<{ default: ResolvedComponent }>([
+                    './pages/**/*.tsx',
+                    '!./pages/**/*.test.tsx',
+                ]),
+            ).then((module) => module.default),
+        async setup({ el, App, props }) {
+            await fillInitialPage(props.initialPage);
 
-        const root = createRoot(el);
-        const initialPageProps = props.initialPage?.props as
-            Partial<SharedData> | undefined;
-        const initialUser = initialPageProps?.auth?.user ?? null;
-        const initialChallenges = initialPageProps?.challenges ?? null;
+            const root = createRoot(el);
+            const initialPageProps = props.initialPage?.props as
+                Partial<SharedData> | undefined;
+            const initialUser = initialPageProps?.auth?.user ?? null;
+            const initialChallenges = initialPageProps?.challenges ?? null;
 
-        const syncUserTimezone = async (pageProps?: Partial<SharedData>) => {
-            const user = pageProps?.auth?.user ?? null;
-            const detectedTimezone =
-                Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const syncUserTimezone = async (
+                pageProps?: Partial<SharedData>,
+            ) => {
+                const user = pageProps?.auth?.user ?? null;
+                const detectedTimezone =
+                    Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-            if (
-                hasAttemptedTimezoneBackfill ||
-                !user ||
-                user.timezone ||
-                !detectedTimezone
-            ) {
-                return;
-            }
+                if (
+                    hasAttemptedTimezoneBackfill ||
+                    !user ||
+                    user.timezone ||
+                    !detectedTimezone
+                ) {
+                    return;
+                }
 
-            hasAttemptedTimezoneBackfill = true;
+                hasAttemptedTimezoneBackfill = true;
 
-            try {
-                await axios.patch(updateTimezone.url(), {
-                    timezone: detectedTimezone,
-                });
-            } catch {
-                hasAttemptedTimezoneBackfill = false;
-            }
-        };
+                try {
+                    await axios.patch(updateTimezone.url(), {
+                        timezone: detectedTimezone,
+                    });
+                } catch {
+                    hasAttemptedTimezoneBackfill = false;
+                }
+            };
 
-        // Translations and the currency scale, both read before the first
-        // paint. Seeded from the server-rendered page data, then kept in sync on
-        // every Inertia navigation.
-        seedPageState(initialPageProps);
+            // Translations and the currency scale, both read before the first
+            // paint. Seeded from the server-rendered page data, then kept in sync on
+            // every Inertia navigation.
+            seedPageState(initialPageProps);
 
-        router.on('navigate', (event) => {
-            const pageProps = event.detail.page.props as unknown as SharedData;
+            router.on('navigate', (event) => {
+                const pageProps = event.detail.page
+                    .props as unknown as SharedData;
 
-            seedPageState(pageProps);
-            void syncUserTimezone(pageProps);
-        });
+                seedPageState(pageProps);
+                void syncUserTimezone(pageProps);
+            });
 
-        void syncUserTimezone(initialPageProps);
+            void syncUserTimezone(initialPageProps);
 
-        root.render(
-            <StrictMode>
-                <AppErrorBoundary>
-                    <PrivacyModeProvider>
-                        <PostHogIdentityProvider initialUser={initialUser}>
-                            <App {...props} />
-                            <UncategorizedToast
-                                initialChallenges={initialChallenges}
-                            />
-                            <MedalUnlockedToast
-                                initialChallenges={initialChallenges}
-                                userId={initialUser?.id}
-                            />
-                            <AppToaster />
-                        </PostHogIdentityProvider>
-                    </PrivacyModeProvider>
-                </AppErrorBoundary>
-            </StrictMode>,
-        );
-    },
-    progress: {
-        color: getProgressBarColor(),
-    },
-});
+            root.render(
+                <StrictMode>
+                    <AppErrorBoundary>
+                        <PrivacyModeProvider>
+                            <PostHogIdentityProvider initialUser={initialUser}>
+                                <App {...props} />
+                                <UncategorizedToast
+                                    initialChallenges={initialChallenges}
+                                />
+                                <MedalUnlockedToast
+                                    initialChallenges={initialChallenges}
+                                    userId={initialUser?.id}
+                                />
+                                <AppToaster />
+                            </PostHogIdentityProvider>
+                        </PrivacyModeProvider>
+                    </AppErrorBoundary>
+                </StrictMode>,
+            );
+        },
+        progress: {
+            color: getProgressBarColor(),
+        },
+    });
+}
+
+void startApp();
