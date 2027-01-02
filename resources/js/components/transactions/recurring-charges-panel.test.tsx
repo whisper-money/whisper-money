@@ -1193,8 +1193,8 @@ describe('a question about a charge', () => {
         expect(
             [...card()!.querySelectorAll('dd')].map((side) => side.textContent),
         ).toEqual([
-            'GYM BASIC FITLast: Dec 3 · -2999',
-            'BF CLUBSJan 2 · -3499',
+            'GYM BASIC FITChecking · Last: Dec 3, 2026 · -2999',
+            'BF CLUBSJan 2, 2027 · -3499',
         ]);
         expect(byTest('recurring-suggestion-remaining')?.textContent).toBe(
             '1 more to review',
@@ -1228,7 +1228,12 @@ describe('a question about a charge', () => {
         expect(card()!.textContent).toContain('YOUTUBEPREMIUM');
         expect(document.activeElement).toBe(card());
 
-        undoLastToast();
+        act(undoLastToast);
+        // Nothing else is sent while the link to undo is looked up.
+        expect(byTest('recurring-suggestion-accept')).toHaveProperty(
+            'disabled',
+            true,
+        );
         await waitFor(() =>
             expect(router.visit.mock.calls.at(-1)![0]).toBe(
                 '/forecast/recurring-charges/links/link-1',

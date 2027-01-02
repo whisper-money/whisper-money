@@ -4607,7 +4607,7 @@
     "Yes, link them": "Sí, enlazar",
     "View charge": "Ver cargo",
     "“:name” is now part of “:charge”.": "«:name» ya forma parte de «:charge».",
-    "“:name” stays separate. We won’t ask you again.": "«:name» queda aparte. No te lo volveremos a preguntar.",
+    "“:name” is not part of “:charge”. We won’t ask you about these two again.": "«:name» no es parte de «:charge». No volveremos a preguntarte por estos dos.",
     "Link (to a charge)": "Enlazar",
     "Add (to a charge)": "Añadir",
     "To :name": "A :name",

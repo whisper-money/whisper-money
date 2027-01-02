@@ -5,7 +5,7 @@ import { type RecurringChargeSuggestion } from '@/types/forecast';
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Link2 } from 'lucide-react';
-import { type ReactNode, type RefObject, useId } from 'react';
+import { type RefObject, useId } from 'react';
 
 /** Why they may be the same charge, and what leaves a doubt. */
 function reasonText(reason: RecurringChargeSuggestion['reason']): string {
@@ -35,7 +35,7 @@ function Side({
 }: {
     label: string;
     name: string;
-    date: ReactNode;
+    date: string;
     /** Positive, in minor units. */
     amount: number;
     currencyCode: string;
@@ -85,7 +85,7 @@ export function RecurringChargeSuggestionCard({
 }) {
     const locale = useLocale();
     const titleId = useId();
-    const day = (date: string) => formatDate(date, 'd MMM', locale);
+    const day = (date: string) => formatDate(date, 'd MMM yyyy', locale);
 
     return (
         <section
@@ -121,9 +121,9 @@ export function RecurringChargeSuggestionCard({
                 <Side
                     label={__('Before')}
                     name={suggestion.chargeName}
-                    date={__('Last: :date', {
+                    date={`${suggestion.accountName} · ${__('Last: :date', {
                         date: day(suggestion.chargeLastDate),
-                    })}
+                    })}`}
                     amount={suggestion.chargeAmount}
                     currencyCode={suggestion.currencyCode}
                 />

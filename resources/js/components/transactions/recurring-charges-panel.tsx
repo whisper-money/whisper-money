@@ -100,6 +100,15 @@ function toastWithUndo(
     });
 }
 
+interface RecurringChargeActions {
+    run: RunRecurringAction;
+    dismiss: DismissRecurringCharge;
+    unlink: UnlinkRecurringConcept;
+    accept: AnswerSuggestion;
+    reject: AnswerSuggestion;
+    busy: boolean;
+}
+
 /**
  * Classifying a charge from the panel: the request redirects back to the
  * Transactions page, which answers with the charges alone, so the panel and
@@ -108,14 +117,7 @@ function toastWithUndo(
  * putting back the kind it had, and so do taking a concept out of it and
  * answering whether a new concept is the same charge.
  */
-function useRecurringChargeActions(): {
-    run: RunRecurringAction;
-    dismiss: DismissRecurringCharge;
-    unlink: UnlinkRecurringConcept;
-    accept: AnswerSuggestion;
-    reject: AnswerSuggestion;
-    busy: boolean;
-} {
+function useRecurringChargeActions(): RecurringChargeActions {
     const [busy, setBusy] = useState(false);
 
     const run: RunRecurringAction = (route, data = {}, onSuccess, onError) =>
@@ -165,6 +167,8 @@ function useRecurringChargeActions(): {
     /** The charge's history is what names the link that accepting made. */
     const undoAccept = async (suggestion: RecurringChargeSuggestion) => {
         const { chargeKey, transactionId, conceptName } = suggestion;
+        // Another answer sent meanwhile would be cut short by the unlinking.
+        setBusy(true);
         const linkId = await fetchRecurringChargeHistory(chargeKey)
             .then(
                 ({ transactions }) =>
@@ -179,6 +183,7 @@ function useRecurringChargeActions(): {
                 transactionId,
             );
         } else {
+            setBusy(false);
             toast.error(__('The change could not be saved.'));
         }
     };
@@ -204,9 +209,13 @@ function useRecurringChargeActions(): {
     const reject: AnswerSuggestion = (suggestion, viewCharge) =>
         run(rejectConcept(), answerOf(suggestion), () =>
             toastWithUndo(
-                __('“:name” stays separate. We won’t ask you again.', {
-                    name: suggestion.conceptName,
-                }),
+                __(
+                    '“:name” is not part of “:charge”. We won’t ask you about these two again.',
+                    {
+                        name: suggestion.conceptName,
+                        charge: suggestion.chargeName,
+                    },
+                ),
                 () => accept(suggestion, viewCharge),
             ),
         );
@@ -379,6 +388,7 @@ function PanelBody({
     newKeys,
     onOpenCharge,
     hidden,
+    actions: { run, dismiss, accept, reject, busy },
 }: {
     recurringCharges: ForecastRecurringCharges | undefined;
     highlightedKey: string | null;
@@ -386,26 +396,30 @@ function PanelBody({
     onOpenCharge: (key: string) => void;
     /** A charge is open in its place. */
     hidden: boolean;
+    actions: RecurringChargeActions;
 }) {
     const data = useLastCharges(recurringCharges);
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
-    const { run, dismiss, accept, reject, busy } = useRecurringChargeActions();
     const [tab, setTab] = useState<RecurringChargeTab>('all');
     const highlightedRow = useRef<HTMLLIElement>(null);
     const list = useRef<HTMLDivElement>(null);
     const scrollTop = useRef(0);
     const opener = useRef<HTMLElement | null>(null);
+    const isHidden = useRef(hidden);
     const suggestionCard = useRef<HTMLElement>(null);
     const answering = useRef(false);
     const hasData = data !== undefined;
 
     const openCharge = (key: string) => {
-        scrollTop.current = list.current?.scrollTop ?? 0;
-        opener.current =
-            document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
+        // From a toast, over another charge: the list stays as that one left it.
+        if (!isHidden.current) {
+            scrollTop.current = list.current?.scrollTop ?? 0;
+            opener.current =
+                document.activeElement instanceof HTMLElement
+                    ? document.activeElement
+                    : null;
+        }
         onOpenCharge(key);
     };
 
@@ -431,6 +445,8 @@ function PanelBody({
     // Back from a charge: the list where it was (hiding it loses its
     // scroll), with focus on the row that opened it.
     useLayoutEffect(() => {
+        isHidden.current = hidden;
+
         if (hidden) {
             return;
         }
@@ -498,7 +514,8 @@ function PanelBody({
         <div
             ref={list}
             tabIndex={-1}
-            className="min-h-0 flex-1 overflow-y-auto outline-none"
+            // What the focus moves to stops under the tabs, not behind them.
+            className="min-h-0 flex-1 scroll-pt-20 overflow-y-auto outline-none"
         >
             <div className="flex flex-col gap-4 px-6">
                 <Totals totals={data.totals} />
@@ -596,9 +613,13 @@ function useOpenedCharge(
 }
 
 /** One opened charge, with the actions that move it to another kind. */
-function ChargeDetailBody({ charge }: { charge: ForecastRecurringCharge }) {
-    const { run, dismiss, unlink, busy } = useRecurringChargeActions();
-
+function ChargeDetailBody({
+    charge,
+    actions: { run, dismiss, unlink, busy },
+}: {
+    charge: ForecastRecurringCharge;
+    actions: RecurringChargeActions;
+}) {
     return (
         <RecurringChargeDetail
             charge={charge}
@@ -624,6 +645,8 @@ export function RecurringChargesPanel({
     newKeys,
 }: RecurringChargesPanelProps) {
     const isMobile = useIsMobile();
+    // One for the list and the detail: what is sent from either disables both.
+    const actions = useRecurringChargeActions();
     const { charge, openCharge, back } = useOpenedCharge(
         open,
         recurringCharges,
@@ -654,10 +677,15 @@ export function RecurringChargesPanel({
                         openCharge(key);
                     }}
                     hidden={charge !== null}
+                    actions={actions}
                 />
             </div>
             {charge !== null && (
-                <ChargeDetailBody key={charge.key} charge={charge} />
+                <ChargeDetailBody
+                    key={charge.key}
+                    charge={charge}
+                    actions={actions}
+                />
             )}
         </>
     );
@@ -706,6 +734,11 @@ export function RecurringChargesPanel({
             <SheetContent
                 side="right"
                 className="flex w-full flex-col gap-0 sm:max-w-[560px]"
+                // On the sheet itself: the first button may answer a question.
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    (event.currentTarget as HTMLElement).focus();
+                }}
                 data-test="recurring-charges-panel"
                 onInteractOutside={keepOpenOnToast}
             >

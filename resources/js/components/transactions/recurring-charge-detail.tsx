@@ -12,7 +12,6 @@ import {
 import { AmountDisplay } from '@/components/ui/amount-display';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
     EmptyState,
     EmptyStateContent,
@@ -140,9 +139,8 @@ function ChangedConcept({
     const locale = useLocale();
 
     return (
-        <Card
-            size="sm"
-            className="flex-row items-center gap-2.5 py-3 pr-2 pl-3.5"
+        <div
+            className="flex items-center gap-2.5 rounded-xl border bg-muted/40 py-3 pr-2 pl-3.5"
             data-test="recurring-detail-changed-concept"
         >
             <Link2 className="size-[18px] shrink-0" aria-hidden />
@@ -170,7 +168,7 @@ function ChangedConcept({
             >
                 {__('Undo')}
             </Button>
-        </Card>
+        </div>
     );
 }
 
@@ -641,7 +639,7 @@ export function RecurringChargeDetail({
                     <ChangedConcept
                         changed={changed}
                         // Without its payments, undoing it couldn't be undone.
-                        busy={busy || state.status === 'loading'}
+                        busy={busy || state.status !== 'loaded'}
                         onUndo={() =>
                             unlinkConcept({
                                 id: changed.linkId,
