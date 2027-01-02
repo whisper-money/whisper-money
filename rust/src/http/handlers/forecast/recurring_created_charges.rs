@@ -86,7 +86,7 @@ async fn picked(user: &User, space_id: Uuid, mut ids: Vec<Uuid>) -> laravel::Res
 /// The refusal as the error of `transaction_ids`. With the charge one is in already, its key goes
 /// under `charge_key`, for the page to open it.
 fn refused(refusal: Refusal) -> laravel::Error {
-    let mut errors = InvalidInput::new();
+    let mut charge_key = None;
     let message = match refusal {
         Refusal::SeveralAccounts => translate(
             "These payments are from several accounts, and a recurring charge belongs to one. Pick payments from the same account.",
@@ -99,11 +99,16 @@ fn refused(refusal: Refusal) -> laravel::Error {
             "We only look for recurring charges in the accounts of your forecast, and this one isn’t among them.",
         ),
         Refusal::InCharge { key, name } => {
-            errors.add("charge_key", key);
+            charge_key = Some(key);
             translate("There is already a recurring charge with this description: “:name”.").replace(":name", &name)
         }
     };
+    let mut errors = InvalidInput::new();
+    // First, as the first error is the response's message too.
     errors.add("transaction_ids", message);
+    if let Some(key) = charge_key {
+        errors.add("charge_key", key);
+    }
 
     errors.into()
 }

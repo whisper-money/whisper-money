@@ -295,7 +295,9 @@ async fn what_cannot_make_a_charge_is_refused_with_its_reason(app: Application) 
             store(&app, &world.user, &yearly(&picked)).await,
         ] {
             assert_eq!(response.status().as_u16(), 422, "{reason}");
-            let errors = response.json()["errors"].take();
+            let mut body = response.json();
+            assert!(body["message"].as_str().unwrap_or_default().contains(reason), "{body}");
+            let errors = body["errors"].take();
             let message = errors["transaction_ids"][0].as_str().unwrap_or_default();
             assert!(message.contains(reason), "{reason}: {errors}");
             let key = if in_a_charge { json!([gym.key()]) } else { Value::Null };
