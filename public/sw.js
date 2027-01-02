@@ -25,9 +25,9 @@ const CACHE_VERSION = 'v2';
 const ASSETS_CACHE = `wm-assets-${CACHE_VERSION}`;
 const PAGES_CACHE = `wm-pages-${CACHE_VERSION}`;
 const DATA_CACHE = `wm-data-${CACHE_VERSION}`;
-// Which filled views have been opened on this device, by path: cashflow writes
-// its period in its URL once open. Unlike the pages, it outlives the purge after
-// a write, as app.tsx's own copy does.
+// Which main views the app has its own copy of, by path: cashflow writes its
+// period in its URL once open. Unlike the pages, it outlives the purge after a
+// write, as that copy does.
 const SEEN_CACHE = `wm-seen-${CACHE_VERSION}`;
 const SHELL_CACHE = `wm-shell-${CACHE_VERSION}`;
 const CURRENT_CACHES = [
@@ -42,6 +42,12 @@ const SHELL_URL = '/offline';
 
 /** Which version of the app the stored shell belongs to. */
 const SHELL_VERSION_HEADER = 'x-wm-version';
+
+/** Kept next to the shell, as the browser stops this worker when idle. */
+const LAST_WRITE_URL = '/last-write';
+
+/** What a proxy answers when the app behind it does not. */
+const SERVER_DOWN_STATUSES = [502, 503, 504];
 
 /** How long a main view with no cached page waits for the server. */
 const NETWORK_WAIT_MS = 3000;
@@ -75,6 +81,9 @@ const MAIN_VIEW_ENTRIES =
     /^resources\/js\/(app|pages\/(dashboard|offline|transactions\/index|(cashflow|forecast|Accounts)\/[^/]+))\.tsx$/;
 
 const PRECACHE_BATCH_SIZE = 6;
+
+/** Returns from a bank, whose code works once: the shell would ask again. */
+const ONE_TIME_PATHS = /\/callback\/?$/;
 
 const SIGN_IN_PATHS = /^\/(login|register|two-factor-challenge)(\/|$)/;
 
@@ -135,7 +144,10 @@ function routeRequest(request, origin) {
         }
 
         // Not the frames the widgets run in.
-        return request.destination === 'document' ? 'document' : null;
+        return request.destination === 'document' &&
+            !ONE_TIME_PATHS.test(url.pathname)
+            ? 'document'
+            : null;
     }
 
     // Only fetch()/XHR calls: images, scripts, styles and the like keep their
@@ -296,22 +308,21 @@ async function purgeUserCaches() {
     await Promise.all([caches.delete(PAGES_CACHE), caches.delete(DATA_CACHE)]);
 }
 
-/**
- * When the last write went out, epoch ms, until the app is opened from the
- * device: from then on it says how old all it shows is. In memory on purpose,
- * as it only matters to the page that sent it.
- */
-let lastWriteAt = 0;
-
 /** @param {'user' | 'pages'} what */
 async function invalidateCaches(what) {
     if (what === 'user') {
         return purgeUserCaches();
     }
 
+    const now = String(Date.now());
+
     // The JSON stays, for offline use only: see canStandIn().
-    lastWriteAt = Date.now();
-    await caches.delete(PAGES_CACHE);
+    await Promise.all([
+        caches.delete(PAGES_CACHE),
+        caches
+            .open(SHELL_CACHE)
+            .then((cache) => cache.put(LAST_WRITE_URL, new Response(now))),
+    ]);
 }
 
 /**
@@ -556,18 +567,31 @@ async function storePage(url, response) {
         MAX_PAGE_ENTRIES,
     );
 
-    const { pathname } = new URL(url);
+    await precacheMainViews();
+}
 
-    if (FILLED_VIEW_PATHS.test(pathname)) {
+/**
+ * The app has stored its own copy of a page. Signing in loads no document that
+ * would tell, and a deploy changes nothing in this file.
+ *
+ * @param {{ path: string, version: string }} page
+ */
+async function handlePageStored({ path, version }) {
+    if (isMainViewPath(path)) {
         await storeAndPrune(
-            pathname,
+            path,
             new Response(''),
             SEEN_CACHE,
             MAX_PAGE_ENTRIES,
         );
     }
 
-    await precacheMainViews();
+    await keepShell(version);
+}
+
+/** @param {{ path: string }} page One the app turned out not to have. */
+async function handlePageMissing({ path }) {
+    await (await caches.open(SEEN_CACHE)).delete(path);
 }
 
 /**
@@ -599,7 +623,8 @@ async function keepShell(version) {
 
     const html = await response.text();
 
-    if (isDevServerPage(html)) {
+    // A deploy may have come in between, whose files are not here.
+    if (isDevServerPage(html) || !html.includes(version)) {
         return;
     }
 
@@ -623,7 +648,8 @@ async function openShell(reason) {
         return undefined;
     }
 
-    lastWriteAt = 0;
+    // From here on the app says how old all it shows is.
+    await (await caches.open(SHELL_CACHE)).delete(LAST_WRITE_URL);
 
     return new Response(
         insertMarker(await shell.text(), 'wm-sw-shell', reason),
@@ -662,6 +688,18 @@ async function networkOrShellSoon(network) {
     );
 
     return first ?? (await openShell('slow')) ?? answer;
+}
+
+/**
+ * The app's own copy of a view, rather than a proxy's page saying that the
+ * server is down.
+ *
+ * @param {Response} response
+ */
+async function answerOrShell(response) {
+    return SERVER_DOWN_STATUSES.includes(response.status)
+        ? ((await openShell('offline')) ?? response)
+        : response;
 }
 
 /** @param {FetchEvent} event */
@@ -725,7 +763,9 @@ async function handlePage(event) {
     const fetchPage = async () => {
         const response = await fetchAndStorePage(event);
 
-        return seen ? withoutServerSkeletons(response, pathname) : response;
+        return seen
+            ? withoutServerSkeletons(await answerOrShell(response), pathname)
+            : response;
     };
 
     // However slow: the app reloads when it needs the server's own answer, and
@@ -745,7 +785,8 @@ async function handlePage(event) {
         // Answered with the shell or not, the page is stored when it comes.
         event.waitUntil(network.catch(() => {}));
 
-        return networkOrShellSoon(network);
+        // With no copy to show meanwhile, waiting is all there is to do.
+        return seen ? networkOrShellSoon(network) : networkOrShell(network);
     }
 
     inBackground(event, () => fetchAndStorePage(event));
@@ -760,16 +801,25 @@ async function handlePage(event) {
  *
  * @param {Response} cached
  */
-function canStandIn(cached) {
+async function canStandIn(cached) {
+    if (!self.navigator.onLine) {
+        return true;
+    }
+
+    const lastWrite = await matchCached(SHELL_CACHE, LAST_WRITE_URL);
+
     return (
-        !self.navigator.onLine ||
-        Number(cached.headers.get(CACHED_AT_HEADER)) > lastWriteAt
+        !lastWrite ||
+        Number(cached.headers.get(CACHED_AT_HEADER)) >
+            Number(await lastWrite.text())
     );
 }
 
 /** @param {FetchEvent} event */
 async function handleData(event) {
     const { request } = event;
+    // When it was asked: a write may go out before the answer comes.
+    const askedAt = String(Date.now());
     let response;
 
     try {
@@ -777,7 +827,7 @@ async function handleData(event) {
     } catch (error) {
         const cached = await matchCached(DATA_CACHE, request);
 
-        if (cached && canStandIn(cached)) {
+        if (cached && (await canStandIn(cached))) {
             return cached;
         }
 
@@ -789,7 +839,7 @@ async function handleData(event) {
     } else if (isStorableData(response)) {
         // Dated, so a page answered with it later can tell how old it is.
         const headers = new Headers(response.headers);
-        headers.set(CACHED_AT_HEADER, String(Date.now()));
+        headers.set(CACHED_AT_HEADER, askedAt);
         const copy = new Response(response.clone().body, {
             status: 200,
             headers,
@@ -837,11 +887,11 @@ if (
         claimed.then(precacheForOpenMainView).catch(() => {});
     });
 
-    // Sent by the app each time it stores a page: signing in loads no document
-    // that would tell, and a deploy changes nothing in this file.
     self.addEventListener('message', (event) => {
-        if (event.data?.type === 'keep-shell') {
-            inBackground(event, () => keepShell(event.data.version));
+        if (event.data?.type === 'page-stored') {
+            inBackground(event, () => handlePageStored(event.data));
+        } else if (event.data?.type === 'page-missing') {
+            inBackground(event, () => handlePageMissing(event.data));
         }
     });
 

@@ -313,8 +313,9 @@ test('opens an account offline the day after, with the balances of the last one'
     await see(reopened, views[5].shows);
 });
 
-test('opens a view under a filter nobody kept as the copy there is', async ({
+test('opens a view under a filter nobody kept as the copy there is, until the server answers', async ({
     page,
+    server,
 }) => {
     const { user, views } = await seed();
     await loginAs(page, user);
@@ -326,7 +327,21 @@ test('opens a view under a filter nobody kept as the copy there is', async ({
 
     const reopened = await coldStart(page, '/transactions?search=nothing');
     await see(reopened, 'Corner shop');
+    await expect(reopened.getByText(/data from/)).toBeVisible();
     await expect.poll(() => new URL(reopened.url()).search).toBe('');
+
+    await reopened.context().setOffline(false);
+    server.hang();
+
+    try {
+        const slow = await coldStart(reopened, '/transactions?search=nothing');
+        await see(slow, 'Corner shop');
+        server.resume();
+        await expect(slow.getByText('Corner shop')).toHaveCount(0);
+        expect(new URL(slow.url()).search).toBe('?search=nothing');
+    } finally {
+        server.resume();
+    }
 });
 
 test('forgets everything on logout, and never opens one user for another', async ({

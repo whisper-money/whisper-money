@@ -747,6 +747,7 @@ describe('installOfflinePageCache', () => {
             return installed;
         }
 
+        // Asked for with the URL wanted, not that of the copy standing in.
         it.each([
             ['its own copy', '/transactions', {}],
             ['the plain copy', '/transactions?search=x', {}],
@@ -770,8 +771,11 @@ describe('installOfflinePageCache', () => {
                 await fill(opened);
                 emit('navigate', { page: opened, type: 'initial' });
                 expect(status.getOfflineStatus().cachedAt).toBe(CACHED_AT);
+                expect(window.location.search).toBe('');
                 expect(router.visit).toHaveBeenCalledWith(
-                    window.location.href,
+                    expect.stringMatching(
+                        new RegExp(`${url.replace('?', '\\?')}$`),
+                    ),
                     expect.objectContaining({ preserveState: false }),
                 );
             },
@@ -811,17 +815,34 @@ describe('installOfflinePageCache', () => {
             expect(await open(fresh)).toBe(fresh);
         });
 
-        it('forgets a copy that crashed the page', async () => {
-            const { emit, open, fill, rows, forgetShownCopy } =
-                await installWith(dashboardRow());
-            const opened = await open(shell('offline', '/dashboard'));
-            await fill(opened);
-            emit('navigate', { page: opened, type: 'initial' });
+        it('shows the figures in the currency they were stored in', async () => {
+            const { open } = await installWith({
+                ...dashboardRow(),
+                currency: 'GBP',
+            });
 
-            forgetShownCopy();
-
-            expect(rows.size).toBe(0);
+            expect(await open(shell('offline', '/dashboard'))).toMatchObject({
+                props: { auth: { user: { currency_code: 'GBP' } } },
+            });
         });
+
+        it.each([[true], [false]])(
+            'forgets a copy that crashed the page (once mounted: %s)',
+            async (isMounted) => {
+                const { emit, open, fill, rows, forgetShownCopy } =
+                    await installWith(dashboardRow());
+                const opened = await open(shell('offline', '/dashboard'));
+                await fill(opened);
+
+                if (isMounted) {
+                    emit('navigate', { page: opened, type: 'initial' });
+                }
+
+                forgetShownCopy();
+
+                expect(rows.size).toBe(0);
+            },
+        );
 
         it('keeps the session beside the pages, and wipes it with them', async () => {
             const { emit, rows, sessions } = await install();

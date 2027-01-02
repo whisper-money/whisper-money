@@ -427,6 +427,7 @@ export function AccountBalanceChart({
     const {
         data: answers,
         isLoading,
+        hasError,
         refetch,
     } = useJsonResources<[AccountBalanceData | AccountDailyBalanceData]>([
         balancesUrl(account.id, granularity),
@@ -782,13 +783,24 @@ export function AccountBalanceChart({
     if (chartData.length === 0) {
         return (
             <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-start justify-between">
                     <CardTitle>{chartTitle}</CardTitle>
+                    {/* The way back to the one that did load. */}
+                    {hasError && (
+                        <ChartGranularityToggle
+                            value={granularity}
+                            onValueChange={setGranularity}
+                        />
+                    )}
                 </CardHeader>
                 <CardContent>
                     <EmptyState size="inline" className="h-[300px]">
                         <EmptyStateDescription>
-                            {emptyMessage}
+                            {hasError
+                                ? __(
+                                      'We could not load these figures. Try again in a moment.',
+                                  )
+                                : emptyMessage}
                         </EmptyStateDescription>
                     </EmptyState>
                 </CardContent>

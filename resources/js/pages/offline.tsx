@@ -31,6 +31,9 @@ function viewTitle(component: string): string {
     }
 }
 
+/** At most this often, for a URL that fails though the server does answer. */
+const RELOAD_EVERY_MS = 5_000;
+
 /**
  * The page of the app shell, which opens when the server is out of reach and the
  * device has no copy of what was asked for: see `openFromDevice()`. It keeps the
@@ -38,22 +41,33 @@ function viewTitle(component: string): string {
  */
 export default function Offline({ views }: { views?: KeptView[] }) {
     useEffect(() => {
+        let timer: number | undefined;
+
+        const openWhenBack = () => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(
+                () => {
+                    // It would take the user back from the view they just chose.
+                    if (!isLeavingPage()) {
+                        reloadPage();
+                    }
+                },
+                Math.max(0, RELOAD_EVERY_MS - performance.now()),
+            );
+        };
+
         // Back in history to this page, when the one it stood for can be had.
         // Without `views` it is /offline itself, as the server gives it.
         if (views !== undefined && getOfflineStatus().isOnline) {
-            reloadPage();
+            openWhenBack();
         }
-
-        const openWhenBack = () => {
-            // It would take the user back from the view they just chose.
-            if (!isLeavingPage()) {
-                reloadPage();
-            }
-        };
 
         window.addEventListener('online', openWhenBack);
 
-        return () => window.removeEventListener('online', openWhenBack);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('online', openWhenBack);
+        };
     }, [views]);
 
     const hasViews = views !== undefined && views.length > 0;
@@ -75,13 +89,21 @@ export default function Offline({ views }: { views?: KeptView[] }) {
                     <EmptyStateDescription>
                         {hasViews
                             ? __(
-                                  'There is no copy of it on this device. It will open by itself when the connection is back. Meanwhile, you can look at:',
+                                  'You have not opened it on this device yet, or it only works online. It will open by itself when the connection is back. Meanwhile, you can look at:',
                               )
                             : __(
-                                  'There is no copy of it on this device. It will open by itself when the connection is back.',
+                                  'You have not opened it on this device yet, or it only works online. It will open by itself when the connection is back.',
                               )}
                     </EmptyStateDescription>
                 </EmptyStateHeader>
+
+                {!hasViews && (
+                    <EmptyStateContent>
+                        <Button variant="outline" onClick={reloadPage}>
+                            {__('Try again')}
+                        </Button>
+                    </EmptyStateContent>
+                )}
 
                 {hasViews && (
                     <EmptyStateContent data-testid="offline-copies">

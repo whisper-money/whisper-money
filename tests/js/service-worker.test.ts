@@ -36,7 +36,11 @@ interface ServiceWorkerModule {
     mainViewAssets: (manifest: Manifest) => string[];
     precacheMainViews: () => Promise<boolean>;
     routeRequest: (request: FakeRequest, origin: string) => Route;
-    keepShell: (version: string) => Promise<void>;
+    handlePageStored: (page: {
+        path: string;
+        version: string;
+    }) => Promise<void>;
+    handlePageMissing: (page: { path: string }) => Promise<void>;
     handleDocument: (event: FakeEvent) => Promise<Response>;
     invalidatedCaches: (
         request: FakeRequest,
@@ -67,7 +71,7 @@ function loadServiceWorker(): ServiceWorkerModule {
     );
 
     return new Function(
-        `${source}\nreturn { mainViewAssets, precacheMainViews, keepShell, routeRequest, invalidatedCaches, invalidateCaches, insertMarker, handleDocument, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
+        `${source}\nreturn { mainViewAssets, precacheMainViews, handlePageStored, handlePageMissing, routeRequest, invalidatedCaches, invalidateCaches, insertMarker, handleDocument, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
     )() as ServiceWorkerModule;
 }
 
@@ -378,7 +382,11 @@ describe('service worker', () => {
     });
 
     describe('the app shell', () => {
-        const SHELL = '<html><head></head>shell</html>';
+        const SHELL = '<html><head></head>shell v1 v2</html>';
+
+        /** What the app does on storing its copy of a page. */
+        const keepShell = (version: string, path = '/dashboard') =>
+            sw.handlePageStored({ path, version });
 
         /** A server with one build, whose every other page is `page`. */
         function serve(page: () => Promise<Response>) {
@@ -408,7 +416,7 @@ describe('service worker', () => {
 
         it('opens a view with no cached page, and any other, when offline', async () => {
             const fetchMock = serve(offline);
-            await sw.keepShell('v1');
+            await keepShell('v1');
 
             const view = await sw.handlePage(
                 fakeEvent(navigation('/cashflow')),
@@ -419,7 +427,7 @@ describe('service worker', () => {
 
             for (const response of [view, other]) {
                 expect(await response.text()).toBe(
-                    '<html><head><meta name="wm-sw-shell" content="offline"></head>shell</html>',
+                    '<html><head><meta name="wm-sw-shell" content="offline"></head>shell v1 v2</html>',
                 );
             }
 
@@ -431,7 +439,7 @@ describe('service worker', () => {
 
         it('survives a write, which drops the pages', async () => {
             serve(async () => htmlResponse('<html><head></head>v1</html>'));
-            await sw.keepShell('v1');
+            await keepShell('v1');
             const first = fakeEvent(navigation('/dashboard'));
             await sw.handlePage(first);
             await first.settle();
@@ -450,7 +458,7 @@ describe('service worker', () => {
 
             try {
                 serve(() => new Promise(() => {}));
-                await sw.keepShell('v1');
+                await keepShell('v1');
 
                 const opening = sw.handlePage(
                     fakeEvent(navigation('/dashboard')),
@@ -470,17 +478,58 @@ describe('service worker', () => {
             }
         });
 
+        it('waits for a server that is slow when there is no copy to show', async () => {
+            vi.useFakeTimers();
+
+            try {
+                serve(() => new Promise(() => {}));
+                await keepShell('v1', '/accounts/1');
+                await sw.handlePageMissing({ path: '/accounts/1' });
+
+                let isOpen = false;
+                for (const path of ['/dashboard', '/accounts/1']) {
+                    void sw
+                        .handlePage(fakeEvent(navigation(path)))
+                        .then(() => (isOpen = true));
+                }
+                await vi.advanceTimersByTimeAsync(5_000);
+
+                expect(isOpen).toBe(false);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('opens a view there is a copy of when a proxy says the server is down', async () => {
+            serve(async () => new Response('Bad Gateway', { status: 502 }));
+            await keepShell('v1');
+            const open = async (path: string) =>
+                (await sw.handlePage(fakeEvent(navigation(path)))).text();
+
+            expect(await open('/dashboard')).toContain('wm-sw-shell');
+            expect(await open('/cashflow')).toBe('Bad Gateway');
+        });
+
+        it('is not kept when it is of another version than its files', async () => {
+            serve(offline);
+            await keepShell('v9');
+
+            await expect(
+                sw.handleDocument(fakeEvent(navigation('/budgets'))),
+            ).rejects.toThrow('Failed to fetch');
+        });
+
         it('is fetched once for each version, and only with its files', async () => {
             const fetchMock = serve(offline);
             const shellRequests = () =>
                 fetchMock.mock.calls.filter(([url]) => url === '/offline')
                     .length;
 
-            await sw.keepShell('v1');
-            await sw.keepShell('v1');
+            await keepShell('v1');
+            await keepShell('v1');
             expect(shellRequests()).toBe(1);
 
-            await sw.keepShell('v2');
+            await keepShell('v2');
             expect(shellRequests()).toBe(2);
 
             fetchMock.mockImplementation(async (url) =>
@@ -490,7 +539,7 @@ describe('service worker', () => {
                       })
                     : offline(),
             );
-            await sw.keepShell('v3');
+            await keepShell('v3');
             expect(shellRequests()).toBe(2);
         });
 
@@ -577,11 +626,16 @@ describe('service worker', () => {
                 return text;
             };
 
+            const store = (path: string) =>
+                sw.handlePageStored({ path, version: 'v1' });
+
             expect(await open('/dashboard')).toBe(html);
+            await store('/dashboard');
             expect(await open('/dashboard')).toContain(hidden);
             expect(await open('/dashboard', 'no-cache')).toContain(hidden);
 
             await open('/cashflow');
+            await store('/cashflow');
             expect(await open('/cashflow')).toContain(hidden);
             // The URL cashflow rewrites itself to, on its first reload.
             expect(
@@ -589,6 +643,7 @@ describe('service worker', () => {
             ).toContain(hidden);
 
             await open('/forecast');
+            await store('/forecast');
             expect(await open('/forecast')).not.toContain(hidden);
         });
 
@@ -602,6 +657,7 @@ describe('service worker', () => {
             const first = fakeEvent(navigation('/dashboard'));
             await sw.handlePage(first);
             await first.settle();
+            await sw.handlePageStored({ path: '/dashboard', version: 'v1' });
             stores.delete(sw.PAGES_CACHE);
 
             const next = fakeEvent(navigation('/dashboard'));

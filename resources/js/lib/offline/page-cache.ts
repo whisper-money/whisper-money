@@ -108,6 +108,8 @@ export interface CachedPage {
     url: string;
     version: string | null;
     cached_at: number;
+    /** The user's main currency then, which its figures don't say themselves. */
+    currency?: string;
 }
 
 interface PageOwner {
@@ -294,7 +296,33 @@ export function storedPage(
         url: loadedUrl,
         version: page.version,
         cached_at: cachedAt,
+        currency: currencyOf(page),
     };
+}
+
+/** What the amounts of a page are in: they do not say so themselves. */
+export function currencyOf(page: Page): string | undefined {
+    return (page.props as { auth?: { user?: { currency_code?: string } } }).auth
+        ?.user?.currency_code;
+}
+
+/**
+ * The props to draw an entry with in the session of the live page, but for the
+ * currency: changing it does not convert the figures already stored.
+ */
+export function propsToDraw(entry: CachedPage, live: PageProps): PageProps {
+    const props = withLiveSessionProps(entry.props, live);
+    const auth = props.auth as { user?: object | null } | undefined;
+
+    return entry.currency === undefined || !auth?.user
+        ? props
+        : ({
+              ...props,
+              auth: {
+                  ...auth,
+                  user: { ...auth.user, currency_code: entry.currency },
+              },
+          } as PageProps);
 }
 
 /** The session of the page on screen, without what it says only once. */

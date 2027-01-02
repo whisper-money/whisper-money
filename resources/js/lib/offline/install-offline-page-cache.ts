@@ -17,6 +17,7 @@ import {
     cachedPageForVisit,
     canFillBeforeMount,
     completeCachedHtmlProps,
+    currencyOf,
     describesSameData,
     fillDeferredPropsFromShownPage,
     JSON_COMPONENT,
@@ -24,11 +25,11 @@ import {
     PageCache,
     pageCacheKey,
     pageOwner,
+    propsToDraw,
     SESSION_KEY,
     sessionEntry,
     shouldStorePage,
     storedPage,
-    withLiveSessionProps,
     withoutDismissibleNotices,
     type CachedPage,
     type PageCacheBackend,
@@ -56,6 +57,9 @@ const SW_PAGES_CACHE_PREFIX = 'wm-pages-';
 
 /** How long the first render may wait for IndexedDB before going without it. */
 const FIRST_RENDER_WAIT_MS = 150;
+
+/** The same when there is nothing else to draw: a stuck one never answers. */
+const DEVICE_WAIT_MS = 5_000;
 
 /**
  * JSON always asked for up to today, so its URL is another one tomorrow:
@@ -208,10 +212,15 @@ let initialFill: { cachedAt: number; props: string[] } | null = null;
  */
 let isAwaitingServer = false;
 
+/** What {@link openFromDevice} was asked for, if it opened another copy. */
+let requestedUrl: string | null = null;
+
 /** The last session stored, to write it again only when it changes. */
 let storedSession = '';
 
 interface Refresh {
+    /** The page on screen, unless something else was asked for. */
+    url?: string;
     preserveState: boolean;
     /** Asked for by {@link refreshShownPage}: the user did nothing, so it may not show. */
     isNews: boolean;
@@ -273,7 +282,10 @@ function store(page: Page): void {
         return;
     }
 
-    void pageCache.put(storedPage(page, userId, urlToStore(page), Date.now()));
+    const entry = storedPage(page, userId, urlToStore(page), Date.now());
+
+    void pageCache.put(entry);
+    announceStoredPage(entry);
 }
 
 /** Keeps what a start without the server needs besides the pages. */
@@ -285,9 +297,16 @@ function storeSession(page: Page, userId: string): void {
         storedSession = session;
         void dexieBackend.put(entry);
     }
+}
 
+/** Tells the service worker what it can count on to open the app by itself. */
+function announceStoredPage({ url, version }: CachedPage): void {
     void navigator.serviceWorker?.ready.then(({ active }) =>
-        active?.postMessage({ type: 'keep-shell', version: page.version }),
+        active?.postMessage({
+            type: 'page-stored',
+            path: pathname(url),
+            version,
+        }),
     );
 }
 
@@ -313,12 +332,6 @@ function isUsable(entry: CachedPage, version: string | null): boolean {
  */
 function urlToStore(page: Page): string {
     return loadedUrl === null || loadedUrl.includes('?') ? page.url : loadedUrl;
-}
-
-/** What the amounts of an answer are in: it does not say so itself. */
-function currencyOf(page: Page): string | undefined {
-    return (page.props as { auth?: { user?: { currency_code?: string } } }).auth
-        ?.user?.currency_code;
 }
 
 /**
@@ -407,9 +420,14 @@ function markFresh(page: Page): void {
  * Never under something the user is typing: it waits until they are done, and
  * a request already in flight when they start is dropped and sent again then.
  */
-function revalidate({ preserveState = false, isNews = false } = {}): void {
+function revalidate({
+    url,
+    preserveState = false,
+    isNews = false,
+}: Partial<Pick<Refresh, 'url' | 'preserveState' | 'isNews'>> = {}): void {
     dropRefresh();
     refresh = {
+        url,
         preserveState,
         isNews,
         cancel: null,
@@ -500,7 +518,7 @@ function advanceRefresh(): void {
         markShownFromCache(page, requestedAt);
     }
 
-    router.visit(window.location.href, {
+    router.visit(current.url ?? window.location.href, {
         preserveScroll: true,
         preserveState: current.preserveState,
         replace: true,
@@ -553,6 +571,13 @@ function isPageVisitInFlight(): boolean {
  * its charts move to the fresh figures instead of replaying.
  */
 function revalidateFirstPage(page: Page): void {
+    if (requestedUrl !== null) {
+        // Another month or filter than the copy's: the page starts over.
+        revalidate({ url: requestedUrl });
+
+        return;
+    }
+
     revalidate({ preserveState: canFillBeforeMount(page.component) });
 }
 
@@ -599,8 +624,24 @@ function usableEntry(page: Page): CachedPage | undefined {
         : undefined;
 }
 
-function readSession(): Promise<CachedPage | undefined> {
-    return withDb(() => db.inertia_pages.get(SESSION_KEY), undefined);
+/** Whoever was last signed in, once their pages are loaded. */
+function restoreSession(): Promise<CachedPage | undefined> {
+    const restored = withDb(async () => {
+        const session = await db.inertia_pages.get(SESSION_KEY);
+
+        if (session !== undefined) {
+            await pageCache.activate(session.user_id);
+        }
+
+        return session;
+    }, undefined);
+
+    return Promise.race([
+        restored,
+        new Promise<undefined>((resolve) => {
+            window.setTimeout(() => resolve(undefined), DEVICE_WAIT_MS);
+        }),
+    ]);
 }
 
 /**
@@ -618,7 +659,7 @@ export async function openFromDevice(page: Page | null): Promise<Page | null> {
     }
 
     const url = pathAndQuery(window.location.href);
-    const session = await readSession();
+    const session = await restoreSession();
     const shell: Page = {
         ...page,
         url,
@@ -628,8 +669,9 @@ export async function openFromDevice(page: Page | null): Promise<Page | null> {
         props: { ...page.props, ...session?.props } as Page['props'],
     };
 
-    if (session !== undefined) {
-        await pageCache.activate(session.user_id);
+    // The shell comes in the language of a guest.
+    if (typeof shell.props.locale === 'string') {
+        document.documentElement.lang = shell.props.locale;
     }
 
     const entry = pageCache.bestEntryFor(shell, url);
@@ -638,19 +680,26 @@ export async function openFromDevice(page: Page | null): Promise<Page | null> {
         isAwaitingServer = true;
         initialFill = { cachedAt: entry.cached_at, props: [BASE_PROPS] };
 
+        if (entry.url !== url) {
+            requestedUrl = url;
+            // Inertia takes a page with another URL for a visit of its own.
+            window.history.replaceState(null, '', entry.url);
+        }
+
         return {
             ...shell,
             component: entry.component,
             url: entry.url,
-            props: withLiveSessionProps(
-                entry.props,
-                shell.props,
-            ) as Page['props'],
+            props: propsToDraw(entry, shell.props) as Page['props'],
         };
     }
 
     if (reason === 'slow') {
         // Nothing to show meanwhile: a reload waits for the server.
+        navigator.serviceWorker?.controller?.postMessage({
+            type: 'page-missing',
+            path: pathname(url),
+        });
         reloadPage();
 
         return new Promise(() => {});
@@ -672,7 +721,11 @@ export async function openFromDevice(page: Page | null): Promise<Page | null> {
  * again does not repeat it: it may be from before a deploy.
  */
 export function forgetShownCopy(): void {
-    if (currentPage === null || !staleProps.has(BASE_PROPS)) {
+    // A crash in the first render comes before any `navigate`.
+    const isCopy =
+        staleProps.has(BASE_PROPS) || (isFirstNavigate && isAwaitingServer);
+
+    if (currentPage === null || !isCopy) {
         return;
     }
 
@@ -689,6 +742,17 @@ export function forgetShownCopy(): void {
  */
 export function warmOfflinePageCache(page: Page | null): void {
     if (page !== null) {
+        activateFor(page);
+    }
+}
+
+/**
+ * Switches the cache to the user of the page. The offline page may have none
+ * because their session could not be read, and that is no reason to take them
+ * for a guest and wipe their copies.
+ */
+function activateFor(page: Page): void {
+    if (page.component !== OFFLINE_COMPONENT) {
         void pageCache.activate(pageOwner(page).userId);
     }
 }
@@ -869,8 +933,7 @@ export function installOfflinePageCache(): void {
         // Inertia's instant visit: it renders this page, then sends the
         // request and applies the response over it.
         visit.component = entry.component;
-        visit.pageProps = (current) =>
-            withLiveSessionProps(entry.props, current);
+        visit.pageProps = (current) => propsToDraw(entry, current);
         cachedRenders.set(visit.id, entry.cached_at);
     });
 
@@ -885,7 +948,7 @@ export function installOfflinePageCache(): void {
         dropRefresh();
         currentPage = page;
         loadedUrl = page.url;
-        void pageCache.activate(pageOwner(page).userId);
+        activateFor(page);
 
         if (renderedFromCache !== undefined) {
             cachedRenders.delete(visitId as string);
@@ -1026,7 +1089,7 @@ export function installOfflinePageCache(): void {
         setRequestFailed(false);
 
         // Inertia's error dialog, over a page the user did not ask to refresh.
-        if (refresh?.isNews && refresh.cancel !== null) {
+        if ((refresh?.isNews || isAwaitingServer) && refresh?.cancel != null) {
             return false;
         }
     });
