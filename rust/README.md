@@ -267,7 +267,7 @@ drivers expect, so the app has its own drivers:
   - the Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour;
   - the `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, for a day;
   - the landing page's banks (`popular-banks`), for a day;
-  - the recurring charges worked out for a user and space (`forecast:recurring-charges:v2:*`), for three
+  - the recurring charges worked out for a user and space (`forecast:recurring-charges:v3:*`), for three
     days;
   - the two figures of the trial-ending banner (`upcoming-charge:*`, `trial-progress:*`);
   - the broken banks already alerted about (`banking-health-alert:*`);
@@ -530,7 +530,7 @@ Server and HTML ready are the fair columns. Compare "Fully loaded" with care: th
 ## The database schema
 
 The schema is a baseline dump, `database/schema/mysql-schema.sql` (embedded in the binary by
-`src/app.rs`), plus the migrations in `database/migrations` for what comes after it (none yet). The dump
+`src/app.rs`), plus the migrations in `database/migrations` for what comes after it. The dump
 is the PHP app's last one.
 
 **The `migrations` table.** The dump creates the tables, then inserts the names of the PHP app's

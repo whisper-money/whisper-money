@@ -94,6 +94,8 @@ mod loan_amortization;
 mod net_worth;
 #[path = "../recurring_charges.rs"]
 mod recurring_charges;
+#[path = "../recurring_links.rs"]
+mod recurring_links;
 #[path = "../savings_goal_notifications.rs"]
 mod savings_goal_notifications;
 #[path = "../savings_goal_pages.rs"]

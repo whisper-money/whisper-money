@@ -1,9 +1,13 @@
 //! The "Recurring charges" panel's routes: one charge's
 //! last months, its kind and the charges seen.
 
-use app::enums::{AccountType, ForecastAlertLevel, RecurringChargeKind, RecurringChargeKindSource};
+use app::enums::{
+    AccountType, ForecastAlertLevel, RecurringChargeKind, RecurringChargeKindSource, RecurringLinkSource,
+    RecurringLinkStatus,
+};
 use app::models::{
-    Account, ForecastAlert, ForecastItem, ForecastRecurringKind, ForecastRecurringView, Transaction, User,
+    Account, ForecastAlert, ForecastItem, ForecastRecurringKind, ForecastRecurringLink, ForecastRecurringView,
+    Transaction, User,
 };
 use app::services::forecast::recurring;
 use app::services::wayfinder::routes::known_to_the_frontend;
@@ -90,6 +94,19 @@ async fn every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_
         first_seen_at: laravel::now().timestamp(),
     })
     .await?;
+    let link = create!(ForecastRecurringLink {
+        user_id: user.id,
+        account_id: account.id,
+        charge_key: key.clone(),
+        charge_fingerprint: "netflix",
+        charge_name: "NETFLIX",
+        concept_key: "0".repeat(40),
+        fingerprint: "netflix video",
+        name: "NETFLIX VIDEO",
+        status: RecurringLinkStatus::Linked,
+        source: RecurringLinkSource::Auto,
+    })
+    .await?;
     // By method, then path: a later request may undo what an earlier one needs (`start-over`).
     let mut signatures: Vec<(String, String)> = known_to_the_frontend(app.routes())?
         .into_iter()
@@ -108,7 +125,8 @@ async fn every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_
                 .replace("{item}", &item.id.to_string())
                 .replace("{account}", &account.id.to_string())
                 .replace("{transaction}", &transaction.id.to_string())
-                .replace("{alert}", &alert.id.to_string());
+                .replace("{alert}", &alert.id.to_string())
+                .replace("{link}", &link.id.to_string());
             (method.parse().expect("a method"), path)
         })
         .collect();
@@ -287,6 +305,7 @@ async fn other_methods_are_refused(app: Application) -> laravel::Result<()> {
         (Method::POST, "/forecast/recurring-charges/kinds".to_owned(), 405),
         (Method::GET, "/forecast/recurring-charges/views".to_owned(), 405),
         (Method::DELETE, "/forecast/recurring-charges/views".to_owned(), 405),
+        (Method::GET, "/forecast/recurring-charges/links".to_owned(), 405),
         (Method::PUT, format!("/forecast/recurring-charges/{key}"), 405),
         (Method::POST, "/forecast/recurring-charges/drops".to_owned(), 404),
     ] {
@@ -307,7 +326,7 @@ async fn still_kept_after(user: &User, request: TestRequest) -> laravel::Result<
     let status = request.acting_as(user).await.status().as_u16();
     assert!((200..400).contains(&status), "answered {status}");
 
-    let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
+    let key = format!("forecast:recurring-charges:v3:{}:{space_id}", user.id);
     Ok(SerializedValues::database()?.list(&key).await?.is_some())
 }
 

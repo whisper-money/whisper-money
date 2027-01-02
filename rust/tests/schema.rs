@@ -36,7 +36,7 @@ async fn checking_the_schema_passes_with_every_migration_and_some_legacy_ones(ap
 #[laravel::test]
 async fn checking_the_schema_fails_and_names_what_a_database_behind_lacks(app: Application) -> laravel::Result<()> {
     let name: String = db::table("migrations")
-        .order_by(col("id").desc())
+        .order_by(col("id"))
         .value("migration")
         .await?
         .expect("the dump records its migrations");

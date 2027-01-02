@@ -207,6 +207,12 @@ pub fn fingerprint(description: Option<&str>, creditor_name: Option<&str>) -> St
     }
 }
 
+/// The [`fingerprint`] of a transaction, from the text it arrived with.
+#[must_use]
+pub fn fingerprint_of(transaction: &Transaction) -> String {
+    fingerprint(Some(transaction.source_text()), transaction.creditor_name.as_deref())
+}
+
 fn normalized(value: &str) -> String {
     description_tokenizer::stable_tokens(value).join(" ")
 }
@@ -218,7 +224,7 @@ pub fn groups(transactions: &[Transaction]) -> Vec<(String, Vec<&Transaction>)> 
     let mut groups: Vec<(String, Vec<&Transaction>)> = Vec::new();
     let mut index: HashMap<(Uuid, bool, String), usize> = HashMap::new();
     for transaction in transactions.iter().filter(|transaction| transaction.amount != 0) {
-        let fingerprint = fingerprint(Some(transaction.source_text()), transaction.creditor_name.as_deref());
+        let fingerprint = fingerprint_of(transaction);
         let key = (transaction.account_id, transaction.amount < 0, fingerprint.clone());
         let position = *index.entry(key).or_insert_with(|| {
             groups.push((fingerprint, Vec::new()));
@@ -404,7 +410,7 @@ fn on_day(month_index: i32, day: i8) -> Date {
 }
 
 /// The creditor's name, else the description, trimmed of ASCII white space and NUL.
-fn name(charge: &Transaction) -> String {
+pub(crate) fn name(charge: &Transaction) -> String {
     let trimmed = |text: &str| text.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B']).to_owned();
     let creditor = trimmed(charge.creditor_name.as_deref().unwrap_or_default());
     if creditor.is_empty() {

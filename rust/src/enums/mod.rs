@@ -52,7 +52,7 @@ pub use exit_survey::{
 pub use forecast::{
     ForecastAlertLevel, ForecastConfidence, ForecastEstimateBasis, ForecastEstimateKind, ForecastExclusionReason,
     ForecastFrequency, ForecastItemKind, ForecastItemSource, ForecastMatchedBy, ForecastSpikeAnswer,
-    ForecastSuggestionKind, RecurringChargeKind, RecurringChargeKindSource,
+    ForecastSuggestionKind, RecurringChargeKind, RecurringChargeKindSource, RecurringLinkSource, RecurringLinkStatus,
 };
 pub use import::{
     ImportAccountAction, ImportAiStatus, ImportCategoryAction, ImportChunkKind, ImportMode, ImportSource, ImportStage,
