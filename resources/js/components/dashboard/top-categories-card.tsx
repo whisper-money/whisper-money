@@ -6,6 +6,7 @@ import {
     trendFrom,
     type CategoryBreakdownAdapter,
 } from '@/components/shared/category-breakdown-list';
+import { NamedIcon } from '@/components/shared/named-icon';
 import { AmountDisplay } from '@/components/ui/amount-display';
 import {
     Card,
@@ -20,7 +21,6 @@ import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { categoryChartColor } from '@/lib/chart-colors';
 import { fetchJson } from '@/lib/fetch-json';
-import * as Icons from '@/lib/lucide-icons';
 import { captureEvent } from '@/lib/posthog';
 import { cn } from '@/lib/utils';
 import { SharedData } from '@/types';
@@ -32,7 +32,7 @@ import {
 import { toLocalDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Link, usePage } from '@inertiajs/react';
-import { HelpCircle, LucideIcon, Minus } from 'lucide-react';
+import { HelpCircle, Minus } from 'lucide-react';
 import { useCallback } from 'react';
 
 export interface CategoryData {
@@ -142,9 +142,6 @@ export function TopCategoriesCard({ data, loading }: TopCategoriesCardProps) {
             const color = getCategoryColorClasses(
                 (item.category?.color ?? 'gray') as CategoryColor,
             );
-            const Icon = (Icons[
-                (item.category?.icon ?? 'HelpCircle') as keyof typeof Icons
-            ] || Icons.HelpCircle) as LucideIcon;
 
             return (
                 <div
@@ -153,7 +150,7 @@ export function TopCategoriesCard({ data, loading }: TopCategoriesCardProps) {
                         `${color.bg} ${color.text}`,
                     ])}
                 >
-                    <Icon className="size-4" />
+                    <NamedIcon name={item.category?.icon} className="size-4" />
                 </div>
             );
         },

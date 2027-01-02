@@ -22,6 +22,11 @@ const { page, mobile, togglePrivacyMode } = vi.hoisted(() => ({
     togglePrivacyMode: vi.fn(),
 }));
 
+// The sheet itself is what these tests look at, not that it loads on demand.
+vi.mock(
+    '@/components/user-menu/lazy-user-menu-sheet',
+    () => import('@/components/user-menu/user-menu-sheet'),
+);
 vi.mock('@inertiajs/react', () => ({
     // Inertia's Link as a plain anchor: the menu hands it either a URL or a
     // Wayfinder route (logout), and `as`/`prefetch` mean nothing to an <a>.
@@ -89,7 +94,7 @@ vi.mock('@/components/support-dialog', () => ({
 }));
 
 vi.mock(
-    '@/components/integration-requests/integration-requests-drawer',
+    '@/components/integration-requests/lazy-integration-requests-drawer',
     () => ({
         IntegrationRequestsDrawer: () => null,
     }),

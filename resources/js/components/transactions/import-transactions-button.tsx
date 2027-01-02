@@ -8,6 +8,7 @@ import {
 import { useImportLinkLanding } from '@/hooks/use-import-link-landing';
 import { useReadOnly } from '@/hooks/use-read-only';
 import { useTransactionDialogData } from '@/hooks/use-transaction-dialog-data';
+import { lazyOverlay } from '@/lib/lazy-overlay';
 import {
     announceStoppedWrite,
     offlineWriteMessage,
@@ -16,7 +17,12 @@ import { refreshPageAfterWrite } from '@/lib/refresh-page';
 import { __ } from '@/utils/i18n';
 import { Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ImportTransactionsDrawer } from './import-transactions-drawer';
+
+const ImportTransactionsDrawer = lazyOverlay(() =>
+    import('./import-transactions-drawer').then(
+        (module) => module.ImportTransactionsDrawer,
+    ),
+);
 
 export function ImportTransactionsButton() {
     const [drawerOpen, setDrawerOpen] = useState(false);

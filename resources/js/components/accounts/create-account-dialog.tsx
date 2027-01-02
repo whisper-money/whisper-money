@@ -1,6 +1,6 @@
 import { store } from '@/actions/App/Http/Controllers/Settings/AccountController';
 import { store as storeBank } from '@/actions/App/Http/Controllers/Settings/BankController';
-import { IntegrationRequestsDrawer } from '@/components/integration-requests/integration-requests-drawer';
+import { IntegrationRequestsDrawer } from '@/components/integration-requests/lazy-integration-requests-drawer';
 import { ConnectAccountDialog } from '@/components/open-banking/connect-account-dialog';
 import { UpgradeDialog } from '@/components/subscription/upgrade-dialog';
 import { Button } from '@/components/ui/button';

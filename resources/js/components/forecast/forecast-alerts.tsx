@@ -1,5 +1,9 @@
 import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import { suggestedTransfer } from '@/components/forecast/forecast-plan-table';
+import {
+    WARNING_OUTLINE,
+    WARNING_SOLID,
+} from '@/components/forecast/warning-actions';
 import { UpgradeDialog } from '@/components/subscription/upgrade-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -23,14 +27,6 @@ interface ForecastAlertsProps {
     /** The phone's card: the text stacked over one full-width button. */
     compact?: boolean;
 }
-
-/** An outlined action on an amber warning. */
-export const WARNING_OUTLINE =
-    'border-warning/30 bg-background text-warning hover:text-warning';
-
-/** The main action on an amber warning. */
-export const WARNING_SOLID =
-    'bg-warning text-warning-foreground hover:bg-warning/90';
 
 function lockedTitle(count: number): string {
     if (count === 0) {

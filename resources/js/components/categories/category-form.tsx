@@ -1,6 +1,7 @@
 import { CategoryCashflowDirectionFields } from '@/components/categories/category-cashflow-direction-fields';
 import { ParentCategoryField } from '@/components/categories/parent-category-field';
 import InputError from '@/components/input-error';
+import { NamedIcon } from '@/components/shared/named-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import * as Icons from '@/lib/lucide-icons';
 import {
     CATEGORY_COLORS,
     CATEGORY_ICONS,
@@ -122,16 +122,16 @@ export function CategoryForm({
                             </SelectTrigger>
                             <SelectContent>
                                 {CATEGORY_ICONS.map((iconName) => {
-                                    const IconComponent = Icons[
-                                        iconName as keyof typeof Icons
-                                    ] as Icons.LucideIcon;
                                     return (
                                         <SelectItem
                                             key={iconName}
                                             value={iconName}
                                         >
                                             <div className="flex items-center gap-2">
-                                                <IconComponent className="h-4 w-4" />
+                                                <NamedIcon
+                                                    name={iconName}
+                                                    className="h-4 w-4"
+                                                />
                                                 <span>{iconName}</span>
                                             </div>
                                         </SelectItem>

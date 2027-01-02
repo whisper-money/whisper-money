@@ -1,4 +1,4 @@
-import { IntegrationRequestsDrawer } from '@/components/integration-requests/integration-requests-drawer';
+import { IntegrationRequestsDrawer } from '@/components/integration-requests/lazy-integration-requests-drawer';
 import { SupportDialog } from '@/components/support-dialog';
 import { type SharedData, type User } from '@/types';
 import { usePage } from '@inertiajs/react';

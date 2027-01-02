@@ -2,7 +2,6 @@
 
 import { memo, useCallback, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { animate } from "motion/react";
 
 interface GlowingEffectProps {
   blur?: number;
@@ -85,13 +84,23 @@ const GlowingEffect = memo(
           const angleDiff = ((targetAngle - currentAngle + 180) % 360) - 180;
           const newAngle = currentAngle + angleDiff;
 
-          animate(currentAngle, newAngle, {
-            duration: movementDuration,
-            ease: [0.16, 1, 0.3, 1],
-            onUpdate: (value) => {
-              element.style.setProperty("--start", String(value));
+          const turnTo = (value: number) =>
+            element.style.setProperty("--start", String(value));
+
+          // Loaded with the first pointer that comes near: every card has
+          // this glow, so the library would hold up the first paint. If it
+          // cannot load, the glow turns at once: left unhandled, the failure
+          // would reload the page under the pointer (chunk-load-recovery.ts).
+          import("motion/react").then(
+            ({ animate }) => {
+              animate(currentAngle, newAngle, {
+                duration: movementDuration,
+                ease: [0.16, 1, 0.3, 1],
+                onUpdate: turnTo,
+              });
             },
-          });
+            () => turnTo(newAngle)
+          );
         });
       },
       [inactiveZone, proximity, movementDuration]

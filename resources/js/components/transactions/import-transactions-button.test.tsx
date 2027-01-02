@@ -63,9 +63,6 @@ describe('ImportTransactionsButton', () => {
         render(<ImportTransactionsButton />);
 
         expect(load).not.toHaveBeenCalled();
-        expect(screen.getByTestId('drawer')).toHaveAttribute(
-            'data-open',
-            'false',
-        );
+        expect(screen.queryByTestId('drawer')).toBeNull();
     });
 });

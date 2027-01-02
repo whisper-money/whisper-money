@@ -3,7 +3,7 @@ import { index as forecastIndex } from '@/actions/App/Http/Controllers/ForecastC
 import {
     WARNING_OUTLINE,
     WARNING_SOLID,
-} from '@/components/forecast/forecast-alerts';
+} from '@/components/forecast/warning-actions';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useFormatAmount } from '@/hooks/use-format-amount';

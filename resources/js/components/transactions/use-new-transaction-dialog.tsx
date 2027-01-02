@@ -1,8 +1,6 @@
-import {
-    EditTransactionDialog,
-    type TransactionCreateOrigin,
-} from '@/components/transactions/edit-transaction-dialog';
+import { type TransactionCreateOrigin } from '@/components/transactions/edit-transaction-dialog';
 import { useTransactionDialogData } from '@/hooks/use-transaction-dialog-data';
+import { lazyOverlay } from '@/lib/lazy-overlay';
 import { refreshPageAfterWrite } from '@/lib/refresh-page';
 import {
     filterTransactionalAccounts,
@@ -12,6 +10,12 @@ import { type ServerTransaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { type ReactNode, useRef, useState } from 'react';
 import { toast } from 'sonner';
+
+const EditTransactionDialog = lazyOverlay(() =>
+    import('@/components/transactions/edit-transaction-dialog').then(
+        (module) => module.EditTransactionDialog,
+    ),
+);
 
 /**
  * The app's "new transaction" dialog, opened on demand: its lists are fetched

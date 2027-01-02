@@ -1,5 +1,5 @@
 import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
-import * as Icons from '@/lib/lucide-icons';
+import { HelpCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { BankLogo } from '@/components/bank-logo';
@@ -148,7 +148,7 @@ export function CategoryFacetList({
                         />
                         <div className="flex items-center gap-2">
                             <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                <Icons.HelpCircle className="h-3 w-3 text-zinc-500" />
+                                <HelpCircle className="h-3 w-3 text-zinc-500" />
                             </div>
                             {__('Uncategorized')}
                         </div>
