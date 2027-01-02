@@ -330,9 +330,14 @@ export function useInMemoryTransactionSource({
         onFiltersChange: setFilters,
         daySummaryOf,
         pagination: {
-            displayedCount,
-            total: orderedTransactions.length,
-            rowCountLabel: __('transactions total'),
+            displayedCount: displayedTransactions.length,
+            rowCountLabel:
+                orderedTransactions.length === 1
+                    ? __('1 of 1 transaction total')
+                    : __(':count of :total transactions total', {
+                          count: displayedTransactions.length,
+                          total: orderedTransactions.length,
+                      }),
             hasMore: displayedCount < orderedTransactions.length,
             isLoadingMore,
             loadMore,

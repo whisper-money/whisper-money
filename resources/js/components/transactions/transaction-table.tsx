@@ -508,7 +508,6 @@ function TransactionTableFooter({
     return (
         <DataTablePagination
             displayedCount={pagination.displayedCount}
-            total={pagination.total}
             rowCountLabel={pagination.rowCountLabel}
         >
             {hasMore && (

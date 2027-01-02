@@ -73,7 +73,7 @@ describe('useInMemoryTransactionSource', () => {
         expect(result.current.heldRows).toHaveLength(3);
         expect(result.current.pagination).toMatchObject({
             displayedCount: 2,
-            total: 3,
+            rowCountLabel: '2 of 3 transactions total',
             hasMore: true,
             loadsOnScroll: false,
         });
