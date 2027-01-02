@@ -10,14 +10,17 @@ import {
     dontSee,
     expect,
     fakeCurrencyApi,
+    iPhone15,
     loginAs,
     now,
     type Page,
     requestsSettled,
+    row,
     type Row,
     see,
     setFeature,
     test,
+    updateWhere,
 } from '../support';
 import type { Server } from '../support/server';
 
@@ -86,6 +89,14 @@ async function seed(
     };
 }
 
+async function clickLink(page: Page, path: string): Promise<void> {
+    await page
+        .locator(`a[href$="${path}"]`)
+        .filter({ visible: true })
+        .first()
+        .click();
+}
+
 /** As a click on a link: an Inertia visit, never a document. */
 async function visit(page: Page, { path, shows }: View): Promise<void> {
     // An account is only linked from the list of them.
@@ -93,11 +104,7 @@ async function visit(page: Page, { path, shows }: View): Promise<void> {
         await visit(page, { path: '/accounts', shows: 'Everyday Checking' });
     }
 
-    await page
-        .locator(`a[href$="${path}"]`)
-        .filter({ visible: true })
-        .first()
-        .click();
+    await clickLink(page, path);
     await expect.poll(() => new URL(page.url()).pathname).toBe(path);
     await see(page, shows);
     await requestsSettled();
@@ -339,6 +346,264 @@ test('opens a view under a filter nobody kept as the copy there is, until the se
         server.resume();
         await expect(slow.getByText('Corner shop')).toHaveCount(0);
         expect(new URL(slow.url()).search).toBe('?search=nothing');
+    } finally {
+        server.resume();
+    }
+});
+
+test('ends on the filter asked for when the connection comes back to the copy of another', async ({
+    page,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[3]);
+    await readyForOffline(page);
+    await page.context().setOffline(true);
+
+    const reopened = await coldStart(page, '/transactions?search=nothing');
+    await see(reopened, 'Corner shop');
+    await expect(reopened.getByText(/data from/)).toBeVisible();
+
+    await reopened.context().setOffline(false);
+    await expect(reopened.getByText('Corner shop')).toHaveCount(0);
+    expect(new URL(reopened.url()).search).toBe('?search=nothing');
+});
+
+/** Marks an element, to tell later whether the page is still the same one. */
+async function markMounted(page: Page, selector: string): Promise<void> {
+    await page
+        .locator(selector)
+        .first()
+        .evaluate((element) => element.setAttribute('data-mounted', ''));
+}
+
+const notice = '[data-testid=updating-notice]';
+const bulkBar = '[data-test=bulk-actions-bar]';
+
+test('draws the transactions from the copy while online, and then the fresh rows in place', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[3]);
+    await visit(page, views[0]);
+
+    // On another device, meanwhile.
+    const shop = await row('transactions', { description: 'Corner shop' });
+    await updateWhere(
+        'transactions',
+        { id: shop.id },
+        { description: 'Corner shop, renamed' },
+    );
+    await createTransaction({
+        user_id: user.id,
+        account_id: shop.account_id,
+        description: 'Bakery',
+        amount: -300,
+        currency_code: 'USD',
+        transaction_date: now().toDateString(),
+    });
+    server.hang();
+
+    try {
+        await clickLink(page, '/transactions');
+        await expect(
+            page.getByText('Corner shop', { exact: true }).first(),
+        ).toBeVisible();
+        await expect(page.locator(notice)).toBeVisible();
+        await page.locator('[aria-label="Select row"]').first().click();
+        await markMounted(page, 'h1');
+    } finally {
+        server.resume();
+    }
+
+    await see(page, 'Corner shop, renamed');
+    await see(page, 'Bakery');
+    await expect(page.locator(notice)).toHaveCount(0);
+    await expect(page.locator('h1[data-mounted]')).toHaveCount(1);
+    await expect(
+        page.locator('tr:has-text("Corner shop, renamed") [role="checkbox"]'),
+    ).toHaveAttribute('data-state', 'checked');
+});
+
+for (const [size, viewport] of Object.entries({
+    desktop: {},
+    phone: iPhone15,
+})) {
+    test.describe(`on a ${size}`, () => {
+        test.use(viewport);
+
+        test('keeps the row being read in place when fresh ones land above it', async ({
+            page,
+            server,
+        }) => {
+            const { user, views } = await seed();
+            const shop = await row('transactions', {
+                description: 'Corner shop',
+            });
+            const add = (description: string, daysAgo: number) =>
+                createTransaction({
+                    user_id: user.id,
+                    account_id: shop.account_id,
+                    description,
+                    amount: -300,
+                    currency_code: 'USD',
+                    transaction_date: now().subDays(daysAgo).toDateString(),
+                });
+
+            for (let number = 1; number <= 40; number++) {
+                await add(`Older ${number}`, number);
+            }
+
+            await loginAs(page, user);
+            await page.goto('/dashboard');
+            await see(page, views[0].shows);
+            await visit(page, views[3]);
+            await visit(page, views[0]);
+
+            for (const number of Array(14).keys()) {
+                await add(`Fresh ${number}`, 0);
+            }
+
+            await updateWhere(
+                'transactions',
+                { id: shop.id },
+                { deleted_at: String(now()) },
+            );
+            server.hang();
+
+            const read = page.getByText('Older 12', { exact: true }).first();
+            let before = 0;
+
+            try {
+                await clickLink(page, '/transactions');
+                await see(page, 'Corner shop');
+
+                if (size === 'desktop') {
+                    await page
+                        .locator('[aria-label="Select row"]')
+                        .first()
+                        .click();
+                    await expect(page.locator(bulkBar)).toBeVisible();
+                }
+
+                await page.evaluate(() => window.scrollTo(0, 1_000));
+                await expect(read).toBeInViewport();
+                await page.waitForTimeout(500);
+                before = (await read.boundingBox())!.y;
+            } finally {
+                server.resume();
+            }
+
+            await expect(page.locator(notice)).toHaveCount(0);
+            // Gone from the fresh rows, so no action may still reach it.
+            await expect(page.locator(bulkBar)).toHaveCount(0);
+            await expect
+                .poll(async () =>
+                    Math.abs((await read.boundingBox())!.y - before),
+                )
+                .toBeLessThan(8);
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await see(page, 'Fresh 4');
+        });
+    });
+}
+
+test('keeps a search typed over the copy of the transactions', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[3]);
+    await visit(page, views[0]);
+    server.hang();
+
+    const search = page.getByPlaceholder('Search').first();
+
+    try {
+        await clickLink(page, '/transactions');
+        await see(page, 'Corner shop');
+        await search.fill('nothing');
+        await page.waitForTimeout(600);
+    } finally {
+        server.resume();
+    }
+
+    await expect.poll(() => new URL(page.url()).search).toBe('?search=nothing');
+    await see(page, 'No transactions found.');
+    await expect(search).toHaveValue('nothing');
+});
+
+test('never draws a copy from before an edit, which would look undone', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[3]);
+
+    await page.getByText('Corner shop', { exact: true }).first().click();
+    await page.locator('#description').fill('My own edit');
+    await page.locator('[data-testid="submit-transaction"]').click();
+    await see(page, 'My own edit');
+    await requestsSettled();
+    // A new document, which has to remember that there was an edit.
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await requestsSettled();
+    server.hang();
+
+    try {
+        await clickLink(page, '/transactions');
+        await page.waitForTimeout(1_000);
+        await expect(
+            page.getByText('Corner shop', { exact: true }),
+        ).toHaveCount(0);
+    } finally {
+        server.resume();
+    }
+
+    await see(page, 'My own edit');
+});
+
+test('opens the forecast from the copy and moves it to the fresh figures in place', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[2]);
+    await readyForOffline(page);
+
+    await updateWhere(
+        'account_balances',
+        { balance: 250000 },
+        { balance: 990000 },
+    );
+    server.hang();
+
+    try {
+        const reopened = await coldStart(page, '/forecast');
+        await see(reopened, views[2].shows);
+        await dontSee(reopened, '$9,900');
+        await markMounted(reopened, '[data-test^="forecast-chart"]');
+        server.resume();
+
+        await see(reopened, '$9,900');
+        await expect(reopened.locator(notice)).toHaveCount(0);
+        await expect(reopened.locator('[data-mounted]')).toHaveCount(1);
     } finally {
         server.resume();
     }

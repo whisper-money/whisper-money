@@ -210,6 +210,34 @@ describe('the forecast page', () => {
         expect(selectedColumn()).toBe('2027-04');
     });
 
+    it('moves to the problem month of fresh figures, unless the user picked one', () => {
+        const withProblemIn = (month: string) => (
+            <ForecastPage
+                forecast={forecast({
+                    alert: { ...forecast().alert, month },
+                })}
+                projectionInput={null}
+                simulation={null}
+                reviewPrompt={{ hasLines: true, reviewed: false }}
+            />
+        );
+        const { rerender } = render(withProblemIn('2027-02'));
+        expect(selectedColumn()).toBe('2027-02');
+
+        // A stored copy whose fresh page lands without a remount.
+        rerender(withProblemIn('2027-04'));
+        expect(selectedColumn()).toBe('2027-04');
+        expect(screen.getByText('Car insurance')).toBeInTheDocument();
+
+        fireEvent.click(
+            document.querySelector(
+                '[data-test="forecast-chart-month-2027-01"]',
+            )!,
+        );
+        rerender(withProblemIn('2027-03'));
+        expect(selectedColumn()).toBe('2027-01');
+    });
+
     it('cannot pick a past month', () => {
         renderPage(forecast());
 

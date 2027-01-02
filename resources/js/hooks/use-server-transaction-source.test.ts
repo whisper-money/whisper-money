@@ -1,5 +1,8 @@
 import { type CursorPaginatedResponse } from '@/lib/cursor-pagination';
-import { announcePageRefreshed } from '@/lib/page-refresh';
+import {
+    announceCopyReplaced,
+    announcePageRefreshed,
+} from '@/lib/page-refresh';
 import {
     type ServerTransaction,
     type TransactionFilters,
@@ -13,11 +16,14 @@ import {
     type AppliedFilters,
 } from './use-server-transaction-source';
 
-const { visit, reload, get } = vi.hoisted(() => ({
+const { visit, reload, get, isShowingCopy } = vi.hoisted(() => ({
+    isShowingCopy: vi.fn(() => false),
     visit: vi.fn(),
     reload: vi.fn(),
     get: vi.fn(),
 }));
+
+vi.mock('@/lib/offline/install-offline-page-cache', () => ({ isShowingCopy }));
 
 vi.mock('axios', () => ({ default: { get } }));
 
@@ -279,6 +285,44 @@ describe('useServerTransactionSource', () => {
             { signal },
         );
         expect(visit).not.toHaveBeenCalled();
+    });
+
+    it('asks for more rows of a stored copy only once the fresh ones are here', async () => {
+        vi.useRealTimers();
+        const fetchMock = vi.fn().mockResolvedValue({
+            json: async () => ({
+                props: {
+                    transactions: page([row('c')], null),
+                    dayTotals: {},
+                },
+            }),
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        isShowingCopy.mockReturnValue(true);
+        const { result } = renderSource('cursor-of-the-copy');
+
+        await act(async () => result.current.pagination.loadMore());
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(result.current.pagination.isLoadingMore).toBe(true);
+
+        isShowingCopy.mockReturnValue(false);
+        act(() =>
+            announceCopyReplaced({
+                transactions: page([row('b')], 'fresh-cursor'),
+                dayTotals: { '2026-10-01': { count: 1, total: -100 } },
+            } as unknown as PageProps),
+        );
+        // Without the copy's row, which may be gone.
+        expect(result.current.rows.map(({ id }) => id)).toEqual(['b']);
+        expect(result.current.daySummaryOf('2026-10-01').count).toBe(1);
+        expect(result.current.pagination.isLoadingMore).toBe(false);
+
+        await act(async () => result.current.pagination.loadMore());
+        expect(fetchMock.mock.calls[0][0]).toBe(
+            '/transactions?cursor=fresh-cursor',
+        );
+        expect(result.current.rows.map(({ id }) => id)).toEqual(['b', 'c']);
+        vi.unstubAllGlobals();
     });
 
     it('takes the rows of a page refreshed under it, keeping the older ones loaded', async () => {

@@ -185,6 +185,28 @@ describe('fillDeferredPropsFromShownPage', () => {
         ).toEqual(['netWorth']);
     });
 
+    it('never gives a filter of the transactions the totals of another', () => {
+        const filtered = (search: string, overrides = {}, props = {}) =>
+            makePage(
+                {
+                    component: 'transactions/index',
+                    url: `/transactions?search=${search}`,
+                    ...overrides,
+                },
+                props,
+            );
+        const fill = (search: string) =>
+            fillDeferredPropsFromShownPage(
+                filtered(search, {
+                    deferredProps: { default: ['filterSummary'] },
+                }),
+                filtered('rent', {}, { filterSummary: { count: 1 } }),
+            );
+
+        expect(fill('rent')).toEqual(['filterSummary']);
+        expect(fill('food')).toEqual([]);
+    });
+
     it('leaves a response for another page alone', () => {
         const response = makePage({
             url: '/cashflow',
@@ -316,6 +338,12 @@ describe('storedPage', () => {
         expect(entry.props).toEqual({ summary: 1, accounts: ['own'] });
     });
 
+    it('forgets when the last visit was: the rows of a copy are all seen', () => {
+        const page = makePage({}, { lastVisitAt: '2026-12-01T00:00:00Z' });
+
+        expect(entryFor(page).props).toEqual({ lastVisitAt: null });
+    });
+
     it('renders an entry with the live session props on top', () => {
         expect(
             withLiveSessionProps(
@@ -415,32 +443,35 @@ describe('cachedPageForVisit', () => {
         expect(render(false)?.url).toBe('/dashboard');
     });
 
-    it('renders the transactions page only while offline', async () => {
+    it('renders rows from before the last save only while offline', async () => {
+        const cachedAt = 1_000;
         await cache.put(
             entryFor(
                 makePage({
                     component: 'transactions/index',
                     url: '/transactions',
                 }),
+                cachedAt,
             ),
         );
+        const render = (
+            url: string,
+            browserOnline: boolean,
+            lastWriteAt: number,
+        ) =>
+            cachedPageForVisit(
+                makeVisit(url),
+                current,
+                cache,
+                browserOnline,
+                lastWriteAt,
+            );
 
-        expect(
-            cachedPageForVisit(
-                makeVisit('/transactions'),
-                current,
-                cache,
-                true,
-            ),
-        ).toBeNull();
-        expect(
-            cachedPageForVisit(
-                makeVisit('/transactions'),
-                current,
-                cache,
-                false,
-            ),
-        ).toMatchObject({ component: 'transactions/index' });
+        expect(render('/transactions', true, cachedAt - 1)).not.toBeNull();
+        expect(render('/transactions', true, cachedAt + 1)).toBeNull();
+        expect(render('/transactions', false, cachedAt + 1)).not.toBeNull();
+        // It only adds them up, and says that it is updating.
+        expect(render('/dashboard', true, cachedAt + 1)).not.toBeNull();
     });
 
     it('never renders a page for another user', () => {

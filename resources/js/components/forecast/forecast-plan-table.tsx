@@ -55,7 +55,7 @@ import {
 interface ForecastPlanTableProps {
     forecast: ForecastData;
     selectedMonth: string | null;
-    /** Groups open on the first render, by row id. */
+    /** Groups open until the user opens or closes one, by row id. */
     initiallyExpanded?: string[];
     /** Shown next to "Expand all": the review's link. */
     headerAction?: ReactNode;
@@ -520,9 +520,10 @@ export function ForecastPlanTable({
         [forecast.plan, forecast.alert.transfer],
     );
     const groupIds = useMemo(() => groupRowIds(rows), [rows]);
-    const [expanded, setExpanded] = useState<ExpandedState>(() =>
-        Object.fromEntries(initiallyExpanded.map((id) => [id, true])),
-    );
+    const [toggled, setToggled] = useState<ExpandedState | null>(null);
+    const expanded: ExpandedState =
+        toggled ??
+        Object.fromEntries(initiallyExpanded.map((id) => [id, true]));
     const context: PlanCellContext & { locale: string } = useMemo(
         () => ({
             locale,
@@ -551,7 +552,10 @@ export function ForecastPlanTable({
         data: rows,
         columns,
         state: { expanded },
-        onExpandedChange: setExpanded,
+        onExpandedChange: (update) =>
+            setToggled(
+                typeof update === 'function' ? update(expanded) : update,
+            ),
         getRowId: (row) => row.id,
         getSubRows: (row) => (row.type === 'group' ? row.subRows : undefined),
     });
@@ -577,7 +581,7 @@ export function ForecastPlanTable({
                     groupIds.length === 0
                         ? null
                         : () =>
-                              setExpanded(
+                              setToggled(
                                   allExpanded
                                       ? {}
                                       : Object.fromEntries(

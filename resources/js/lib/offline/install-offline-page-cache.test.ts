@@ -52,6 +52,7 @@ async function install() {
         },
         replace: vi.fn(),
         visit: vi.fn(),
+        cancelAll: vi.fn(),
         flush: vi.fn(),
         flushAll: vi.fn(),
     };
@@ -96,7 +97,10 @@ async function install() {
         cachedJson,
         storeJson,
         refreshShownPage,
+        isShowingCopy,
     } = await import('./install-offline-page-cache');
+    const refreshes = await import('../page-refresh');
+    const replaced = vi.spyOn(refreshes, 'announceCopyReplaced');
     const status = await import('./offline-status');
 
     installOfflinePageCache();
@@ -124,6 +128,8 @@ async function install() {
         cachedJson,
         storeJson,
         refreshShownPage,
+        isShowingCopy,
+        replaced,
     };
 }
 
@@ -525,6 +531,10 @@ describe('installOfflinePageCache', () => {
 
         it('waits for a save sent through axios as the dialog closed', async () => {
             const { router } = await showCachedDashboard();
+            // As Inertia does on sending: it says that one is in flight.
+            router.visit.mockImplementation((_url, { onCancelToken }) =>
+                onCancelToken({ cancel: vi.fn() }),
+            );
             const dialog = openDialog();
             reconnect();
 
@@ -747,14 +757,20 @@ describe('installOfflinePageCache', () => {
             return installed;
         }
 
-        // Asked for with the URL wanted, not that of the copy standing in.
+        // Asked for with the URL wanted, not that of the copy standing in, and
+        // then starting over: it is another list.
         it.each([
-            ['its own copy', '/transactions', {}],
-            ['the plain copy', '/transactions?search=x', {}],
-            ['a copy from before a deploy', '/transactions', { version: 'v0' }],
+            ['its own copy', '/transactions', {}, true],
+            ['the plain copy', '/transactions?search=x', {}, false],
+            [
+                'a copy from before a deploy',
+                '/transactions',
+                { version: 'v0' },
+                true,
+            ],
         ])(
             'shows %s with the session it was seen in, then asks the server',
-            async (_, url, overrides) => {
+            async (_, url, overrides, preserveState) => {
                 const { emit, open, fill, router, status } = await installWith(
                     dashboardRow(),
                     { ...transactions, ...overrides },
@@ -776,10 +792,84 @@ describe('installOfflinePageCache', () => {
                     expect.stringMatching(
                         new RegExp(`${url.replace('?', '\\?')}$`),
                     ),
-                    expect.objectContaining({ preserveState: false }),
+                    expect.objectContaining({ preserveState }),
                 );
             },
         );
+
+        describe('as the copy of another filter', () => {
+            async function openFiltered() {
+                const app = await installWith(transactions);
+                const opened = await app.open(
+                    shell('offline', '/transactions?search=x'),
+                );
+                await app.fill(opened);
+                app.emit('navigate', { page: opened, type: 'initial' });
+
+                return app;
+            }
+
+            const lastVisit = ({
+                router,
+            }: Awaited<ReturnType<typeof install>>) =>
+                router.visit.mock.lastCall as [string, Record<string, unknown>];
+
+            it.each([
+                ['the user comes back', true],
+                ['the connection does', false],
+            ])('still asks for the one wanted when %s', async (_, isNews) => {
+                const app = await openFiltered();
+                // The first request found no connection.
+                app.router.visit.mock.calls[0][1].onFinish({
+                    cancelled: false,
+                    interrupted: false,
+                });
+
+                if (isNews) {
+                    app.refreshShownPage();
+                } else {
+                    window.dispatchEvent(new Event('online'));
+                }
+
+                expect(app.router.visit).toHaveBeenCalledTimes(2);
+                expect(lastVisit(app)[0]).toBe('/transactions?search=x');
+                expect(lastVisit(app)[1]).toMatchObject({
+                    preserveState: false,
+                });
+            });
+
+            it('asks for the page on screen once the answer has landed', async () => {
+                const app = await openFiltered();
+                const fresh = page(
+                    'transactions/index',
+                    '/transactions?search=x',
+                );
+                app.emit('before', { visit: visit('fresh', fresh.url) });
+                window.history.replaceState(null, '', fresh.url);
+                app.emit('success', { page: fresh, visitId: 'fresh' });
+                window.history.replaceState(null, '', '/transactions?search=y');
+
+                app.refreshShownPage();
+
+                expect(lastVisit(app)[0]).toMatch(/search=y$/);
+                expect(lastVisit(app)[1]).toMatchObject({
+                    preserveState: true,
+                });
+            });
+
+            it('forgets it when the user goes somewhere else', async () => {
+                const app = await openFiltered();
+                window.history.replaceState(null, '', '/dashboard');
+                app.emit('navigate', {
+                    page: page('dashboard', '/dashboard'),
+                    type: 'visit',
+                });
+
+                app.refreshShownPage();
+
+                expect(lastVisit(app)[0]).toMatch(/\/dashboard$/);
+            });
+        });
 
         it('says there is no copy, and which views have one', async () => {
             const { open, rows, status } = await installWith(
@@ -983,34 +1073,6 @@ describe('installOfflinePageCache', () => {
             expect(initial.props).not.toHaveProperty('netWorth');
         });
 
-        it('leaves views that seed state from props alone, and remounts them', async () => {
-            serviceWorkerHtml(CACHED_AT - 1);
-            const { emit, rows, router, fill } = await install();
-            const initial = page('forecast/index', '/forecast', {
-                month: null,
-            });
-            rows.set(
-                'row',
-                dashboardRow({
-                    key: 'user-1:space-1:/forecast',
-                    component: 'forecast/index',
-                    url: '/forecast',
-                    props: { month: '2025-12' },
-                }),
-            );
-
-            await fill(initial);
-            expect(initial.props).toMatchObject({ month: null });
-
-            emit('navigate', { page: initial, type: 'initial' });
-            await vi.waitFor(() =>
-                expect(router.visit).toHaveBeenCalledWith(
-                    window.location.href,
-                    expect.objectContaining({ preserveState: false }),
-                ),
-            );
-        });
-
         it('has the stored JSON of cashflow ready, and keeps it mounted', async () => {
             serviceWorkerHtml(CACHED_AT);
             const { emit, rows, router, fill, cachedJson } = await install();
@@ -1076,6 +1138,144 @@ describe('installOfflinePageCache', () => {
 
             expect(initial.props).not.toHaveProperty('netWorth');
         });
+    });
+});
+
+describe('the fresh page landing on a copy of it', () => {
+    afterEach(() => localStorage.clear());
+
+    const rows = (...ids: string[]) =>
+        page('transactions/index', '/transactions', { rows: ids });
+
+    /** The transactions, seen before, opened again from the menu. */
+    async function showCopy() {
+        const app = await install();
+        app.emit('navigate', { page: rows('old'), type: 'initial' });
+        await vi.waitFor(() => expect(app.rows.size).toBe(1));
+        app.emit('navigate', { page: page('settings', '/settings') });
+        const opening = visit('open', '/transactions');
+        app.emit('before', { visit: opening });
+        expect(opening.component).toBe('transactions/index');
+        app.emit('navigate', { page: rows('old'), visitId: 'open' });
+
+        return app;
+    }
+
+    const save = async (respond: Promise<void>) => {
+        const { default: axios } = await import('axios');
+
+        return axios.patch('/transactions/1', null, {
+            adapter: async (config) => {
+                await respond;
+
+                return {
+                    config,
+                    data: null,
+                    headers: {},
+                    status: 200,
+                    statusText: 'OK',
+                };
+            },
+        });
+    };
+
+    it('tells the page, once, that what it holds is old', async () => {
+        const app = await showCopy();
+        expect(app.isShowingCopy()).toBe(true);
+
+        const fresh = rows('new');
+        app.emit('success', { page: fresh, visitId: 'open' });
+
+        expect(app.replaced).toHaveBeenCalledExactlyOnceWith(fresh.props);
+        expect(app.isShowingCopy()).toBe(false);
+    });
+
+    it('asks again when the user saved something meanwhile', async () => {
+        const app = await showCopy();
+        await save(Promise.resolve());
+
+        app.emit('success', { page: rows('new'), visitId: 'open' });
+        app.emit('finish', { visit: { id: 'open' } });
+
+        expect(app.replaced).not.toHaveBeenCalled();
+        await vi.waitFor(() =>
+            expect(app.router.visit).toHaveBeenCalledExactlyOnceWith(
+                window.location.href,
+                expect.objectContaining({ preserveState: true }),
+            ),
+        );
+    });
+
+    it('asks again when another visit cut the request, not when it failed', async () => {
+        const end = { cancelled: false, interrupted: false };
+        const cut = await showCopy();
+        cut.emit('finish', {
+            visit: { ...end, id: 'open', interrupted: true },
+        });
+        expect(cut.router.visit).toHaveBeenCalledOnce();
+
+        const failed = await showCopy();
+        failed.emit('finish', { visit: { ...end, id: 'open' } });
+        expect(failed.router.visit).not.toHaveBeenCalled();
+    });
+
+    it('holds the request while the user types, and repeats it after', async () => {
+        const app = await showCopy();
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        dialog.dataset.state = 'open';
+        document.body.append(dialog);
+        await vi.waitFor(() =>
+            expect(app.router.cancelAll).toHaveBeenCalledOnce(),
+        );
+        app.emit('finish', { visit: { id: 'open', cancelled: true } });
+        expect(app.router.visit).not.toHaveBeenCalled();
+
+        dialog.remove();
+        await vi.waitFor(() => expect(app.router.visit).toHaveBeenCalledOnce());
+    });
+
+    it('never draws a copy asked for before a save, even after a reload', async () => {
+        const first = await showCopy();
+        await save(Promise.resolve());
+        const copies = [...first.rows.entries()];
+
+        const reloaded = await install();
+        copies.forEach(([key, copy]) => reloaded.rows.set(key, copy));
+        reloaded.emit('navigate', {
+            page: page('settings', '/settings'),
+            type: 'initial',
+        });
+        await vi.waitFor(() => Promise.resolve());
+        const opening = visit('reopen', '/transactions');
+        reloaded.emit('before', { visit: opening });
+
+        expect(copies).toHaveLength(1);
+        expect(opening.component).toBeNull();
+    });
+
+    it('stamps a copy with when it was asked for, not when it landed', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+        const app = await install();
+        app.emit('navigate', { page: page('settings', '/settings') });
+        app.emit('before', { visit: visit('open', '/transactions') });
+        now.mockReturnValue(5_000);
+        app.emit('navigate', { page: rows('a'), visitId: 'open' });
+        app.emit('success', { page: rows('a'), visitId: 'open' });
+
+        await vi.waitFor(() => expect(app.rows.size).toBe(1));
+        expect([...app.rows.values()][0].cached_at).toBe(1_000);
+        now.mockRestore();
+    });
+
+    it('is not taken for a copy while the fresh page on screen is refreshed', async () => {
+        const app = await install();
+        app.emit('navigate', { page: rows('a'), type: 'initial' });
+
+        app.refreshShownPage();
+
+        expect(app.status.getOfflineStatus().cachedAt).not.toBeNull();
+        expect(app.isShowingCopy()).toBe(false);
     });
 });
 

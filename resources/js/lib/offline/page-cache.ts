@@ -4,6 +4,12 @@ import { pathAndQuery } from './offline-status';
 /**
  * The main views kept for offline use, by Inertia component. Only these are
  * stored, so only these can ever be rendered from the cache.
+ *
+ * The copy is drawn first and the fresh response lands on the mounted page, so
+ * a view here draws from its props, or from JSON kept with
+ * {@link JSON_COMPONENT}; one that copies a prop into state at mount takes the
+ * fresh one through `useCopyReplaced()`. If everything it draws is stored, add
+ * its path to FILLED_VIEW_PATHS in public/sw.js.
  */
 const CACHED_COMPONENTS = new Set([
     'dashboard',
@@ -15,29 +21,18 @@ const CACHED_COMPONENTS = new Set([
 ]);
 
 /**
- * Rendered from the cache only while the browser is offline. The fresh
- * response after a cached render keeps the component mounted (Inertia forces
- * preserveState), and the transactions table copies its rows into state at
- * mount (use-server-transaction-source), so online it would keep the cached
- * rows over the fresh ones. Offline there is no fresh response to lose.
+ * Views that list what the user edits. Online, a copy from before their last
+ * save is not drawn: for a moment the save would look undone. The others only
+ * add it up, and say that they are updating.
  */
-const OFFLINE_ONLY_COMPONENTS = new Set(['transactions/index']);
-
-/**
- * Views the stored copy may complete before they mount, and that stay mounted
- * when the fresh response lands: they draw everything from their props, or from
- * JSON kept with {@link JSON_COMPONENT}. The others copy some props into state
- * at mount (forecast its month, transactions its rows), so fresh props only
- * reach them through a remount; cashflow only copies what its URL says. Check a
- * view for that before adding it here; if everything it draws is stored, add
- * its path to FILLED_VIEW_PATHS in public/sw.js.
- */
-const FILLABLE_COMPONENTS = new Set([
-    'dashboard',
-    'cashflow/index',
-    'Accounts/Index',
+const EDITED_COMPONENTS = new Set([
+    'forecast/index',
+    'transactions/index',
     'Accounts/Show',
 ]);
+
+/** The view that pages and filters its rows on the server, by its URL. */
+const TRANSACTIONS_COMPONENT = 'transactions/index';
 
 /**
  * The `component` of the entries that are no page but the JSON a page asked for
@@ -241,12 +236,15 @@ export function isPlainPageVisit(visit: PendingVisit): boolean {
  * same asset version. An entry from another deploy only serves while there is
  * no other to be had: its props may not be what this code expects. A change in
  * what stored figures mean has to empty the table (dexie-db.ts, version 11).
+ *
+ * `lastWriteAt` is when the user last saved something in this tab, epoch ms.
  */
 export function cachedPageForVisit(
     visit: PendingVisit,
     currentPage: Page | null,
     cache: PageCache,
     browserOnline: boolean,
+    lastWriteAt = 0,
 ): CachedPage | null {
     if (currentPage === null || !isPlainPageVisit(visit)) {
         return null;
@@ -266,7 +264,11 @@ export function cachedPageForVisit(
         return null;
     }
 
-    if (browserOnline && OFFLINE_ONLY_COMPONENTS.has(entry.component)) {
+    if (
+        browserOnline &&
+        EDITED_COMPONENTS.has(entry.component) &&
+        entry.cached_at < lastWriteAt
+    ) {
         return null;
     }
 
@@ -290,9 +292,13 @@ export function storedPage(
         key: pageCacheKey({ ...pageOwner(page), userId }, loadedUrl),
         user_id: userId,
         component: page.component,
-        props: Object.fromEntries(
-            Object.entries(page.props).filter(([key]) => !session.has(key)),
-        ),
+        props: {
+            ...Object.fromEntries(
+                Object.entries(page.props).filter(([key]) => !session.has(key)),
+            ),
+            // Whoever sees the copy has seen its rows: none is new any more.
+            ...('lastVisitAt' in page.props ? { lastVisitAt: null } : {}),
+        },
         url: loadedUrl,
         version: page.version,
         cached_at: cachedAt,
@@ -353,18 +359,16 @@ export interface KeptView {
     url: string;
 }
 
-/**
- * Whether the stored copy may complete the page before React mounts it, and the
- * fresh response then update it in place.
- */
-export function canFillBeforeMount(component: string): boolean {
-    return FILLABLE_COMPONENTS.has(component);
+/** Whether copies of this view are kept, see {@link CACHED_COMPONENTS}. */
+export function isKeptView(component: string): boolean {
+    return CACHED_COMPONENTS.has(component);
 }
 
 /**
  * Whether the copy's deferred props still describe a page that came with newer
  * props of its own. An account the copy has never heard of would read as a
  * balance of 0, and a new widget as an empty dashboard: skeletons are better.
+ * So would the totals of a filter next to rows they don't add up.
  * Always so when the page is cached HTML older than the copy, which then
  * replaces all of it.
  */
@@ -383,6 +387,9 @@ export function describesSameData(
             props.firstDashboardState ?? null,
             Array.isArray(props.accounts)
                 ? props.accounts.map(({ id }: { id: string }) => id).sort()
+                : null,
+            page.component === TRANSACTIONS_COMPONENT
+                ? props.transactions
                 : null,
         ]);
 
@@ -440,9 +447,14 @@ export function fillDeferredPropsFromShownPage(
     response: Page,
     shown: Pick<Page, 'component' | 'url' | 'props'>,
 ): string[] {
+    // By path, as cashflow rewrites its query once open. The totals of the
+    // transactions are those of their filters.
+    const view =
+        response.component === TRANSACTIONS_COMPONENT ? pathAndQuery : pathname;
+
     if (
         response.component !== shown.component ||
-        pathname(response.url) !== pathname(shown.url)
+        view(response.url) !== view(shown.url)
     ) {
         return [];
     }

@@ -129,6 +129,18 @@ function stopWrite(method: string, url: string | URL): boolean {
     return true;
 }
 
+/** Whether a request saves something of the user's on our server. */
+export function isUserWrite(method: string, url: string | URL): boolean {
+    const { origin, pathname } = new URL(url, window.location.href);
+
+    return (
+        !READ_METHODS.includes(method.toLowerCase()) &&
+        origin === window.location.origin &&
+        !pathname.startsWith('/_') &&
+        !isUnattended(pathname)
+    );
+}
+
 /** Requests the app sends on its own: the user has no change to lose. */
 function isUnattended(pathname: string): boolean {
     return (

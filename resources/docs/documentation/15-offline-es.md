@@ -15,7 +15,7 @@ Sin conexión se abren las pantallas que ya hayas visitado en ese navegador:
 
 Se abren aunque hubieras cerrado la aplicación del todo, y muestran lo que tenían la última vez que se cargaron. Una pantalla que nunca has abierto ahí no tiene copia, y el resto de la aplicación, como Presupuestos, Conexiones y Configuración, necesita conexión. Si abres la aplicación en una de esas, te lo dice y te enseña las que puedes ver; desde el menú, un aviso te dice que no se ha podido cargar.
 
-Esa misma copia hace que estas pantallas se abran más rápido cuando tienes conexión: la mayoría la enseñan al momento y la cambian por las cifras nuevas en cuanto llegan. Y si hay cobertura pero no carga nada, se abren con la copia a los pocos segundos.
+Esa misma copia hace que estas pantallas se abran más rápido cuando tienes conexión: la enseñan al momento y la cambian por las cifras nuevas en cuanto llegan. Justo después de cambiar algo, las pantallas con tus movimientos o tu previsión esperan a los datos nuevos, para que no parezca que tu cambio se ha deshecho. Y si hay cobertura pero no carga nada, se abren con la copia a los pocos segundos.
 
 ## Cómo saberlo
 

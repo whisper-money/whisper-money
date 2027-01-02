@@ -13,6 +13,7 @@ import { DataTableViewOptions } from '@/components/ui/data-table-view-options';
 import { Spinner } from '@/components/ui/spinner';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useMobileSelectionMode } from '@/hooks/use-mobile-selection-mode';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { useStoredColumnVisibility } from '@/hooks/use-stored-column-visibility';
 import { useTransactionBulkActions } from '@/hooks/use-transaction-bulk-actions';
 import { useTransactionRowEditing } from '@/hooks/use-transaction-row-editing';
@@ -193,9 +194,20 @@ export function TransactionTable({
     const isMobile = useIsMobile();
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [columnVisibility, setColumnVisibility] = useStoredColumnVisibility();
-    const [rowSelection, setRowSelectionState] = useState<RowSelectionState>(
-        {},
-    );
+    const [tickedRows, setRowSelectionState] = useState<RowSelectionState>({});
+    // Fresh rows may come without one that was ticked, and no action may reach
+    // a row nobody can see.
+    const rowSelection = useMemo(() => {
+        const ticked = Object.entries(tickedRows);
+
+        if (ticked.length === 0) {
+            return tickedRows;
+        }
+
+        const held = new Set(source.heldRows.map(({ id }) => String(id)));
+
+        return Object.fromEntries(ticked.filter(([id]) => held.has(id)));
+    }, [tickedRows, source.heldRows]);
     // Told at once, in the same event, so a page that keeps one selection
     // across tables (a dashboard's widgets) drops the other one in the same
     // render rather than drawing two bulk bars for a frame.
@@ -484,6 +496,7 @@ function TransactionTableFooter({
     actions?: ReactNode;
 }) {
     const { hasMore, loadMore, loadsOnScroll } = pagination;
+    const isOutOfReach = useReadOnly() && loadsOnScroll;
     const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
@@ -514,7 +527,7 @@ function TransactionTableFooter({
                 <div ref={loadMoreRef}>
                     <Button
                         onClick={loadMore}
-                        disabled={pagination.isLoadingMore}
+                        disabled={pagination.isLoadingMore || isOutOfReach}
                         variant="outline"
                     >
                         {pagination.isLoadingMore ? (
