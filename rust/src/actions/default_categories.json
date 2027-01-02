@@ -310,7 +310,7 @@
         },
         {
             "name": "Invoices",
-            "icon": "FileInvoice",
+            "icon": "ReceiptText",
             "color": "stone",
             "type": "expense"
         },
@@ -736,7 +736,7 @@
         },
         {
             "name": "Facturas",
-            "icon": "FileInvoice",
+            "icon": "ReceiptText",
             "color": "stone",
             "type": "expense"
         },

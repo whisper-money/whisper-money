@@ -70,6 +70,12 @@ export function CategoryForm({
     const [selectedType, setSelectedType] = useState<CategoryType | ''>(
         defaults.type ?? parent?.type ?? '',
     );
+    // The stored icon can be one the form does not offer: a default category's,
+    // or any the API set. Without its option the select would lose it on save.
+    const icons =
+        !defaults.icon || CATEGORY_ICONS.includes(defaults.icon)
+            ? CATEGORY_ICONS
+            : [defaults.icon, ...CATEGORY_ICONS];
 
     return (
         <Form
@@ -121,7 +127,7 @@ export function CategoryForm({
                                 />
                             </SelectTrigger>
                             <SelectContent>
-                                {CATEGORY_ICONS.map((iconName) => {
+                                {icons.map((iconName) => {
                                     return (
                                         <SelectItem
                                             key={iconName}
