@@ -188,22 +188,21 @@ describe('StepCategorizeTransactions gate', () => {
 
     // Filing five in a row used to stack five twelve-second toasts, and three
     // of them were still on screen two steps later, over the close screen and
-    // then the paywall. One id, a short life, and gone with the step.
+    // then the paywall. One at a time, a short life, and gone with the step.
     it('keeps its confirmations to one, short-lived and no longer than the step', async () => {
+        toast.success.mockReturnValueOnce('first').mockReturnValueOnce('last');
         renderStep();
         await act(async () => {});
 
         await file();
         await file();
 
-        const ids = toast.success.mock.calls.map(([, options]) => options.id);
-        expect(ids).toEqual([ids[0], ids[0]]);
-        expect(ids[0]).toBeTruthy();
-        expect(toast.success.mock.calls[0][1].duration).toBeLessThan(12000);
+        expect(toast.dismiss.mock.calls).toEqual([['first']]);
+        expect(toast.success.mock.calls[0][1].duration).toBeLessThan(5000);
 
         cleanup();
 
-        expect(toast.dismiss).toHaveBeenCalledWith(ids[0]);
+        expect(toast.dismiss.mock.calls).toEqual([['first'], ['last']]);
     });
 });
 

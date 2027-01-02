@@ -1,5 +1,9 @@
 import type { AutomateCategorizationCandidate } from '@/components/automation-rules/automate-categorization-dialog';
-import { showAutomatizeToast } from '@/lib/automatize-toast';
+import { isMobileViewport } from '@/hooks/use-mobile';
+import {
+    dismissAutomatizeToast,
+    showAutomatizeToast,
+} from '@/lib/automatize-toast';
 import { announceCategorized } from '@/lib/manual-categorization';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Account, type Bank } from '@/types/account';
@@ -7,20 +11,10 @@ import { type Category } from '@/types/category';
 import { type ServerTransaction, type Transaction } from '@/types/transaction';
 import { parseISO } from 'date-fns';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
 
 export type AnimationState = 'idle' | 'exiting' | 'entering' | 'success';
 
 const CATEGORY_USAGE_KEY = 'category-usage-order';
-
-/**
- * The onboarding step files movements one after another, so its confirmations
- * are given one id: a new one replaces the last instead of stacking five of
- * them. They are also short-lived and dismissed when the step goes — at twelve
- * seconds they used to follow the user onto the close screen and the paywall.
- */
-const ONBOARDING_TOAST_ID = 'onboarding-transaction-categorized';
-const ONBOARDING_TOAST_MS = 4000;
 
 export function getCategoryUsageOrder(): string[] {
     try {
@@ -111,8 +105,6 @@ export function useCategorizeTransactions({
     const mountedRef = useRef(true);
     const animationTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    const isOnboarding = source === 'onboarding';
-
     useEffect(() => {
         mountedRef.current = true;
         return () => {
@@ -132,13 +124,14 @@ export function useCategorizeTransactions({
         setCategoryUsageOrder(getCategoryUsageOrder());
     }, []);
 
+    // The confirmation belongs to the screen that showed it: one from the
+    // transactions list would cover the categories here, and one from here
+    // would follow the user to the next screen.
     useEffect(() => {
-        if (!isOnboarding) {
-            return;
-        }
+        dismissAutomatizeToast();
 
-        return () => toast.dismiss(ONBOARDING_TOAST_ID);
-    }, [isOnboarding]);
+        return dismissAutomatizeToast;
+    }, []);
 
     useEffect(() => {
         if (!isLoading && animationState === 'idle') {
@@ -224,15 +217,23 @@ export function useCategorizeTransactions({
                 setCategoryUsageOrder(getCategoryUsageOrder());
                 setCategorizedCount((prev) => prev + 1);
                 setAutomateCandidate(nextAutomateCandidate);
-                showAutomatizeToast({
-                    source,
-                    id: isOnboarding ? ONBOARDING_TOAST_ID : undefined,
-                    duration: isOnboarding ? ONBOARDING_TOAST_MS : undefined,
-                    onAutomatize: () => {
-                        setAutomateCandidate(nextAutomateCandidate);
-                        setAutomateDialogOpen(true);
-                    },
-                });
+
+                // The user may have left while it was saving.
+                if (mountedRef.current) {
+                    showAutomatizeToast({
+                        source,
+                        // The categories fill the bottom of a phone; the page's
+                        // header leaves room for it. Onboarding has its own place.
+                        position:
+                            source === 'categorize_flow' && isMobileViewport()
+                                ? 'top-center'
+                                : undefined,
+                        onAutomatize: () => {
+                            setAutomateCandidate(nextAutomateCandidate);
+                            setAutomateDialogOpen(true);
+                        },
+                    });
+                }
             } catch (error) {
                 console.error('Failed to update transaction:', error);
                 setAnimationState('idle');
@@ -255,13 +256,7 @@ export function useCategorizeTransactions({
                 });
             });
         },
-        [
-            currentTransaction,
-            animationState,
-            source,
-            isOnboarding,
-            animateAfter,
-        ],
+        [currentTransaction, animationState, source, animateAfter],
     );
 
     const handleSkip = useCallback(() => {

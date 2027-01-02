@@ -46,7 +46,7 @@ describe('AppToaster', () => {
 
         expect(toaster.dataset.position).toBe('undefined');
         expect(toaster.dataset.mobileOffset).toBe(
-            '{"bottom":"calc(var(--toast-bottom) + var(--notice-room))"}',
+            '{"top":"var(--toast-top)","bottom":"calc(var(--toast-bottom) + var(--notice-room))"}',
         );
     });
 
@@ -57,7 +57,7 @@ describe('AppToaster', () => {
         const notice = screen.getByTestId('notice-toaster');
 
         expect(toaster.dataset.offset).toBe(
-            '{"bottom":"calc(var(--toast-bottom) + var(--notice-room))","right":"var(--toast-right)"}',
+            '{"top":"var(--toast-top)","bottom":"calc(var(--toast-bottom) + var(--notice-room))","right":"var(--toast-right)"}',
         );
         expect(notice.dataset.offset).toBe(
             '{"bottom":"var(--toast-bottom)","right":"var(--toast-right)"}',
