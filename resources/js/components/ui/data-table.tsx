@@ -157,6 +157,15 @@ export function useGroupedRowVirtualizer<TData extends RowData>({
                 : item.row.id;
         },
         overscan: 12,
+        // Fresh rows landing above the ones being read must not push them
+        // down. At the top they are meant to be seen.
+        anchorTo:
+            groupRowsBy !== undefined &&
+            scrollsWithWindow &&
+            typeof window !== 'undefined' &&
+            window.scrollY > scrollMargin
+                ? 'end'
+                : 'start',
         ...(scrollsWithWindow && windowScrolling),
     });
 

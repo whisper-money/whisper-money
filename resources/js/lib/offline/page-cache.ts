@@ -25,7 +25,11 @@ const CACHED_COMPONENTS = new Set([
  * save is not drawn: for a moment the save would look undone. The others only
  * add it up, and say that they are updating.
  */
-const EDITED_COMPONENTS = new Set(['forecast/index', 'transactions/index']);
+const EDITED_COMPONENTS = new Set([
+    'forecast/index',
+    'transactions/index',
+    'Accounts/Show',
+]);
 
 /** The view that pages and filters its rows on the server, by its URL. */
 const TRANSACTIONS_COMPONENT = 'transactions/index';

@@ -186,10 +186,10 @@ export function useServerTransactionSource({
 
     // The fresh first page goes over the rows it covers; the older ones loaded
     // after it stay, as does the cursor that follows them.
-    usePageRefreshed((props) => {
+    usePageRefreshed((props, wasCopy) => {
         const txns = props.transactions;
 
-        if (!isCursorPaginatedResponse<ServerTransaction>(txns)) {
+        if (wasCopy || !isCursorPaginatedResponse<ServerTransaction>(txns)) {
             return;
         }
 

@@ -52,6 +52,7 @@ async function install() {
         },
         replace: vi.fn(),
         visit: vi.fn(),
+        cancelAll: vi.fn(),
         flush: vi.fn(),
         flushAll: vi.fn(),
     };
@@ -530,6 +531,10 @@ describe('installOfflinePageCache', () => {
 
         it('waits for a save sent through axios as the dialog closed', async () => {
             const { router } = await showCachedDashboard();
+            // As Inertia does on sending: it says that one is in flight.
+            router.visit.mockImplementation((_url, { onCancelToken }) =>
+                onCancelToken({ cancel: vi.fn() }),
+            );
             const dialog = openDialog();
             reconnect();
 
@@ -1063,6 +1068,8 @@ describe('installOfflinePageCache', () => {
 });
 
 describe('the fresh page landing on a copy of it', () => {
+    afterEach(() => localStorage.clear());
+
     const rows = (...ids: string[]) =>
         page('transactions/index', '/transactions', { rows: ids });
 
@@ -1123,6 +1130,68 @@ describe('the fresh page landing on a copy of it', () => {
                 expect.objectContaining({ preserveState: true }),
             ),
         );
+    });
+
+    it('asks again when another visit cut the request, not when it failed', async () => {
+        const end = { cancelled: false, interrupted: false };
+        const cut = await showCopy();
+        cut.emit('finish', {
+            visit: { ...end, id: 'open', interrupted: true },
+        });
+        expect(cut.router.visit).toHaveBeenCalledOnce();
+
+        const failed = await showCopy();
+        failed.emit('finish', { visit: { ...end, id: 'open' } });
+        expect(failed.router.visit).not.toHaveBeenCalled();
+    });
+
+    it('holds the request while the user types, and repeats it after', async () => {
+        const app = await showCopy();
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        dialog.dataset.state = 'open';
+        document.body.append(dialog);
+        await vi.waitFor(() =>
+            expect(app.router.cancelAll).toHaveBeenCalledOnce(),
+        );
+        app.emit('finish', { visit: { id: 'open', cancelled: true } });
+        expect(app.router.visit).not.toHaveBeenCalled();
+
+        dialog.remove();
+        await vi.waitFor(() => expect(app.router.visit).toHaveBeenCalledOnce());
+    });
+
+    it('never draws a copy asked for before a save, even after a reload', async () => {
+        const first = await showCopy();
+        await save(Promise.resolve());
+        const copies = [...first.rows.entries()];
+
+        const reloaded = await install();
+        copies.forEach(([key, copy]) => reloaded.rows.set(key, copy));
+        reloaded.emit('navigate', {
+            page: page('settings', '/settings'),
+            type: 'initial',
+        });
+        await vi.waitFor(() => Promise.resolve());
+        const opening = visit('reopen', '/transactions');
+        reloaded.emit('before', { visit: opening });
+
+        expect(copies).toHaveLength(1);
+        expect(opening.component).toBeNull();
+    });
+
+    it('stamps a copy with when it was asked for, not when it landed', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+        const app = await install();
+        app.emit('navigate', { page: page('settings', '/settings') });
+        app.emit('before', { visit: visit('open', '/transactions') });
+        now.mockReturnValue(5_000);
+        app.emit('navigate', { page: rows('a'), visitId: 'open' });
+        app.emit('success', { page: rows('a'), visitId: 'open' });
+
+        await vi.waitFor(() => expect(app.rows.size).toBe(1));
+        expect([...app.rows.values()][0].cached_at).toBe(1_000);
+        now.mockRestore();
     });
 
     it('is not taken for a copy while the fresh page on screen is refreshed', async () => {

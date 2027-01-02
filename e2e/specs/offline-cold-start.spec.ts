@@ -409,6 +409,70 @@ test('draws the transactions from the copy while online, and then the fresh rows
     ).toHaveAttribute('data-state', 'checked');
 });
 
+test('keeps the row being read in place when fresh ones land above it', async ({
+    page,
+    server,
+}) => {
+    const { user, views } = await seed();
+    const shop = await row('transactions', { description: 'Corner shop' });
+    const add = (description: string, daysAgo: number) =>
+        createTransaction({
+            user_id: user.id,
+            account_id: shop.account_id,
+            description,
+            amount: -300,
+            currency_code: 'USD',
+            transaction_date: now().subDays(daysAgo).toDateString(),
+        });
+
+    for (let number = 1; number <= 40; number++) {
+        await add(`Older ${number}`, number);
+    }
+
+    await loginAs(page, user);
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await visit(page, views[3]);
+    await visit(page, views[0]);
+
+    for (const number of [1, 2, 3, 4]) {
+        await add(`Fresh ${number}`, 0);
+    }
+
+    await updateWhere(
+        'transactions',
+        { id: shop.id },
+        { deleted_at: String(now()) },
+    );
+    server.hang();
+
+    const read = page.getByText('Older 12', { exact: true }).first();
+    let before = 0;
+
+    try {
+        await clickLink(page, '/transactions');
+        await see(page, 'Corner shop');
+        await page.locator('[aria-label="Select row"]').first().click();
+        await see(page, '1 selected');
+        await page.mouse.move(700, 500);
+        await page.mouse.wheel(0, 1_000);
+        await expect(read).toBeInViewport();
+        await page.waitForTimeout(500);
+        before = (await read.boundingBox())!.y;
+    } finally {
+        server.resume();
+    }
+
+    await expect(page.locator(notice)).toHaveCount(0);
+    // Gone from the fresh rows, so no action may still reach it.
+    await dontSee(page, '1 selected');
+    await expect
+        .poll(async () => Math.abs((await read.boundingBox())!.y - before))
+        .toBeLessThan(8);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await see(page, 'Fresh 4');
+});
+
 test('keeps a search typed over the copy of the transactions', async ({
     page,
     server,
@@ -451,7 +515,11 @@ test('never draws a copy from before an edit, which would look undone', async ({
     await page.locator('#description').fill('My own edit');
     await page.locator('[data-testid="submit-transaction"]').click();
     await see(page, 'My own edit');
-    await visit(page, views[0]);
+    await requestsSettled();
+    // A new document, which has to remember that there was an edit.
+    await page.goto('/dashboard');
+    await see(page, views[0].shows);
+    await requestsSettled();
     server.hang();
 
     try {

@@ -6,6 +6,7 @@ import { db, withDb } from '../dexie-db';
 import { isLeavingPage, reloadPage } from '../leave-page';
 import { isUserWrite } from '../offline-write-guard';
 import { announceCopyReplaced, announcePageRefreshed } from '../page-refresh';
+import { readStoredValue, writeStoredValue } from '../safe-storage';
 import { wasUnattended } from '../unattended-requests';
 import {
     isServerDown,
@@ -234,21 +235,29 @@ interface Refresh {
     isNews: boolean;
     /** Cancels its request while one is in flight. */
     cancel: (() => void) | null;
+    /** The visit that drew the copy, while its own request is the refresh. */
+    openingVisitId?: string;
+    /** Answered, maybe without the user's last save: to be asked for again. */
+    missedSave?: boolean;
     stopWatching: () => void;
 }
 
 /**
- * The refresh {@link revalidate} asked for, until it is done or the user leaves
- * the page. A save meanwhile does not count as one, though it brings fresh
- * props: Inertia keeps the page mounted, with what it copied into state.
+ * The refresh of the page on screen, by {@link revalidate} or by the visit that
+ * drew it from its copy, until it is done or the user leaves the page. A save
+ * meanwhile does not count as one, though it brings fresh props: Inertia keeps
+ * the page mounted, with what it copied into state.
  */
 let refresh: Refresh | null = null;
 
 /** The user's writes sent through axios or `fetch` and not answered yet. */
 let savesInFlight = 0;
 
-/** When the user last saved something: both when sent and when answered. */
+/** When this tab last saved something: both when sent and when answered. */
 let lastWriteAt = 0;
+
+/** The same for every tab, kept as the copies outlive this one. */
+const LAST_WRITE_KEY = 'last-write-at';
 
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
@@ -293,7 +302,8 @@ function store(page: Page): void {
         return;
     }
 
-    const entry = storedPage(page, userId, urlToStore(page), Date.now());
+    // Not now: the user may have saved something since it was asked for.
+    const entry = storedPage(page, userId, urlToStore(page), requestedAt);
 
     void pageCache.put(entry);
     announceStoredPage(entry);
@@ -451,6 +461,24 @@ function revalidate({
 }
 
 /**
+ * Takes the request of the visit that just drew a copy for its refresh, so it
+ * too waits for what the user is typing and is repeated if another cuts it.
+ */
+function adoptOpeningVisit(id: string): void {
+    refresh = {
+        preserveState: true,
+        isNews: false,
+        cancel: () => {
+            if (visits.has(id)) {
+                router.cancelAll({ async: false, prefetch: false });
+            }
+        },
+        openingVisitId: id,
+        stopWatching: watchUserEditing(advanceRefresh),
+    };
+}
+
+/**
  * The server has news for the page on screen (its banks were synced): asks for
  * it again without remounting, so filters, scroll and whatever is half done
  * stay. What the page does not draw from its props hears of it through
@@ -468,9 +496,9 @@ export function refreshShownPage(): void {
     refreshWithNews();
 }
 
-/** Refreshes the page on screen if it was asked for before the last news. */
-function catchUpWithNews(): void {
-    if (requestedAt < newsAt) {
+/** Refreshes the page on screen if it was asked for before `changedAt`. */
+function catchUpWith(changedAt: number): void {
+    if (requestedAt < changedAt) {
         refreshWithNews();
     }
 }
@@ -529,6 +557,10 @@ function advanceRefresh(): void {
         isCopyOnScreen = false;
     }
 
+    const wasCopy = isCopyOnScreen;
+    current.openingVisitId = undefined;
+    current.missedSave = false;
+
     router.visit(current.url ?? window.location.href, {
         preserveScroll: true,
         preserveState: current.preserveState,
@@ -537,10 +569,14 @@ function advanceRefresh(): void {
             current.cancel = cancel;
         },
         onSuccess: ({ props }) => {
+            if (current.missedSave) {
+                return;
+            }
+
             succeeded = true;
 
-            if (current.isNews && current.preserveState) {
-                announcePageRefreshed(props);
+            if (current.preserveState && (current.isNews || !wasCopy)) {
+                announcePageRefreshed(props, wasCopy);
             }
         },
         onFinish: ({ cancelled, interrupted }) => {
@@ -554,7 +590,12 @@ function advanceRefresh(): void {
                 showingFreshPage();
             }
 
-            if (!cancelled && !interrupted && refresh === current) {
+            if (
+                !cancelled &&
+                !interrupted &&
+                !current.missedSave &&
+                refresh === current
+            ) {
                 dropRefresh();
             }
         },
@@ -597,9 +638,16 @@ function mayMissSave(askedAt: number): boolean {
     return savesInFlight > 0 || lastWriteAt >= askedAt;
 }
 
+function markWrite(): void {
+    lastWriteAt = Date.now();
+    writeStoredValue(LAST_WRITE_KEY, String(lastWriteAt));
+    // Prefetched a moment ago, without the change.
+    router.flushAll();
+}
+
 function countSave(change: 1 | -1): void {
     savesInFlight += change;
-    lastWriteAt = Date.now();
+    markWrite();
 
     if (change === -1) {
         // Later: the caller first puts the answer on screen.
@@ -949,7 +997,7 @@ export function installOfflinePageCache(): void {
             // One for news must not turn into one that remounts the page.
             revalidate(refresh?.isNews ? refresh : undefined);
         } else {
-            catchUpWithNews();
+            catchUpWith(newsAt);
         }
     });
 
@@ -966,7 +1014,7 @@ export function installOfflinePageCache(): void {
 
         // Its own response already has the change, so only when it was sent.
         if (isUserWrite(visit.method, visit.url)) {
-            lastWriteAt = Date.now();
+            markWrite();
         }
 
         visits.set(visit.id, {
@@ -986,7 +1034,7 @@ export function installOfflinePageCache(): void {
             currentPage,
             pageCache,
             navigator.onLine,
-            lastWriteAt,
+            Math.max(lastWriteAt, Number(readStoredValue(LAST_WRITE_KEY))),
         );
 
         if (entry === null) {
@@ -1016,6 +1064,7 @@ export function installOfflinePageCache(): void {
         if (renderedFromCache !== undefined) {
             cachedRenders.delete(visitId as string);
             markShownFromCache(page, renderedFromCache);
+            adoptOpeningVisit(visitId as string);
 
             return;
         }
@@ -1063,8 +1112,9 @@ export function installOfflinePageCache(): void {
                 : Date.now();
         markFresh(page);
 
+        // A row edited in place is still the old one in the page history kept.
         if (type === 'history') {
-            catchUpWithNews();
+            catchUpWith(Math.max(newsAt, lastWriteAt));
         }
 
         // A page restored from history may hold figures filled from the cache:
@@ -1120,18 +1170,29 @@ export function installOfflinePageCache(): void {
             return;
         }
 
-        // The user saved something while this was on its way: what they see
-        // has it and the response may not.
-        if (
+        const landed =
             visit.full &&
+            !visit.async &&
             visit.method === 'get' &&
-            isCopyOnScreen &&
-            mayMissSave(visit.startedAt)
-        ) {
-            // Later: this visit has not finished.
-            window.setTimeout(() => isCopyOnScreen && revalidate());
+            refresh?.cancel
+                ? refresh
+                : null;
 
-            return;
+        if (landed !== null) {
+            landed.cancel = null;
+
+            // The user saved something while this was on its way: what they see
+            // has it and the response may not.
+            if (mayMissSave(visit.startedAt)) {
+                landed.openingVisitId = undefined;
+                landed.missedSave = true;
+                // Later: this visit has not finished.
+                window.setTimeout(advanceRefresh);
+
+                return;
+            }
+
+            dropRefresh();
         }
 
         if (visit.full) {
@@ -1162,7 +1223,7 @@ export function installOfflinePageCache(): void {
 
         markFresh(page);
         store(page);
-        catchUpWithNews();
+        catchUpWith(newsAt);
     });
 
     // A response, even an error one, means the server is reachable.
@@ -1195,7 +1256,19 @@ export function installOfflinePageCache(): void {
     });
 
     router.on('finish', (event) => {
-        visits.delete(event.detail.visit.id);
+        const { id, cancelled, interrupted } = event.detail.visit;
+
+        visits.delete(id);
+
+        if (refresh?.openingVisitId === id) {
+            refresh.cancel = null;
+
+            // Failed: asking again at once would only fail again.
+            if (!cancelled && !interrupted) {
+                dropRefresh();
+            }
+        }
+
         advanceRefresh();
     });
 
