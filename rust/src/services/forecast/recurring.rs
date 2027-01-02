@@ -560,6 +560,8 @@ pub async fn history_of(user: &User, space_id: Uuid, charge: &RecurringCharge) -
         .map_or(0, |first| average_of(total, months.len() - first));
 
     let links = RecurringLinks::of_space(user.id, space_id).await?;
+    // One linked to another charge that is listed apart takes none: they would go to that one.
+    let can_link = charge.fingerprint.is_some() && links.root_key(&charge.key) == charge.key;
     let links = links.into_charge(&charge.key);
     let link_ids: Vec<Option<Uuid>> = transactions
         .iter()
@@ -596,7 +598,7 @@ pub async fn history_of(user: &User, space_id: Uuid, charge: &RecurringCharge) -
             .chain(links.iter().copied().map(Some))
             .map(concept)
             .collect::<Vec<_>>(),
-        "canLinkConcepts": charge.fingerprint.is_some(),
+        "canLinkConcepts": can_link,
         "transactions": transactions.iter().zip(&link_ids).map(|(transaction, link_id)| json!({
             "id": transaction.id,
             "linkId": link_id,

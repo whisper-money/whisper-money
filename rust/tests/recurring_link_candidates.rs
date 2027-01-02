@@ -104,6 +104,8 @@ async fn the_reworded_payment_comes_first_and_the_rest_newest_first(app: Applica
             "date": "2027-01-02",
             "name": NEW,
             "description": NEW,
+            "sourceText": NEW,
+            "chargeName": null,
             "amount": -2999,
             "currencyCode": "EUR",
             "count": 1,
@@ -217,6 +219,13 @@ async fn a_search_reaches_payments_past_the_listed_ones(app: Application) -> lar
     assert_eq!(found["match"], json!(null));
     assert_eq!(names(&found), ["Librería Cervantes", "Librería Cervantes"]);
     assert_eq!(found["others"][0]["count"], 2);
+
+    for month in ["09", "10", "11", "12"] {
+        pay(&world.account, &format!("2026-{month}-20"), -4500, "GIMNASIO").await?;
+    }
+    recurring::forget(world.user.id, world.space_id).await?;
+    let gym = &world.candidates(&app, "gimnasio").await["others"][0];
+    assert_eq!(gym["chargeName"], "GIMNASIO");
 
     Ok(())
 }

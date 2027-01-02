@@ -202,6 +202,8 @@ const candidates: RecurringLinkCandidates = {
         date: '2026-12-02',
         name: 'BF CLUBS',
         description: 'BF CLUBS',
+        sourceText: 'BF CLUBS',
+        chargeName: null,
         amount: -4500,
         currencyCode: 'EUR',
         count: 1,
@@ -213,6 +215,8 @@ const candidates: RecurringLinkCandidates = {
             date: '2026-12-01',
             name: 'MARKET',
             description: 'MARKET',
+            sourceText: 'MARKET 24H',
+            chargeName: 'Groceries',
             amount: -3524,
             currencyCode: 'EUR',
             count: 4,
@@ -1000,7 +1004,10 @@ describe('adding a transaction to a charge', () => {
         fireEvent.click(await screen.findByRole('radio', { name: /MARKET/ }));
 
         expect(byTest('recurring-link-consequence')?.textContent).toContain(
-            'all 4 transactions that arrived as “MARKET”',
+            'all 4 transactions that arrived as “MARKET 24H”',
+        );
+        expect(byTest('recurring-link-consequence')?.textContent).toContain(
+            'It will leave the recurring charge “Groceries”',
         );
     });
 

@@ -50,7 +50,10 @@ function reasonLabel(reason: RecurringLinkMatch['reason']): string {
 }
 
 /** What linking the transaction does: it is its description that is linked. */
-function consequence({ name, count }: RecurringLinkCandidate): string {
+function consequence({
+    sourceText: name,
+    count,
+}: RecurringLinkCandidate): string {
     return count === 1
         ? __(
               'Its description is what gets linked: later charges that arrive as “:name” will be added by themselves.',
@@ -267,6 +270,8 @@ function PickerBody({ charge, busy, run, onClose }: PickerProps) {
                         data-test="recurring-link-consequence"
                     >
                         {consequence(picked)}
+                        {picked.chargeName !== null &&
+                            ` ${__('It will leave the recurring charge “:name”, where it is now.', { name: picked.chargeName })}`}
                     </p>
                 )}
                 <InputError message={error} role="alert" />
@@ -294,7 +299,8 @@ export function RecurringChargeLinkPicker({
 }: PickerProps & { open: boolean }) {
     const isMobile = useIsMobile();
     const onOpenChange = (next: boolean) => {
-        if (!next) {
+        // While it is being saved it stays, to show why if it is refused.
+        if (!next && !props.busy) {
             props.onClose();
         }
     };

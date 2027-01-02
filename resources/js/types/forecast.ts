@@ -629,6 +629,10 @@ export interface RecurringLinkCandidate {
     /** Its concept, which is what gets linked. */
     name: string;
     description: string;
+    /** What the bank calls it, though the user renamed it. */
+    sourceText: string;
+    /** The recurring charge it is in now, which it would leave. */
+    chargeName: string | null;
     /** Signed, in minor units. */
     amount: number;
     currencyCode: string;

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use crate::models::{Transaction, User};
 use crate::services::forecast::calendar::month_start;
 use crate::services::forecast::history;
-use crate::services::forecast::recurring::{HISTORY_MONTHS, RecurringCharge};
+use crate::services::forecast::recurring::{self, HISTORY_MONTHS, RecurringCharge};
 use crate::services::forecast::recurring_links::{Concept, RecurringLinks};
 use crate::services::forecast::suggestions::days_between;
 use crate::services::transaction_filters::TransactionFilters;
@@ -87,12 +87,19 @@ pub async fn present(user: &User, space_id: Uuid, charge: &RecurringCharge, sear
         })
         .collect();
     let best = best_match(&listed, charge, &candidates);
+    let charges = recurring::kept(user, space_id).await?;
     let present = |candidate: &Candidate| {
         json!({
             "id": candidate.transaction.id,
             "date": candidate.transaction.transaction_date,
             "name": candidate.concept.name,
             "description": candidate.transaction.description,
+            // What the next ones are recognized by, whatever the user renamed this one to.
+            "sourceText": source_text(candidate.transaction),
+            "chargeName": charges
+                .iter()
+                .find(|other| other.transaction_ids.contains(&candidate.transaction.id))
+                .map(|other| &other.name),
             "amount": candidate.transaction.amount,
             "currencyCode": candidate.transaction.currency_code,
             // Of all of them, not only what the search found.
@@ -114,6 +121,16 @@ pub async fn present(user: &User, space_id: Uuid, charge: &RecurringCharge, sear
             .map(|(_, candidate)| present(candidate))
             .collect::<Vec<_>>(),
     }))
+}
+
+/// The text the bank sent that the concept is taken from: the creditor, else the description.
+fn source_text(transaction: &Transaction) -> &str {
+    transaction
+        .creditor_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|creditor| !creditor.is_empty())
+        .unwrap_or_else(|| transaction.source_text())
 }
 
 /// The account's transactions the search finds, as the Transactions page's does; `None` without one.
